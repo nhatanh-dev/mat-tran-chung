@@ -1,0 +1,140 @@
+{
+  "_note": "Nguồn sự thật DUY NHẤT cho mọi con số cân bằng. Không hardcode số trong code. Giá trị là mức ban đầu, chốt lại sau khi chạy bot (docs/08-test-plan.md). Đơn vị thời gian: giây, trừ khi tên khóa kết thúc bằng Ms.",
+  "version": 1,
+
+  "timing": {
+    "lobbySecRecommended": 75,
+    "rulesSec": 15,
+    "countdownSec": 3,
+    "playSec": 210,
+    "resultsSec": 90,
+    "debriefSec": 60,
+    "lateJoinCutoffSec": 180
+  },
+
+  "roles": {
+    "order": ["dan_toc", "dong_duong", "a_phi", "the_gioi"],
+    "danTocShare": 0.3,
+    "minPlayersToStart": 4,
+    "maxPlayers": 60,
+    "nameMaxGraphemes": 16
+  },
+
+  "map": {
+    "unitsPerMeter": 1,
+    "boundsRadius": 30,
+    "plazaRadius": 8,
+    "pillarBodyRadius": 1.6,
+    "pillars": {
+      "dan_toc":    { "x": 0,      "z": 0 },
+      "dong_duong": { "x": 0,      "z": -18 },
+      "a_phi":      { "x": 15.59,  "z": 9 },
+      "the_gioi":   { "x": -15.59, "z": 9 }
+    },
+    "deliverRadius": 3.0,
+    "ringInner": 2.4,
+    "ringOuter": 5.5,
+    "lampRadius": 1.5,
+    "lamps": [
+      { "id": "s1", "pool": "shared", "x": 4.95,  "z": -4.95 },
+      { "id": "s2", "pool": "shared", "x": -4.95, "z": -4.95 },
+      { "id": "s3", "pool": "shared", "x": 4.95,  "z": 4.95 },
+      { "id": "s4", "pool": "shared", "x": -4.95, "z": 4.95 },
+      { "id": "dt1", "pool": "dan_toc", "x": 0,    "z": 7.2 },
+      { "id": "dt2", "pool": "dan_toc", "x": 7.2,  "z": 0 },
+      { "id": "dt3", "pool": "dan_toc", "x": -7.2, "z": 0 },
+      { "id": "dd1", "pool": "dong_duong", "x": 0,     "z": -26 },
+      { "id": "dd2", "pool": "dong_duong", "x": 7,     "z": -22 },
+      { "id": "dd3", "pool": "dong_duong", "x": -7,    "z": -22 },
+      { "id": "ap1", "pool": "a_phi", "x": 22.5,  "z": 13 },
+      { "id": "ap2", "pool": "a_phi", "x": 22,    "z": 4 },
+      { "id": "ap3", "pool": "a_phi", "x": 14.5,  "z": 17 },
+      { "id": "tg1", "pool": "the_gioi", "x": -22.5, "z": 13 },
+      { "id": "tg2", "pool": "the_gioi", "x": -22,   "z": 4 },
+      { "id": "tg3", "pool": "the_gioi", "x": -14.5, "z": 17 }
+    ],
+    "spawnRadiusAroundOwnPillar": 4
+  },
+
+  "movement": {
+    "speed": 6.0,
+    "clickToMoveArriveRadius": 0.4,
+    "collideWithPlayers": false
+  },
+
+  "pillars": {
+    "initial": 10,
+    "floor": 10,
+    "max": 100,
+    "threadsPerMemberToFill": 14,
+    "minEffectiveMembers": 3,
+    "ceilingMargin": 10,
+    "pendingMax": 40
+  },
+
+  "answers": {
+    "wrongRevealMs": 2000,
+    "wrongLockMs": 3000,
+    "threadOnlyOnFirstCorrectPerQuestion": true,
+    "warningTopicPreference": true
+  },
+
+  "waves": [
+    { "id": 1, "name": "Chia để trị",   "warnAt": 40,  "impactAt": 55,  "target": "lowest", "topic": "forces",               "damage": 25, "requiredFrac": 0.25 },
+    { "id": 2, "name": "Gieo thù hằn",  "warnAt": 100, "impactAt": 115, "target": "lowest", "topic": "people_vs_aggressor",  "damage": 25, "requiredFrac": 0.25 },
+    { "id": 3, "name": "Tổng tấn công", "warnAt": 160, "impactAt": 175, "target": "all",    "topic": "mixed",                "damage": 15, "requiredFrac": 0.10 }
+  ],
+  "targetTieBreakOrder": ["dong_duong", "a_phi", "the_gioi", "dan_toc"],
+
+  "shield": {
+    "defenderWeight": 1,
+    "supportThreadWeight": 1,
+    "minRequired": 2
+  },
+
+  "stars": [
+    { "stars": 3, "minAvg": 85, "minLowest": 70, "title": "Mặt trận hoàn chỉnh" },
+    { "stars": 2, "minAvg": 60, "minLowest": 45, "title": "Mặt trận vững chắc" },
+    { "stars": 1, "minAvg": 40, "minLowest": 25, "title": "Mặt trận còn lỗ hổng" },
+    { "stars": 0, "minAvg": 0,  "minLowest": 0,  "title": "Mặt trận chưa thành hình" }
+  ],
+
+  "results": {
+    "mostWrongCount": 3,
+    "mostWrongMinAttempts": 3,
+    "mostWrongFallbackMinAttempts": 2,
+    "counterfactualSampleEverySec": 5,
+    "counterfactualTieBand": 5
+  },
+
+  "network": {
+    "posHz": 6,
+    "posMinMove": 0.05,
+    "posQuantize": 0.1,
+    "stateHz": 4,
+    "snapshotEverySec": 1,
+    "heartbeatSec": 2,
+    "playerStaleSec": 6,
+    "playerGhostRemoveSec": 30,
+    "hostStaleSec": 4,
+    "deliverDistanceTolerance": 2.0,
+    "interpolationDelayMs": 150
+  },
+
+  "performance": {
+    "maxDpr": 1.5,
+    "lowFpsThreshold": 30,
+    "lowFpsWindowSec": 3,
+    "lowModeDpr": 1.0
+  },
+
+  "botTargets": {
+    "_note": "Mục tiêu cân bằng, kiểm bằng tools/sim. N = 20, 30, 40.",
+    "selfish_acc50":   { "maxStars": 1, "minShare": 0.9 },
+    "balanced_acc65":  { "minStars": 2, "minShare": 0.8 },
+    "balanced_acc80":  { "minStars": 3, "minShare": 0.6 },
+    "noDanToc_acc80":  { "maxStars": 1, "minShare": 0.8 },
+    "balanced_any":    { "maxZeroStarShare": 0.1 },
+    "humanModel": { "answerSecMin": 4, "answerSecMax": 10, "idleChancePerCycle": 0.1, "idleSec": 3 }
+  }
+}

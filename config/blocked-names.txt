@@ -1,0 +1,3 @@
+# Mỗi dòng một từ hoặc cụm từ bị chặn trong tên người chơi (không phân biệt hoa thường, so khớp sau khi bỏ dấu).
+# Dòng bắt đầu bằng # là chú thích. Nhóm thuyết trình tự bổ sung trước buổi học.
+# MC vẫn có nút "Ẩn tên" và "Đổi tên" trên máy chiếu cho mọi trường hợp lọt lưới.

@@ -1,0 +1,187 @@
+# 06 · Giao diện, hình ảnh, âm thanh
+
+## 1. Nguyên tắc
+1. **Hình và chuyển động mang thông tin; chữ chỉ ở thẻ vai, thẻ câu hỏi, màn tổng kết.**
+2. Người chơi hiểu cần làm gì trong 3 giây nhìn màn hình: mũi tên, màu, vòng sáng.
+3. Máy chiếu đọc được từ cuối lớp; laptop đọc được ở khoảng cách 60 cm.
+4. Không bao giờ để chữ tràn, bị cắt, hoặc đổi font giữa chừng.
+
+## 2. Phong cách hình ảnh
+- **3D low-poly kiểu đồ chơi**, ánh sáng ban ngày ấm, flat shading, không texture ảnh. Camera nghiêng cố định.
+- **Bản đồ:** nền đất cát ấm, quảng trường lát gạch tròn ở giữa, 3 con đường tỏa ra 3 trụ quốc tế, cây và đá low-poly rải viền ngoài (chỉ trang trí, không cản đường).
+- **Trụ mặt trận:** cột tròn ghép từ các vòng sợi chỉ xếp chồng (mỗi vòng ≈ 5%), màu vai, đỉnh có huy hiệu vai phát sáng nhẹ. Độ cao 3D tỉ lệ với `h`.
+- **Vạch trần nội lực:** vòng vàng mờ nổi quanh mỗi trụ quốc tế ở độ cao `cap`; khi trụ chạm trần, vòng sáng lên và rung nhẹ.
+- **Sợi chỉ:** dải sáng cong màu vai bay lơ lửng trên tay nhân vật; khi giao, bay thành vòng xoắn vào trụ.
+- **Mây đen (đòn):** khối mây low-poly tím than, có tia sét tím, trôi từ rìa bản đồ tới trụ mục tiêu trong 15 giây cảnh báo.
+- **Vòng tay:** người trong vòng tự xoay mặt vào trụ, giơ tay nối với người bên cạnh (nếu khoảng cách ≤ 2,2); khi `shield ≥ required`, vòng phát sáng vàng liền mạch.
+- **Nhân vật:** chibi tỉ lệ đầu 1:1,6 thân; đầu khối đa diện, tóc 4 kiểu, 4 tông da ngẫu nhiên; áo màu vai; huy hiệu trên ngực; bảng tên trên đầu. Hoạt ảnh: đứng nhún, chạy vung tay chân, trả lời (giơ tay lên cằm), cầm chỉ, nắm tay, vẫy mừng.
+
+## 3. Màu và chữ
+
+| Token | Giá trị | Dùng cho |
+|---|---|---|
+| `role.dan_toc` | `#E5483B` | Dân tộc (đỏ) |
+| `role.dong_duong` | `#2FAE66` | Đông Dương (xanh lá) |
+| `role.a_phi` | `#F08A24` | Á – Phi (cam) |
+| `role.the_gioi` | `#2F7FD8` | Thế giới (xanh dương) |
+| `accent.gold` | `#FFC94D` | trần nội lực, vòng tay khép kín, sao |
+| `enemy` | `#3B2D5C` | mây đen, viền cảnh báo |
+| `ui.panel` | `#14121A` @ 88% | nền thẻ, HUD |
+| `ui.text` | `#F7F1E6` | chữ trên nền tối |
+| `ui.muted` | `#B9AFA0` | chữ phụ |
+| `ok` / `bad` | `#3CCB7F` / `#FF5A4E` | đúng / sai |
+
+- Phân biệt vai bằng **màu + hình huy hiệu** (ngôi sao, dãy núi, mặt trời, địa cầu). Ba lực lượng trong câu hỏi dùng **biểu tượng** (bánh răng, xiềng gãy, bồ câu) trên nền trung tính, không dùng màu vai.
+- Font duy nhất: **Be Vietnam Pro** (400, 600, 800), file woff2 đóng gói qua gói npm `@fontsource/be-vietnam-pro` (subset latin + vietnamese), `font-display: block` và chờ `document.fonts.ready` trước khi hiện màn đầu.
+- `line-height` ≥ 1,3 cho mọi khối chữ tiếng Việt; không `letter-spacing` dương với chữ in hoa; không `text-transform: uppercase` cho câu dài.
+
+| Cỡ chữ | Laptop người chơi | Máy chiếu |
+|---|---|---|
+| Đồng hồ | 28 px | 72 px |
+| Câu hỏi | 26 px (tối đa 3 dòng) | — |
+| Nút đáp án | 20 px, cao ≥ 64 px | — |
+| Nhãn HUD | 16 px | 30 px |
+| Bảng tên | 14 px | 22 px (ẩn khi MC bật "Ẩn tên") |
+| Chữ nhỏ nhất | 14 px | 24 px |
+
+## 4. Màn hình người chơi (thiết kế 1366×768, co giãn tới 1920×1080, tối thiểu 1280×720)
+
+### 4.1 Vào phòng
+Giữa màn: logo chữ "Mặt Trận Chung", ô **Mã phòng** (4 ô số lớn), ô **Tên của bạn**, nút **Vào chơi**. Nền: cảnh 3D quảng trường mờ.
+
+### 4.2 Thẻ vai (4 giây, rồi thu về góc trên trái)
+Huy hiệu lớn + tên trụ + một câu nhiệm vụ + 3 biểu tượng luật:
+
+| Vai | Câu nhiệm vụ |
+|---|---|
+| Dân tộc | "Bạn xây nền nội lực. Trụ của bạn cao thì các trụ quốc tế mới cao được." |
+| Đông Dương | "Bạn dựng tình đoàn kết Việt – Lào – Campuchia." |
+| Á – Phi | "Bạn nối các dân tộc cùng cảnh ngộ Á – Phi." |
+| Thế giới | "Bạn tranh thủ nhân dân tiến bộ toàn thế giới." |
+
+### 4.3 HUD khi chơi
+- **Góc trên trái:** huy hiệu vai + tên + biểu tượng "đang cầm sợi chỉ" (sáng/tắt).
+- **Giữa trên:** đồng hồ.
+- **Góc trên phải:** 4 thanh trụ nhỏ (màu vai, vạch trần vàng), trụ của mình có viền trắng.
+- **Góc dưới phải:** bản đồ nhỏ tròn (chấm mình, trụ, đèn sáng).
+- **Gợi ý ngữ cảnh** (một dòng, giữa dưới, tự ẩn 3 s): xem bảng copy mục 7.
+- **Mũi tên chỉ hướng** dưới chân nhân vật: tới đèn gần nhất khi tay không; tới trụ mình khi đang cầm chỉ; tới trụ bị nhắm khi có báo động.
+
+### 4.4 Thẻ câu hỏi
+Khung tối ở nửa dưới màn hình, rộng 760 px: nhãn loại câu nhỏ ("Tình huống", "Khái niệm", "Mốc sự kiện"; câu giả định thêm nhãn "Giả định"), câu hỏi, 2–3 nút đáp án ngang hàng có số phím. Câu `forces` hiện 3 nút có biểu tượng lực lượng + tên ngắn (`forceShort`), rê chuột hiện tên đầy đủ. Sau khi chọn: nút đúng xanh, nút sai đỏ, dòng `explain` hiện dưới.
+
+### 4.5 Báo động
+Viền màn hình tím than mờ nhấp nháy chậm; banner trên: "Đợt {n}: {tên đợt} → trụ {X}" + đồng hồ đếm 15 s + "Đang bảo vệ {X} · cần thêm {K}". Mũi tên chỉ đường đổi sang tím. Khi đứng trong vòng: chữ "Bạn đang bảo vệ" + nhân vật tự nắm tay.
+
+### 4.6 Tổng kết cá nhân
+Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi viện, lần bảo vệ, đúng/tổng); danh sách câu mình sai (câu, đáp án đúng, giải thích), cuộn được.
+
+## 5. Máy chiếu (thiết kế 1920×1080, kiểm thêm 1366×768)
+
+| Pha | Bố cục |
+|---|---|
+| LOBBY | Trái 40%: **link ngắn** (56 px, ví dụ `bit.ly/mattranchung`) + **mã phòng** 120 px; QR nhỏ hơn bên dưới (cho ai muốn quét để lấy link). Laptop thường không quét QR, nên link ngắn và mã là kênh chính. Phải 60%: cảnh 3D quảng trường; dưới là 4 cột tên theo vai (màu + huy hiệu + số người). MC nhập link ngắn một lần trong ô cài đặt, lưu `localStorage`. |
+| RULES | 3 luật lớn kèm hình minh họa; dòng nhỏ "Quy ước mô phỏng: trụ quốc tế cao hơn trụ Dân tộc tối đa 10%."; đếm ngược 3-2-1 toàn màn. |
+| PLAY | Cảnh 3D toàn bản đồ; góc trên trái: đồng hồ 72 px; cạnh phải: 4 thanh trụ lớn có vạch trần và số %; dải sự kiện dưới cùng (tối đa 3 dòng, mỗi dòng ≤ 6 s): "Lan → Á – Phi", "Minh chi viện Đông Dương". Khi báo động: khung tím ở trụ mục tiêu + bảng "Đang bảo vệ X · Lá chắn S/R · Cần thêm K". |
+| RESULTS | 4 bước (xem mục 6). |
+| DEBRIEF | 4 dòng chốt bài + 2 câu hỏi thảo luận + số sao nhỏ ở góc. |
+
+## 6. Màn tổng kết (90 s, máy chiếu)
+
+| Bước | Thời lượng | Nội dung |
+|---|---|---|
+| 1 | 0–20 s | Mọi nhân vật chạy về nắm tay quanh 4 trụ; số sao + câu thông báo + trụ thấp nhất và độ cao |
+| 2 | 20–45 s | Biểu đồ phản thực 3 đường (Thực tế / Mỗi trụ tự lo / Bỏ bê trụ Dân tộc) + câu nhận xét + dòng giả định thu gọn ("Giả định: …") + nhãn "Mô phỏng" |
+| 3 | 45–70 s | 3 câu cả lớp sai nhiều nhất: câu, tỉ lệ sai, đáp án đúng, giải thích |
+| 4 | 70–90 s | 3 danh hiệu, mỗi danh hiệu một thẻ: tên người, vai, một dòng lý do |
+
+## 7. Bảng chữ (copy) chuẩn
+
+| Khóa | Chữ |
+|---|---|
+| `join.title` | Mặt Trận Chung |
+| `join.code` | Mã phòng |
+| `join.name` | Tên của bạn |
+| `join.go` | Vào chơi |
+| `join.err.room` | Không tìm thấy phòng {code} |
+| `join.err.full` | Phòng đã đủ người |
+| `join.err.name` | Hãy chọn tên khác |
+| `role.assigning` | Đang xếp vai… |
+| `rules.1` | Trả lời đúng → nhận sợi chỉ, mang về trụ của bạn |
+| `rules.2` | Trụ quốc tế chỉ cao hơn trụ Dân tộc tối đa 10% |
+| `rules.3` | Có báo động → chạy tới trụ bị nhắm, đứng thành vòng tay |
+| `rules.note` | Quy ước mô phỏng: trần nội lực thể hiện "đại đoàn kết dân tộc là cơ sở của đoàn kết quốc tế". |
+| `hint.carryFirst` | Giao sợi chỉ trước đã |
+| `hint.locked` | Đợi {s} giây rồi thử câu mới |
+| `hint.otherLamp` | Đèn của trụ {X} |
+| `hint.atCap` | Trụ đã chạm trần · sợi chỉ sẽ chờ nối |
+| `hint.full` | Trụ đã đầy · sợi chỉ thành dự trữ |
+| `hint.pendingFull` | Hàng chờ đã đầy · hãy ra bảo vệ |
+| `hint.onlyDanToc` | Chỉ trụ Dân tộc tự xây được trụ này |
+| `hint.wrongPillar` | Giao về trụ của bạn, hoặc chi viện trụ đang bị nhắm |
+| `hint.closer` | Lại gần trụ hơn |
+| `hint.allDone` | Bạn đã trả lời đúng hết! Hãy ra bảo vệ các trụ. |
+| `hint.review` | Ôn lại câu bạn từng sai |
+| `wave.banner` | Đợt {n}: {name} → trụ {X} |
+| `wave.bannerAll` | Đợt 3: Tổng tấn công → cả 4 trụ |
+| `wave.status` | Đang bảo vệ {x} · Lá chắn {s}/{r} · Cần thêm {k} |
+| `wave.closed` | Vòng tay khép kín! |
+| `wave.blocked` | Đã chặn đứng đòn đánh! |
+| `wave.hit` | Trụ {X} bị đánh tụt {d}% |
+| `wave.defending` | Bạn đang bảo vệ |
+| `host.waiting` | Đang chờ máy MC kết nối lại… |
+| `host.hidden` | Tab MC đang bị ẩn: hãy để tab này ở phía trước |
+| `tab.other` | Game đang mở ở tab khác |
+| `late.watch` | Ván sắp kết thúc, bạn xem cùng lớp nhé |
+| `end.3` | Mặt trận hoàn chỉnh |
+| `end.2` | Mặt trận vững chắc |
+| `end.1` | Mặt trận còn lỗ hổng ở trụ {X} |
+| `end.0` | Mặt trận chưa thành hình |
+| `end.sub` | Trụ thấp nhất: {X} ({h}%) |
+| `cf.title` | Nếu lớp mình chơi khác đi? |
+| `cf.k1` | Mỗi trụ tự lo |
+| `cf.k2` | Bỏ bê trụ Dân tộc |
+| `cf.sim` | Mô phỏng từ dữ liệu ván này |
+| `wrong.title` | Câu cả lớp hay sai |
+| `wrong.none` | Không có câu nào bị sai nhiều. Tuyệt! |
+| `title.builder` | Người kiến tạo |
+| `title.builder.why` | Nối nhiều sợi chỉ nhất cho trụ của mình |
+| `title.guard` | Người bảo vệ |
+| `title.guard.why` | Có mặt trong vòng tay ở nhiều đợt nhất |
+| `title.ally` | Chiến sĩ đoàn kết |
+| `title.ally.why` | Chi viện các trụ khác nhiều nhất |
+| `debrief.1` | 3 lực lượng = đoàn kết với ai |
+| `debrief.2` | 4 tầng = tổ chức thế nào, cùng tồn tại |
+| `debrief.3` | Đại đoàn kết dân tộc là cơ sở |
+| `debrief.4` | Nhân dân nước khác ≠ thế lực xâm lược |
+| `debrief.q1` | Lúc báo động, vì sao có trụ bị bỏ lại? |
+| `debrief.q2` | Vì sao trụ quốc tế không vượt được trụ Dân tộc? |
+
+Mọi chữ hiển thị nằm trong `src/ui/common/strings.vi.ts`; không viết chữ trực tiếp trong component.
+
+## 8. Âm thanh
+Tổng hợp bằng WebAudio (xem `reference/audio.js`), không file âm thanh ngoài.
+
+| Sự kiện | Âm |
+|---|---|
+| Bắt đầu PLAY, đòn đánh | trống |
+| Trả lời đúng | chuông ngắn |
+| Trả lời sai | âm trầm ngắn |
+| Giao sợi chỉ | chuông cao dần theo số sợi liên tiếp |
+| Cảnh báo | tiếng ầm nhỏ lặp mỗi 3 s |
+| Vòng tay khép kín | hợp âm sáng |
+| Kết thúc | fanfare (3★/2★) hoặc giai điệu nhẹ (1★/0★) |
+
+Máy chiếu bật âm mặc định; laptop người chơi mặc định **tắt**, có nút bật.
+
+## 9. Điều khiển
+- WASD / phím mũi tên để chạy; **bấm chuột trái lên mặt đất** để tự đi tới; giữ chuột phải kéo để xoay camera ±30°.
+- `1` `2` `3` chọn đáp án; `Esc` đóng thẻ; `M` bật/tắt âm.
+- Chạm đèn/trụ là tự động (không cần phím).
+
+## 10. Kiểm tra giao diện bắt buộc (tự động)
+- Chụp màn hình mọi màn ở 1280×720, 1366×768, 1536×864, 1920×1080.
+- Script dò tràn chữ: mọi phần tử chữ có `scrollWidth > clientWidth` hoặc `scrollHeight > clientHeight` → lỗi.
+- Script dò đè nhau: bounding box của nút, thẻ, HUD không giao nhau (trừ lớp phủ có chủ đích).
+- `document.fonts.check('16px "Be Vietnam Pro"')` phải đúng trước khi chụp.
+- Thử với tên dài nhất (16 ký tự có dấu: "Huỳnh Thị Phượng") và câu hỏi dài nhất trong kho.

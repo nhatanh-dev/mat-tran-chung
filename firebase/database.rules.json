@@ -1,0 +1,40 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[0-9]{4}$/)",
+        ".write": "auth != null && root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid",
+
+        "meta": {
+          ".write": "auth != null && !data.exists() && newData.child('hostUid').val() === auth.uid && $code.matches(/^[0-9]{4}$/)",
+          ".validate": "newData.hasChildren(['hostUid', 'createdAt', 'version'])"
+        },
+
+        "roster": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['name', 'joinedAt', 'session']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 32 && newData.child('session').isString() && newData.child('session').val().length <= 40"
+          }
+        },
+
+        "pos": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['x', 'z', 'ry', 'a', 'ts']) && newData.child('x').isNumber() && newData.child('z').isNumber() && newData.child('x').val() >= -40 && newData.child('x').val() <= 40 && newData.child('z').val() >= -40 && newData.child('z').val() <= 40"
+          }
+        },
+
+        "actions": {
+          "$uid": {
+            "$seq": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists()",
+              ".validate": "$seq.matches(/^[0-9]{9}$/) && newData.hasChildren(['type', 'round', 'ts']) && (newData.child('type').val() === 'answer' || newData.child('type').val() === 'deliver' || newData.child('type').val() === 'close_card')"
+            }
+          }
+        }
+      }
+    }
+  }
+}

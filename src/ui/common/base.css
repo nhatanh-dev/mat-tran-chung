@@ -1,0 +1,67 @@
+:root {
+  --role-dan-toc: #e5483b;
+  --role-dong-duong: #2fae66;
+  --role-a-phi: #f08a24;
+  --role-the-gioi: #2f7fd8;
+  --gold: #ffc94d;
+  --enemy: #3b2d5c;
+  --panel: rgb(20 18 26 / 88%);
+  --text: #f7f1e6;
+  --muted: #b9afa0;
+  --ok: #3ccb7f;
+  --bad: #ff5a4e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Be Vietnam Pro', sans-serif;
+  line-height: 1.4;
+  color: var(--text);
+  background: #241f2e;
+}
+
+/* Ẩn tới khi font sẵn sàng (docs/06 mục 3). */
+body:not(.fonts-ready) {
+  visibility: hidden;
+}
+
+.screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-weight: 800;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 20px 28px;
+  max-width: 760px;
+}
+
+.panel p {
+  margin: 8px 0;
+}
+
+.muted {
+  color: var(--muted);
+}

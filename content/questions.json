@@ -1,0 +1,386 @@
+{
+  "_note": "Kho câu hỏi v1 (48 câu). Xem docs/07-content.md cho quy tắc. Trường 'answer' là chỉ số (0-based) trong 'options'. Thứ tự đáp án được XÁO ở runtime; 'answer' trỏ theo mảng gốc. Câu kind=tinh_huong có hypothetical=true là tình huống giả định, không phải sự kiện lịch sử. Trạng thái 'review': 'verified' = đã đối chiếu nguồn; 'team' = nhóm cần duyệt lại câu chữ trước khi dùng.",
+  "version": 1,
+  "forceOptions": [
+    "Phong trào cộng sản và công nhân quốc tế",
+    "Phong trào giải phóng dân tộc",
+    "Phong trào hòa bình, dân chủ, lực lượng tiến bộ"
+  ],
+  "forceShort": ["Cộng sản & công nhân", "Giải phóng dân tộc", "Hòa bình, tiến bộ"],
+  "forceIcons": ["gear", "broken_chain", "dove"],
+  "questions": [
+    {
+      "id": "S01", "pool": "shared", "kind": "tinh_huong", "topic": "forces", "type": "forces", "hypothetical": true,
+      "prompt": "Giả định: công đoàn công nhân ở một nước tư bản đình công, không chở vũ khí sang đánh Việt Nam. Họ thuộc lực lượng nào?",
+      "answer": 0,
+      "explain": "Giai cấp công nhân quốc tế đứng về phía Việt Nam: lực lượng cộng sản và công nhân quốc tế.",
+      "source": "GT TTHCM 2021, Ch.V, II (lực lượng đoàn kết quốc tế)", "review": "verified"
+    },
+    {
+      "id": "S02", "pool": "shared", "kind": "tinh_huong", "topic": "forces", "type": "forces", "hypothetical": true,
+      "prompt": "Giả định: một dân tộc thuộc địa ở châu Phi đang đấu tranh giành độc lập gửi thư ủng hộ Việt Nam. Họ thuộc lực lượng nào?",
+      "answer": 1,
+      "explain": "Các dân tộc cùng cảnh ngộ thuộc địa: phong trào giải phóng dân tộc.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "S03", "pool": "shared", "kind": "tinh_huong", "topic": "forces", "type": "forces", "hypothetical": true,
+      "prompt": "Giả định: sinh viên, nghệ sĩ ở một nước phương Tây biểu tình đòi chấm dứt chiến tranh ở Việt Nam. Họ thuộc lực lượng nào?",
+      "answer": 2,
+      "explain": "Những người yêu chuộng hòa bình, công lý: phong trào hòa bình, dân chủ, lực lượng tiến bộ.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "S04", "pool": "shared", "kind": "khai_niem", "topic": "forces", "type": "forces", "hypothetical": false,
+      "prompt": "Các đảng cộng sản anh em ủng hộ Việt Nam thuộc lực lượng nào?",
+      "answer": 0,
+      "explain": "Các đảng cộng sản anh em là nòng cốt của phong trào cộng sản và công nhân quốc tế.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "S05", "pool": "shared", "kind": "tinh_huong", "topic": "people_vs_aggressor", "type": "single", "hypothetical": true,
+      "prompt": "Giả định: một nước đem quân xâm lược Việt Nam, nhưng nhiều người dân nước đó phản đối chiến tranh. Ta nên làm gì?",
+      "options": ["Tranh thủ nhân dân, phản đối thế lực gây chiến", "Coi cả nước đó là kẻ thù", "Không liên hệ với ai"],
+      "answer": 0,
+      "explain": "Hồ Chí Minh phân biệt nhân dân một nước với thế lực tiến hành chiến tranh xâm lược.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "S06", "pool": "shared", "kind": "khai_niem", "topic": "people_vs_aggressor", "type": "truefalse", "hypothetical": false,
+      "prompt": "Đoàn kết với nhân dân Pháp nghĩa là chấp nhận thực dân Pháp xâm lược.",
+      "answer": 1,
+      "explain": "Sai. Nhân dân Pháp yêu hòa bình là bạn; thực dân Pháp xâm lược là đối tượng đấu tranh.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "S07", "pool": "shared", "kind": "tinh_huong", "topic": "people_vs_aggressor", "type": "single", "hypothetical": false,
+      "prompt": "Thanh niên Mỹ đốt thẻ quân dịch để phản đối chiến tranh ở Việt Nam. Với Việt Nam, họ là ai?",
+      "options": ["Bạn đoàn kết của Việt Nam", "Kẻ thù của Việt Nam", "Không liên quan"],
+      "answer": 0,
+      "explain": "Nhân dân Mỹ phản chiến là một bộ phận của mặt trận nhân dân thế giới ủng hộ Việt Nam.",
+      "source": "GT TTHCM 2021, Ch.V, II; phong trào phản chiến ở Mỹ", "review": "team"
+    },
+    {
+      "id": "S08", "pool": "shared", "kind": "khai_niem", "topic": "tiers", "type": "truefalse", "hypothetical": false,
+      "prompt": "Bốn tầng mặt trận là bốn giai đoạn nối tiếp nhau.",
+      "answer": 1,
+      "explain": "Sai. Bốn tầng là bốn phạm vi tập hợp lực lượng, cùng tồn tại và hỗ trợ nhau.",
+      "source": "GT TTHCM 2021, Ch.V, II (hình thức tổ chức)", "review": "verified"
+    },
+    {
+      "id": "S09", "pool": "shared", "kind": "tinh_huong", "topic": "tiers", "type": "single", "hypothetical": true,
+      "prompt": "Cùng một lúc, Việt Nam vừa củng cố đoàn kết trong nước vừa tranh thủ nhân dân thế giới. Điều đó cho thấy các tầng mặt trận…",
+      "options": ["Cùng tồn tại, hỗ trợ nhau", "Phải làm lần lượt", "Thay thế cho nhau"],
+      "answer": 0,
+      "explain": "Các tầng mặt trận hoạt động song song, không chờ tầng này xong mới tới tầng kia.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "S10", "pool": "shared", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "Trong game, vì sao trụ quốc tế không vượt xa được trụ Dân tộc?",
+      "options": ["Đại đoàn kết dân tộc là cơ sở", "Đoàn kết quốc tế không quan trọng", "Luật chơi ngẫu nhiên"],
+      "answer": 0,
+      "explain": "Đại đoàn kết dân tộc phải là cơ sở cho việc thực hiện đoàn kết quốc tế.",
+      "source": "GT TTHCM 2021, Ch.V, II (vai trò đoàn kết quốc tế)", "review": "verified"
+    },
+    {
+      "id": "S11", "pool": "shared", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": true,
+      "prompt": "Một lớp muốn nhờ lớp bạn giúp ôn thi nhưng chưa tự ôn chút nào. Theo Hồ Chí Minh, nên làm gì trước?",
+      "options": ["Tự ôn trước rồi mới nhờ giúp", "Chờ lớp bạn làm hộ", "Thôi không ôn nữa"],
+      "answer": 0,
+      "explain": "“Muốn người ta giúp cho, thì trước mình phải tự giúp lấy mình đã.”",
+      "source": "Hồ Chí Minh; dẫn trong GT TTHCM 2021, Ch.V (nguyên tắc độc lập, tự chủ)", "review": "verified"
+    },
+    {
+      "id": "S12", "pool": "shared", "kind": "khai_niem", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "Theo Hồ Chí Minh, đoàn kết quốc tế dựa trên cơ sở nào?",
+      "options": ["Thống nhất mục tiêu và lợi ích, có lý, có tình", "Lợi ích riêng của một nước", "Sự áp đặt của nước lớn"],
+      "answer": 0,
+      "explain": "Nguyên tắc: đoàn kết trên cơ sở thống nhất mục tiêu và lợi ích, có lý, có tình.",
+      "source": "GT TTHCM 2021, Ch.V, II (nguyên tắc đoàn kết quốc tế)", "review": "verified"
+    },
+    {
+      "id": "S13", "pool": "shared", "kind": "khai_niem", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "Đoàn kết quốc tế giúp kết hợp sức mạnh dân tộc với…",
+      "options": ["Sức mạnh thời đại", "Quân đội nước ngoài", "Sức mạnh kinh tế riêng lẻ"],
+      "answer": 0,
+      "explain": "Vai trò: kết hợp sức mạnh dân tộc với sức mạnh thời đại, tạo sức mạnh tổng hợp.",
+      "source": "GT TTHCM 2021, Ch.V, II (vai trò đoàn kết quốc tế)", "review": "verified"
+    },
+    {
+      "id": "S14", "pool": "shared", "kind": "tinh_huong", "topic": "tiers", "type": "single", "hypothetical": true,
+      "prompt": "Giả định: nhân dân Lào và Campuchia cùng Việt Nam chống một kẻ thù chung. Đó là tầng mặt trận nào?",
+      "options": ["Đông Dương (Việt – Miên – Lào)", "Á – Phi", "Dân tộc"],
+      "answer": 0,
+      "explain": "Tầng thứ hai: mặt trận đoàn kết Việt Nam – Lào – Campuchia.",
+      "source": "GT TTHCM 2021, Ch.V, II (hình thức tổ chức)", "review": "verified"
+    },
+    {
+      "id": "S15", "pool": "shared", "kind": "khai_niem", "topic": "forces", "type": "truefalse", "hypothetical": false,
+      "prompt": "Một lực lượng có thể ủng hộ Việt Nam ở nhiều tầng mặt trận khác nhau.",
+      "answer": 0,
+      "explain": "Đúng. Lực lượng (đoàn kết với ai) và tầng (tổ chức thế nào) là hai khái niệm khác nhau.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "S16", "pool": "shared", "kind": "tinh_huong", "topic": "principle", "type": "truefalse", "hypothetical": false,
+      "prompt": "Nhận viện trợ quốc tế thì phải phụ thuộc vào nước viện trợ.",
+      "answer": 1,
+      "explain": "Sai. Đoàn kết quốc tế trên cơ sở độc lập, tự chủ, tự lực, tự cường.",
+      "source": "GT TTHCM 2021, Ch.V, II (nguyên tắc)", "review": "verified"
+    },
+
+    {
+      "id": "D01", "pool": "dan_toc", "kind": "moc_su_kien", "topic": "history", "type": "single", "hypothetical": false,
+      "prompt": "Năm 1941, để tập hợp mọi tầng lớp chống Pháp – Nhật, Việt Nam lập mặt trận nào?",
+      "options": ["Mặt trận Việt Minh", "Mặt trận Tổ quốc Việt Nam", "Liên minh Việt – Miên – Lào"],
+      "answer": 0,
+      "explain": "Ngày 19/5/1941: Việt Nam Độc lập đồng minh (Việt Minh).",
+      "source": "Lịch sử Mặt trận; Việt Minh thành lập 19/5/1941", "review": "verified"
+    },
+    {
+      "id": "D02", "pool": "dan_toc", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "Trong sức mạnh tổng hợp của cách mạng, yếu tố nào giữ vai trò quyết định?",
+      "options": ["Nội lực dân tộc", "Viện trợ bên ngoài", "Sự may mắn"],
+      "answer": 0,
+      "explain": "Nội lực là nhân tố quyết định; quốc tế là nhân tố quan trọng.",
+      "source": "GT TTHCM 2021, Ch.V (độc lập, tự chủ, tự lực, tự cường)", "review": "team"
+    },
+    {
+      "id": "D03", "pool": "dan_toc", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": true,
+      "prompt": "Giả định: một vùng có nhiều dân tộc, tôn giáo. Muốn đủ mạnh để tranh thủ bạn bè quốc tế, việc đầu tiên là…",
+      "options": ["Đoàn kết mọi người trong vùng", "Chỉ đoàn kết người cùng tôn giáo", "Chờ bên ngoài đến giúp"],
+      "answer": 0,
+      "explain": "Đại đoàn kết toàn dân tộc là cơ sở để thực hiện đoàn kết quốc tế.",
+      "source": "GT TTHCM 2021, Ch.V", "review": "verified"
+    },
+    {
+      "id": "D04", "pool": "dan_toc", "kind": "khai_niem", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "Lời kêu gọi “đem sức ta mà giải phóng cho ta” thể hiện tinh thần nào?",
+      "options": ["Tự lực, tự cường", "Trông chờ bên ngoài", "Đóng cửa với thế giới"],
+      "answer": 0,
+      "explain": "Tháng 8/1945, Hồ Chí Minh kêu gọi “đem sức ta mà giải phóng cho ta”.",
+      "source": "Hồ Chí Minh, Thư kêu gọi Tổng khởi nghĩa (8/1945)", "review": "verified"
+    },
+    {
+      "id": "D05", "pool": "dan_toc", "kind": "khai_niem", "topic": "principle", "type": "truefalse", "hypothetical": false,
+      "prompt": "Đại đoàn kết dân tộc là cơ sở để thực hiện đoàn kết quốc tế.",
+      "answer": 0,
+      "explain": "Đúng. Đoàn kết dân tộc phải gắn liền và làm cơ sở cho đoàn kết quốc tế.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "D06", "pool": "dan_toc", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "Trụ Dân tộc thấp khiến các trụ quốc tế chạm trần. Bài học rút ra là gì?",
+      "options": ["Nội lực yếu thì khó phát huy sự ủng hộ quốc tế", "Quốc tế không cần nội lực", "Nên bỏ trụ Dân tộc"],
+      "answer": 0,
+      "explain": "Sức mạnh thời đại chỉ phát huy khi có sức mạnh dân tộc làm nền.",
+      "source": "GT TTHCM 2021, Ch.V, II (vai trò đoàn kết quốc tế)", "review": "verified"
+    },
+    {
+      "id": "D07", "pool": "dan_toc", "kind": "khai_niem", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "“Một dân tộc không tự lực cánh sinh mà cứ ngồi chờ dân tộc khác giúp đỡ thì…”",
+      "options": ["không xứng đáng được độc lập", "sẽ sớm được độc lập", "sẽ được giúp nhiều hơn"],
+      "answer": 0,
+      "explain": "Hồ Chí Minh nhấn mạnh tự lực cánh sinh là điều kiện để xứng đáng độc lập.",
+      "source": "Hồ Chí Minh (trích dẫn phổ biến về tự lực, tự cường)", "review": "team"
+    },
+    {
+      "id": "D08", "pool": "dan_toc", "kind": "khai_niem", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "Khối đại đoàn kết toàn dân tộc gồm những ai?",
+      "options": ["Mọi người Việt yêu nước, mọi dân tộc, tôn giáo", "Chỉ công nhân và nông dân", "Chỉ đảng viên"],
+      "answer": 0,
+      "explain": "Đại đoàn kết là đoàn kết toàn dân, mọi con dân nước Việt.",
+      "source": "GT TTHCM 2021, Ch.V, I", "review": "verified"
+    },
+
+    {
+      "id": "E01", "pool": "dong_duong", "kind": "tinh_huong", "topic": "forces", "type": "forces", "hypothetical": false,
+      "prompt": "Nhân dân Lào cùng chiến đấu chống thực dân Pháp. Họ thuộc lực lượng nào?",
+      "answer": 1,
+      "explain": "Lào là dân tộc cùng cảnh ngộ thuộc địa: phong trào giải phóng dân tộc.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "E02", "pool": "dong_duong", "kind": "moc_su_kien", "topic": "history", "type": "single", "hypothetical": false,
+      "prompt": "Ngày 11/3/1951, đại biểu mặt trận ba nước họp ở Tuyên Quang và lập ra…",
+      "options": ["Liên minh nhân dân Việt – Miên – Lào", "Mặt trận Việt Minh", "Hội Liên hiệp thuộc địa"],
+      "answer": 0,
+      "explain": "11/3/1951: Mặt trận Liên Việt, Neo Lào Itxala và Khơme Itxarắc lập liên minh ba nước.",
+      "source": "Bảo tàng Lịch sử Quốc gia (baotanglichsu.vn) về quan hệ Việt Nam – Campuchia", "review": "team"
+    },
+    {
+      "id": "E03", "pool": "dong_duong", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": true,
+      "prompt": "Giả định: nước bạn láng giềng đang lựa chọn con đường riêng. Theo Hồ Chí Minh, Việt Nam nên…",
+      "options": ["Tôn trọng quyền tự quyết của bạn", "Quyết định thay bạn", "Bỏ mặc bạn"],
+      "answer": 0,
+      "explain": "Đoàn kết ba nước đi đôi với tôn trọng độc lập, chủ quyền, quyền tự quyết của mỗi dân tộc.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "E04", "pool": "dong_duong", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "“Giúp bạn là tự giúp mình”: vì sao giúp Lào cũng là giúp Việt Nam?",
+      "options": ["Cùng chống kẻ thù chung, thắng lợi gắn bó nhau", "Để Lào phụ thuộc Việt Nam", "Để mở rộng lãnh thổ"],
+      "answer": 0,
+      "explain": "Phương châm của Hồ Chí Minh trong quan hệ Việt – Lào.",
+      "source": "daibieunhandan.vn; tcnnld.vn (phương châm “giúp bạn là tự giúp mình”)", "review": "verified"
+    },
+    {
+      "id": "E05", "pool": "dong_duong", "kind": "khai_niem", "topic": "principle", "type": "truefalse", "hypothetical": false,
+      "prompt": "Đoàn kết Việt – Lào – Campuchia nghĩa là hợp nhất ba nước thành một.",
+      "answer": 1,
+      "explain": "Sai. Ba nước là ba dân tộc độc lập, đoàn kết trên cơ sở tôn trọng chủ quyền.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "E06", "pool": "dong_duong", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": true,
+      "prompt": "Giả định: kẻ thù chung đánh vào Lào để mở đường đánh Việt Nam. Vì sao ba nước cần đoàn kết?",
+      "options": ["Kẻ thù sẽ đánh lẻ từng nước", "Để tranh giành ảnh hưởng", "Không cần thiết"],
+      "answer": 0,
+      "explain": "Không đoàn kết thì bị chia để trị, bị đánh bại từng nơi.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "E07", "pool": "dong_duong", "kind": "khai_niem", "topic": "tiers", "type": "single", "hypothetical": false,
+      "prompt": "Tầng mặt trận thứ hai trong tư tưởng Hồ Chí Minh là gì?",
+      "options": ["Mặt trận đoàn kết Việt – Miên – Lào", "Mặt trận nhân dân thế giới", "Mặt trận Việt Minh"],
+      "answer": 0,
+      "explain": "Bốn tầng: dân tộc; Việt – Miên – Lào; Á – Phi; nhân dân thế giới.",
+      "source": "GT TTHCM 2021, Ch.V, II (hình thức tổ chức)", "review": "verified"
+    },
+    {
+      "id": "E08", "pool": "dong_duong", "kind": "khai_niem", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "Quan hệ Việt Nam – Lào được xây dựng trên cơ sở nào?",
+      "options": ["Bình đẳng, tôn trọng lẫn nhau", "Nước lớn chỉ đạo nước nhỏ", "Trao đổi lợi ích riêng"],
+      "answer": 0,
+      "explain": "Đoàn kết quốc tế dựa trên bình đẳng, có lý, có tình.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+
+    {
+      "id": "A01", "pool": "a_phi", "kind": "tinh_huong", "topic": "forces", "type": "forces", "hypothetical": true,
+      "prompt": "Giả định: một nước châu Á vừa thoát ách thuộc địa lên tiếng ủng hộ Việt Nam. Họ thuộc lực lượng nào?",
+      "answer": 1,
+      "explain": "Dân tộc vừa giải phóng, cùng mục tiêu độc lập: phong trào giải phóng dân tộc.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "A02", "pool": "a_phi", "kind": "moc_su_kien", "topic": "history", "type": "single", "hypothetical": false,
+      "prompt": "Năm 1925, Hồ Chí Minh tham gia lập Hội Liên hiệp các dân tộc bị áp bức ở đâu?",
+      "options": ["Quảng Châu (Trung Quốc)", "Pa-ri (Pháp)", "Mát-xcơ-va (Nga)"],
+      "answer": 0,
+      "explain": "Hội ra đời tại Quảng Châu năm 1925, tập hợp các dân tộc bị áp bức ở châu Á.",
+      "source": "GT TTHCM 2021, Ch.V; Hồ Chí Minh toàn tập", "review": "team"
+    },
+    {
+      "id": "A03", "pool": "a_phi", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "Vì sao các dân tộc thuộc địa ở Á – Phi dễ đoàn kết với Việt Nam?",
+      "options": ["Cùng cảnh ngộ, cùng mục tiêu độc lập", "Cùng tôn giáo", "Cùng ngôn ngữ"],
+      "answer": 0,
+      "explain": "Đoàn kết dựa trên thống nhất mục tiêu và lợi ích.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "A04", "pool": "a_phi", "kind": "moc_su_kien", "topic": "today", "type": "single", "hypothetical": false,
+      "prompt": "Diễn đàn quốc tế Á – Phi lần thứ nhất ở Hà Nội (9/2025) gần với tinh thần tầng mặt trận nào?",
+      "options": ["Á – Phi", "Đông Dương", "Dân tộc"],
+      "answer": 0,
+      "explain": "Diễn đàn họp 9/9/2025, đúng dịp 70 năm Hội nghị Bandung về đoàn kết Á – Phi (liên hệ thực tiễn).",
+      "source": "baoquocte.vn, Diễn đàn quốc tế Á-Phi 2025", "review": "verified"
+    },
+    {
+      "id": "A05", "pool": "a_phi", "kind": "khai_niem", "topic": "forces", "type": "truefalse", "hypothetical": false,
+      "prompt": "Phong trào giải phóng dân tộc chỉ có ở châu Á.",
+      "answer": 1,
+      "explain": "Sai. Phong trào giải phóng dân tộc diễn ra ở cả châu Á, châu Phi và Mỹ Latinh.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "A06", "pool": "a_phi", "kind": "khai_niem", "topic": "tiers", "type": "single", "hypothetical": false,
+      "prompt": "Tầng mặt trận thứ ba là gì?",
+      "options": ["Mặt trận nhân dân Á – Phi đoàn kết với Việt Nam", "Mặt trận đại đoàn kết dân tộc", "Liên minh Việt – Miên – Lào"],
+      "answer": 0,
+      "explain": "Bốn tầng: dân tộc; Việt – Miên – Lào; Á – Phi; nhân dân thế giới.",
+      "source": "GT TTHCM 2021, Ch.V, II (hình thức tổ chức)", "review": "verified"
+    },
+    {
+      "id": "A07", "pool": "a_phi", "kind": "tinh_huong", "topic": "people_vs_aggressor", "type": "single", "hypothetical": true,
+      "prompt": "Giả định: hai dân tộc thuộc địa cùng bị một đế quốc cai trị. Kẻ cai trị thường muốn họ…",
+      "options": ["Chia rẽ, nghi kỵ nhau", "Đoàn kết với nhau", "Giúp nhau giành độc lập"],
+      "answer": 0,
+      "explain": "Chia để trị: chủ nghĩa đế quốc tìm cách chia rẽ các dân tộc bị áp bức.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "A08", "pool": "a_phi", "kind": "khai_niem", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "Để đoàn kết với các dân tộc trên thế giới, Hồ Chí Minh giương cao ngọn cờ nào?",
+      "options": ["Độc lập, tự do, bình đẳng giữa các dân tộc", "Mở rộng lãnh thổ", "Liên minh quân sự"],
+      "answer": 0,
+      "explain": "Ngọn cờ độc lập, tự do và quyền bình đẳng giữa các dân tộc.",
+      "source": "GT TTHCM 2021, Ch.V, II (nguyên tắc); loigiaihay.com tóm tắt", "review": "verified"
+    },
+
+    {
+      "id": "T01", "pool": "the_gioi", "kind": "moc_su_kien", "topic": "history", "type": "single", "hypothetical": false,
+      "prompt": "Năm 1921 ở Pa-ri, Nguyễn Ái Quốc tham gia lập tổ chức nào?",
+      "options": ["Hội Liên hiệp thuộc địa", "Hội Liên hiệp các dân tộc bị áp bức", "Mặt trận Việt Minh"],
+      "answer": 0,
+      "explain": "Hội Liên hiệp thuộc địa tập hợp người dân các thuộc địa của Pháp sống tại Pháp.",
+      "source": "GT TTHCM 2021, Ch.V; Hồ Chí Minh toàn tập", "review": "team"
+    },
+    {
+      "id": "T02", "pool": "the_gioi", "kind": "tinh_huong", "topic": "forces", "type": "forces", "hypothetical": true,
+      "prompt": "Giả định: công nhân một nước châu Âu quyên góp qua công đoàn để ủng hộ Việt Nam. Họ thuộc lực lượng nào?",
+      "answer": 0,
+      "explain": "Giai cấp công nhân quốc tế: phong trào cộng sản và công nhân quốc tế.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "T03", "pool": "the_gioi", "kind": "tinh_huong", "topic": "forces", "type": "forces", "hypothetical": true,
+      "prompt": "Giả định: nhà khoa học, nghệ sĩ nhiều nước ký thư đòi chấm dứt chiến tranh ở Việt Nam. Họ thuộc lực lượng nào?",
+      "answer": 2,
+      "explain": "Những người yêu chuộng hòa bình, công lý: lực lượng tiến bộ.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "T04", "pool": "the_gioi", "kind": "khai_niem", "topic": "people_vs_aggressor", "type": "single", "hypothetical": false,
+      "prompt": "Thực dân Pháp xâm lược có nằm trong mặt trận đoàn kết với Việt Nam không?",
+      "options": ["Không", "Có"],
+      "answer": 0,
+      "explain": "Không. Mặt trận tập hợp nhân dân yêu hòa bình, chống thế lực xâm lược.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    },
+    {
+      "id": "T05", "pool": "the_gioi", "kind": "khai_niem", "topic": "people_vs_aggressor", "type": "single", "hypothetical": false,
+      "prompt": "Mặt trận nhân dân thế giới đoàn kết với Việt Nam có cả nhân dân của nước nào?",
+      "options": ["Pháp và Mỹ", "Chỉ các nước xã hội chủ nghĩa", "Chỉ các nước châu Á"],
+      "answer": 0,
+      "explain": "Có cả nhân dân Pháp và nhân dân Mỹ đoàn kết với Việt Nam chống đế quốc xâm lược.",
+      "source": "GT TTHCM 2021, Ch.V, II; loigiaihay.com tóm tắt", "review": "verified"
+    },
+    {
+      "id": "T06", "pool": "the_gioi", "kind": "moc_su_kien", "topic": "today", "type": "single", "hypothetical": false,
+      "prompt": "Việt Nam bắt đầu cử sĩ quan tham gia gìn giữ hòa bình Liên Hợp Quốc từ năm nào?",
+      "options": ["2014", "2004", "2020"],
+      "answer": 0,
+      "explain": "Năm 2014, hai sĩ quan đầu tiên tới Phái bộ Liên Hợp Quốc ở Nam Sudan.",
+      "source": "vietnamplus.vn; news.un.org (Việt Nam góp lực lượng từ 2014)", "review": "verified"
+    },
+    {
+      "id": "T07", "pool": "the_gioi", "kind": "khai_niem", "topic": "principle", "type": "single", "hypothetical": false,
+      "prompt": "Để đoàn kết với các lực lượng tiến bộ thế giới, Hồ Chí Minh giương cao ngọn cờ nào?",
+      "options": ["Hòa bình trong công lý", "Chiến tranh tổng lực", "Trung lập tuyệt đối"],
+      "answer": 0,
+      "explain": "Ngọn cờ hòa bình trong công lý cảm hóa, lôi kéo lực lượng tiến bộ thế giới.",
+      "source": "GT TTHCM 2021, Ch.V, II (nguyên tắc); loigiaihay.com tóm tắt", "review": "verified"
+    },
+    {
+      "id": "T08", "pool": "the_gioi", "kind": "tinh_huong", "topic": "people_vs_aggressor", "type": "single", "hypothetical": true,
+      "prompt": "Giả định: báo chí nói sai rằng mọi người dân nước X đều ủng hộ chiến tranh. Cách nhìn đúng là…",
+      "options": ["Vẫn phân biệt nhân dân với thế lực gây chiến", "Coi cả nước X là kẻ thù", "Cắt mọi liên hệ với nước X"],
+      "answer": 0,
+      "explain": "Phân biệt nhân dân với thế lực xâm lược để tranh thủ tối đa bạn bè.",
+      "source": "GT TTHCM 2021, Ch.V, II", "review": "verified"
+    }
+  ]
+}

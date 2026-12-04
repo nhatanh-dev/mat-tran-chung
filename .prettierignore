@@ -1,0 +1,6 @@
+config/
+content/
+docs/
+reference/
+dist/
+coverage/

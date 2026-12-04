@@ -1,0 +1,123 @@
+# 03 · Luồng chơi và máy trạng thái
+
+## 1. Hai loại màn hình
+
+| Trang | URL | Ai mở | Vai trò |
+|---|---|---|---|
+| Người chơi | `/` (index.html) | mỗi sinh viên | điều khiển 1 nhân vật, trả lời câu hỏi |
+| MC (host) | `/host.html` | máy chiếu của nhóm | tạo phòng, **tính toàn bộ luật**, hiển thị toàn cảnh, điều khiển ván |
+
+Máy MC là nguồn sự thật duy nhất (authoritative). Laptop người chơi chỉ gửi **vị trí** và **hành động**, và hiển thị trạng thái máy MC phát ra.
+
+## 2. Máy trạng thái của phòng (máy MC điều khiển)
+
+```
+            MC tạo phòng
+                 │
+                 ▼
+ ┌────────────► LOBBY ──── MC bấm "Chốt luật" (≥ minPlayersToStart người)
+ │               │
+ │               ▼
+ │             RULES (15 s; 3 s cuối là đếm ngược)
+ │               │ tự chuyển
+ │               ▼
+ │             PLAY (210 s, có 3 đợt báo động)
+ │               │ hết giờ, hoặc MC bấm "Kết thúc sớm" (xác nhận 2 bước)
+ │               ▼
+ │             RESULTS (90 s; các mục hiện lần lượt)
+ │               │ tự chuyển, hoặc MC bấm "Tiếp"
+ │               ▼
+ │             DEBRIEF (60 s, không tự kết thúc; MC dẫn)
+ │               │ MC bấm "Ván mới"
+ └───────────────┘ (cùng mã phòng, người chơi giữ tên, PHÂN VAI LẠI)
+
+ Trạng thái phụ, chồng lên bất kỳ pha có đồng hồ:
+   PAUSED (MC bấm "Tạm dừng", hoặc máy MC mất kết nối > hostStaleSec)
+```
+
+### Bảng chuyển trạng thái
+
+| Từ | Sự kiện | Sang | Điều kiện / ghi chú |
+|---|---|---|---|
+| (không) | MC bấm "Tạo phòng" | LOBBY | sinh mã 4 số không trùng phòng đang mở |
+| LOBBY | MC bấm "Chốt luật" | RULES | `N ≥ minPlayersToStart`; nếu ít hơn, nút mờ + tooltip. Chế độ thử (`?dev=1`) bỏ qua điều kiện |
+| RULES | hết `rulesSec` | PLAY | `t = 0`; mỗi máy người chơi tự đặt nhân vật tại điểm ngẫu nhiên (seeded theo uid) trong bán kính `spawnRadiusAroundOwnPillar` quanh trụ mình. Trong RULES nhân vật đứng yên |
+| PLAY | `t ≥ playSec` | RESULTS | tính sao, phản thực, câu sai, danh hiệu **một lần** rồi ghi kết quả |
+| PLAY | MC "Kết thúc sớm" | RESULTS | tính kết quả với `t` hiện tại; ghi chú "Kết thúc sớm" |
+| RESULTS | hết `resultsSec` hoặc MC "Tiếp" | DEBRIEF | |
+| DEBRIEF | MC "Ván mới" | LOBBY | xóa log, độ cao, hàng đợi; giữ roster (tên) |
+| RULES/PLAY/RESULTS | MC "Tạm dừng" | PAUSED | lưu thời điểm dừng |
+| PAUSED | MC "Tiếp tục" | pha cũ | cộng thời gian dừng vào các mốc (xem 05) |
+| PLAY | máy MC mất kết nối | PAUSED (ngầm) | người chơi thấy lớp phủ "Đang chờ máy MC…" |
+
+## 3. Luồng người chơi
+
+```
+Mở link / quét QR
+   │
+   ├─ Có ?room=XXXX trong link → điền sẵn mã
+   ▼
+Màn "Vào phòng": [Mã phòng 4 số] [Tên (≤16 ký tự)] [Vào chơi]
+   │  lỗi: mã sai / phòng đã đóng / phòng đầy / tên trống → báo ngay dưới ô
+   ▼
+Chờ máy MC gán vai (thường < 1 s; quá 5 s hiện "Đang xếp vai…")
+   ▼
+Thẻ vai (toàn màn hình 4 s, rồi thu nhỏ thành huy hiệu góc trên):
+   huy hiệu + màu + tên trụ + 1 câu nhiệm vụ + 3 luật bằng biểu tượng
+   ▼
+LOBBY: chạy tự do trong quảng trường (đèn tắt, không có câu hỏi)
+   ▼
+RULES: màn 3 luật lớn (cùng nội dung máy chiếu) → đếm ngược 3-2-1
+   ▼
+PLAY: vòng lặp ──► chạy tới đèn ──► thẻ câu hỏi ──► đúng: cầm sợi chỉ ──► chạm trụ mình ──► trụ cao lên
+                       ▲                │ sai: xem đáp án, khóa 3 s                    │
+                       └────────────────┴────────────────────────────────────────────────┘
+          Báo động (15 s): banner + mũi tên tới trụ bị nhắm + "Đang bảo vệ X · cần thêm K"
+                → chạy tới vòng hoặc thả sợi chỉ chi viện → đòn đánh → kết quả đợt
+   ▼
+RESULTS: số sao chung + tổng kết cá nhân + câu mình sai
+   ▼
+DEBRIEF: màn "Nhìn lên máy chiếu" + 4 dòng chốt bài
+```
+
+### Người vào muộn
+- Vào trong LOBBY/RULES: như bình thường.
+- Vào trong PLAY khi `t < lateJoinCutoffSec`: được gán vai (thuật toán mục 2 của `02`), xuất hiện cạnh trụ mình, chơi ngay; thẻ vai hiện 2 s.
+- Vào khi `t ≥ lateJoinCutoffSec` hoặc trong RESULTS/DEBRIEF: chế độ xem ("Ván sắp kết thúc, bạn xem cùng lớp nhé"), không gán vai.
+
+## 4. Luồng MC (máy chiếu)
+
+| Pha | Máy chiếu hiển thị | Nút của MC |
+|---|---|---|
+| Trước khi tạo | Tiêu đề + nút "Tạo phòng" + "Chế độ một máy" | Tạo phòng · Chế độ một máy |
+| LOBBY | QR + mã to + link rút gọn; quảng trường 3D có nhân vật đang chạy; 4 cột tên theo vai + số người | Chốt luật · Ẩn tên · Đổi tên (bấm vào tên) · Âm thanh |
+| RULES | 3 luật lớn + câu quy ước trần nội lực + đếm ngược | Tạm dừng |
+| PLAY | Toàn cảnh 3D; 4 thanh trụ (HUD) có vạch trần; đồng hồ; dải sự kiện; khi báo động: khung cảnh báo + "Đang bảo vệ X · Lá chắn S/R · Cần thêm K" | Tạm dừng · Ẩn tên · Kết thúc sớm (2 bước) · Chuyển 1 người (khi có cảnh báo trụ trống) |
+| RESULTS | 4 bước hiện lần lượt (xem `06`) | Tiếp · Xem lại bước trước |
+| DEBRIEF | 4 dòng chốt bài + 2 câu hỏi thảo luận + số sao | Ván mới · Kết thúc phiên |
+
+## 5. Dòng thời gian PLAY (chuẩn, `t` tính bằng giây)
+
+| t | Sự kiện |
+|---|---|
+| 0 | Bắt đầu; đèn sáng; nhạc nền |
+| 40 | Cảnh báo đợt 1 "Chia để trị", chọn trụ thấp nhất |
+| 55 | Đòn đợt 1 |
+| 100 | Cảnh báo đợt 2 "Gieo thù hằn", chọn trụ thấp nhất |
+| 115 | Đòn đợt 2 |
+| 160 | Cảnh báo đợt 3 "Tổng tấn công", cả 4 trụ |
+| 175 | Đòn đợt 3 |
+| 200 | Đếm ngược 10 giây cuối |
+| 210 | Kết thúc |
+
+## 6. Chế độ một máy (dự phòng khi Firebase hoặc Wi-Fi lỗi)
+
+Bật bằng nút "Chế độ một máy" trên `host.html`, không cần mạng sau khi trang đã tải.
+
+| Bước | Diễn biến |
+|---|---|
+| Thiết lập | MC nhập sĩ số ước lượng (mặc định 30). Máy chia 4 trụ theo tỉ lệ, chiếu bảng "Tổ 1–2 = Dân tộc…" để lớp tự chia nhóm theo dãy bàn |
+| Chơi 210 s | Mỗi 15 s chiếu một câu hỏi cho **một trụ** (xoay vòng 4 trụ, câu theo pool của trụ đó xen kẽ câu chung). Cả lớp giơ tay chọn; MC bấm đáp án được giơ tay nhiều nhất. Đúng → trụ đó +`delta` (với `M[p]` = sĩ số trụ) theo cùng công thức |
+| Báo động | Đúng mốc thời gian như bản mạng. Máy chiếu hỏi "Bao nhiêu bạn đứng dậy bảo vệ trụ X?"; MC nhập số người đứng (bàn phím số) trong 15 s → làm lá chắn |
+| Kết thúc | Cùng công thức sao. Phản thực và danh hiệu **không** hiện (thiếu dữ liệu cá nhân); câu sai nhiều nhất tính theo lượt câu |
+| Hình ảnh | Cảnh 3D giữ nguyên; nhân vật là bot tự chạy quanh trụ để minh họa, không điều khiển |

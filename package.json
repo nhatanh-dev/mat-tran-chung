@@ -1,0 +1,41 @@
+{
+  "name": "mat-tran-chung",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Minigame hợp tác nhiều người chơi, 3D low-poly, chạy trên laptop, cho bài thuyết trình môn Tư tưởng Hồ Chí Minh (HCM202), Chương V: đoàn kết quốc tế. Cả lớp (30–40 người) vào một phòng bằng mã 4 số, mỗi người điều khiển một nhân vật thuộc một trong bốn tầng mặt trận, cùng trả lời câu hỏi, nối sợi chỉ và đứng thành vòng tay để dựng đủ bốn trụ mặt trận.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "test:e2e": "playwright test --project=e2e --pass-with-no-tests",
+    "test:visual": "playwright test --project=visual",
+    "sim": "tsx tools/sim/run.ts",
+    "loadtest": "tsx tools/loadtest/run.ts"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

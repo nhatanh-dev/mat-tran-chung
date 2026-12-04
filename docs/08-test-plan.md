@@ -1,0 +1,94 @@
+# 08 · Kế hoạch kiểm thử và tiêu chí bàn giao
+
+Bàn giao chỉ khi **mọi mục "Bắt buộc"** đạt. Kết quả ghi vào `docs/test-report.md` (Claude Code tạo khi chạy).
+
+## 1. Unit test (Vitest) · Bắt buộc
+- Toàn bộ `src/engine/` ≥ 90% dòng lệnh.
+- Một test cho **mỗi dòng** trong `04-edge-cases.md` nhóm B, C, D, F (đặt tên test theo ID, ví dụ `it('C05 ...')`).
+- F01: `simulate(log, identity)` khớp độ cao thực tế (≤ 0,01) trên 20 ván bot ngẫu nhiên.
+- Thuật toán phân vai: với n = 1…60 người vào lần lượt, lệch so với mục tiêu ≤ 1 ở mọi trụ.
+- Hàng đợi câu hỏi: cùng `roomCode + uid` cho cùng thứ tự trên máy MC và máy người chơi.
+- `tests/content.test.ts` theo `07-content.md`.
+
+## 2. Bot mô phỏng cân bằng (`tools/sim`) · Bắt buộc
+Chạy engine trực tiếp (không mạng), mô hình di chuyển theo bản đồ thật, thời gian trả lời và thời gian lơ đãng theo `balance.botTargets.humanModel` (mô phỏng người thật chậm hơn máy).
+
+| Chiến lược bot | Mô tả |
+|---|---|
+| `selfish` | chỉ xây trụ mình, không bao giờ ra vòng hay chi viện |
+| `balanced` | xây trụ mình; khi báo động, người gần nhất (≈ `required`) ra vòng, người đang cầm chỉ thả chi viện |
+| `allSupport` | **mọi người** bỏ việc ra bảo vệ ở mọi đợt (thừa người), ngoài đợt thì xây bình thường |
+| `noDanToc` | người vai Dân tộc không xây trụ Dân tộc (đi chi viện thay) |
+| `random` | chọn ngẫu nhiên giữa các hành động hợp lệ |
+
+Chạy mỗi tổ hợp `N ∈ {20, 30, 40}` × độ chính xác `{0,5; 0,65; 0,8}` × 50 ván. Xuất `tools/sim/report.md` (bảng phân bố số sao, avg, trụ thấp nhất).
+
+**Mục tiêu cân bằng** (khớp `balance.botTargets`):
+
+| Chiến lược / chính xác | Kỳ vọng |
+|---|---|
+| selfish / 0,5 | ≤ 1 sao ở ≥ 90% ván |
+| balanced / 0,65 | ≥ 2 sao ở ≥ 80% ván |
+| balanced / 0,8 | 3 sao ở ≥ 60% ván |
+| allSupport / 0,65 | không đặt ngưỡng; ghi lại để thấy cái giá của việc bảo vệ thừa người (mất thời gian xây) |
+| noDanToc / 0,8 | ≤ 1 sao ở ≥ 80% ván |
+| mọi chiến lược | 0 sao ở ≤ 10% ván với balanced; game không bao giờ lỗi |
+
+Nếu không đạt: chỉnh **chỉ** `config/balance.json` (thứ tự ưu tiên: `threadsPerMemberToFill`, `damage`, `requiredFrac`, ngưỡng sao), chạy lại, ghi thay đổi vào report.
+
+**T-MOVE-01:** bot từ đèn xa nhất tới vòng của trụ xa nhất ≤ 8 s với `speed` hiện tại.
+
+## 3. Firebase Rules (emulator, `@firebase/rules-unit-testing`) · Bắt buộc
+- Người chơi không ghi được `state`, `pstate`, `log`, `snapshot`, `results`, `ctrl`, `meta` của phòng đã có.
+- Người chơi không ghi được `roster`/`pos`/`actions` của uid khác.
+- Không ghi đè `actions/{uid}/{seq}` đã tồn tại.
+- `name` > 16 ký tự bị từ chối.
+- Máy MC (đúng `hostUid`) ghi được các nhánh của mình.
+
+## 4. E2E (Playwright, Chromium) · Bắt buộc
+Dùng Firebase Emulator hoặc một project thử riêng.
+
+| ID | Kịch bản | Đạt khi |
+|---|---|---|
+| E2E-01 | 1 host + 4 player: chơi trọn LOBBY → DEBRIEF | không lỗi console; kết quả hiện đủ 4 bước |
+| E2E-02 | Player tải lại trang lúc đang cầm sợi chỉ (E01) | vào lại đúng vai, vẫn cầm, giao được, không cộng trùng |
+| E2E-03 | Player offline 10 s rồi online (E02) | hành động gửi bù đúng 1 lần |
+| E2E-04 | Host tải lại trang giữa cửa sổ báo động (E03) | game tiếp tục; mốc thời gian dời đúng; lá chắn tính đúng |
+| E2E-05 | Host offline 20 s (E04) | như trên, không cần tải lại |
+| E2E-06 | 2 tab cùng player (A12) | tab cũ dừng, hiện thông báo |
+| E2E-07 | Vào muộn trước và sau `lateJoinCutoffSec` (A15, A16) | đúng hành vi |
+| E2E-08 | MC tạm dừng/tiếp tục, kết thúc sớm | mốc đúng, kết quả có nhãn "Kết thúc sớm" |
+
+## 5. Kiểm tra giao diện · Bắt buộc
+Theo `06-ui-ux.md` mục 10, mọi màn ở 4 độ phân giải, 0 lỗi tràn/đè. Lưu ảnh vào `tests/visual/__screens__/` để nhóm xem.
+
+## 6. Load test 30–40 kết nối thật (`tools/loadtest`) · Bắt buộc
+- Node script tạo 40 client Firebase độc lập (mỗi client một app instance + anonymous auth riêng), mô phỏng di chuyển 6 Hz và hành động như bot `balanced`, chạy trọn 1 ván với một host thật mở trên trình duyệt.
+- Đo và ghi report:
+
+| Chỉ số | Ngưỡng đạt |
+|---|---|
+| Độ trễ hành động → `pstate` xác nhận (p95) | < 500 ms |
+| Độ trễ `pos` giữa hai client (p95) | < 400 ms |
+| fps máy host (40 nhân vật, 1920×1080) | ≥ 45 trung bình |
+| Số lần cộng trùng / mất hành động | 0 |
+| Dung lượng tải xuống toàn phòng / ván | ghi lại; cảnh báo nếu > 300 MB |
+| Lỗi Firebase (permission, disconnect) | 0 ngoài các lần ngắt mạng chủ động |
+
+- Thêm một lượt với 40 client trong đó 5 client ngắt/nối lại ngẫu nhiên mỗi 30 s.
+
+## 7. Dự phòng một máy · Bắt buộc
+- Ngắt mạng hoàn toàn máy MC sau khi trang đã tải; bật "Chế độ một máy"; chơi trọn 7:30 với 1 người bấm thay lớp. Đạt khi không cần mạng, không lỗi, kết quả hiện đúng.
+
+## 8. Playtest người thật · Bắt buộc trước bàn giao
+1. **Vòng 1 (≥ 8 người thật + 25 bot loadtest):** nhóm tự chơi 2 ván. Ghi lại: có ai không hiểu phải làm gì sau thẻ vai không; 15 s báo động có kịp không; chữ có đọc được không.
+2. **Vòng 2 (tổng duyệt tại phòng học thật hoặc Wi-Fi trường):** máy chiếu thật, ≥ 15 laptop thật. Chạy đúng kịch bản MC 7:30.
+
+Phiếu hỏi nhanh sau mỗi vòng (1–5 điểm): hiểu luật trong 30 s đầu; điều khiển dễ; báo động kịp chạy; chữ dễ đọc; muốn chơi lại. **Đạt khi** trung bình mỗi mục ≥ 4 và không có lỗi chặn ván.
+
+## 9. Danh sách kiểm tra trước giờ thuyết trình (nhóm tự làm)
+- [ ] Mở link GitHub Pages trên Wi-Fi của phòng học, vào được Firebase (thử 1 phòng).
+- [ ] Máy chiếu: Chrome/Edge mới, tắt chế độ tiết kiệm pin, tab MC ở phía trước, âm lượng bật.
+- [ ] Link ngắn (ví dụ bit.ly) trỏ đúng GitHub Pages; chữ link và mã phòng đọc được từ cuối lớp.
+- [ ] Mở sẵn tab "Chế độ một máy" dự phòng.
+- [ ] Kiểm `config/balance.json` là bản đã chốt sau playtest.
