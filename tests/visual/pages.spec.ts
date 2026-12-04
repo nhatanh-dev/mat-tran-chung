@@ -28,7 +28,9 @@ for (const [name, path] of PAGES) {
 
       const font = await page.evaluate(() => ({
         check: document.fonts.check('16px "Be Vietnam Pro"', 'Mặt Trận Chung · Phượng → ≠'),
-        faces: [...document.fonts].filter((f) => f.family.replace(/"/g, '') === 'Be Vietnam Pro').map((f) => f.status),
+        faces: [...document.fonts]
+          .filter((f) => f.family.replace(/"/g, '') === 'Be Vietnam Pro')
+          .map((f) => f.status),
         computed: getComputedStyle(document.querySelector('h1')!).fontFamily,
       }));
       expect(font.check).toBe(true);

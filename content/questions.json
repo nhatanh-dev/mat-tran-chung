@@ -68,7 +68,7 @@
       "source": "GT TTHCM 2021, Ch.V, II (hình thức tổ chức)", "review": "verified"
     },
     {
-      "id": "S09", "pool": "shared", "kind": "tinh_huong", "topic": "tiers", "type": "single", "hypothetical": true,
+      "id": "S09", "pool": "shared", "kind": "tinh_huong", "topic": "tiers", "type": "single", "hypothetical": false,
       "prompt": "Cùng một lúc, Việt Nam vừa củng cố đoàn kết trong nước vừa tranh thủ nhân dân thế giới. Điều đó cho thấy các tầng mặt trận…",
       "options": ["Cùng tồn tại, hỗ trợ nhau", "Phải làm lần lượt", "Thay thế cho nhau"],
       "answer": 0,
@@ -85,7 +85,7 @@
     },
     {
       "id": "S11", "pool": "shared", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": true,
-      "prompt": "Một lớp muốn nhờ lớp bạn giúp ôn thi nhưng chưa tự ôn chút nào. Theo Hồ Chí Minh, nên làm gì trước?",
+      "prompt": "Giả định: một lớp muốn nhờ lớp bạn giúp ôn thi nhưng chưa tự ôn chút nào. Theo Hồ Chí Minh, nên làm gì trước?",
       "options": ["Tự ôn trước rồi mới nhờ giúp", "Chờ lớp bạn làm hộ", "Thôi không ôn nữa"],
       "answer": 0,
       "explain": "“Muốn người ta giúp cho, thì trước mình phải tự giúp lấy mình đã.”",

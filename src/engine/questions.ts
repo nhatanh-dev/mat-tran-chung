@@ -1,10 +1,7 @@
 import { z } from 'zod';
 import raw from '../../content/questions.json';
+import { graphemeLength } from './text';
 import { ROLES } from './types';
-
-const segmenter = new Intl.Segmenter('vi', { granularity: 'grapheme' });
-/** Đếm theo ký tự hiển thị để không tính dấu tiếng Việt tổ hợp thành 2 ký tự. */
-export const graphemeLength = (s: string): number => [...segmenter.segment(s)].length;
 
 const text = (max: number) =>
   z
@@ -35,9 +32,15 @@ const question = z
     }),
   ])
   .refine((q) => q.type !== 'single' || q.answer < q.options.length, 'answer ngoài phạm vi options')
-  // Chỉ kiểm một chiều: S09, S11 là tình huống giả định nhưng chưa có tiền tố (chờ nhóm duyệt, xem progress.md).
-  .refine((q) => !q.prompt.startsWith('Giả định:') || q.hypothetical, 'câu "Giả định:" phải có hypothetical: true')
-  .refine((q) => q.pool === 'shared' || q.id[0] === { dan_toc: 'D', dong_duong: 'E', a_phi: 'A', the_gioi: 'T' }[q.pool], 'tiền tố id không khớp pool')
+  .refine(
+    (q) => q.hypothetical === q.prompt.startsWith('Giả định:'),
+    'prompt "Giả định:" <=> hypothetical: true',
+  )
+  .refine(
+    (q) =>
+      q.pool === 'shared' || q.id[0] === { dan_toc: 'D', dong_duong: 'E', a_phi: 'A', the_gioi: 'T' }[q.pool],
+    'tiền tố id không khớp pool',
+  )
   .refine((q) => q.pool !== 'shared' || q.id[0] === 'S', 'câu chung phải có id S..');
 
 export const questionBankSchema = z

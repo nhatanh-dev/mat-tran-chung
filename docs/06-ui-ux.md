@@ -159,6 +159,8 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 
 Mọi chữ hiển thị nằm trong `src/ui/common/strings.vi.ts`; không viết chữ trực tiếp trong component.
 
+**Ký tự `→`** (trong `rules.1`, `rules.3`, `wave.banner`, `wave.bannerAll`) không có trong Be Vietnam Pro. Từ M2, giao diện hiển thị nó bằng **icon SVG mũi tên** cùng màu chữ, cao bằng chữ (không để trình duyệt rơi về font hệ thống); chuỗi trong `strings.vi.ts` giữ nguyên `→` làm điểm đánh dấu chỗ đặt icon.
+
 ## 8. Âm thanh
 Tổng hợp bằng WebAudio (xem `reference/audio.js`), không file âm thanh ngoài.
 

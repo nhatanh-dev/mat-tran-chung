@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import raw from '../content/questions.json';
 import { balance } from '../src/engine/balance';
-import { graphemeLength, parseQuestionBank, questionBank } from '../src/engine/questions';
+import { parseQuestionBank, questionBank } from '../src/engine/questions';
+import { graphemeLength } from '../src/engine/text';
 
 describe('content/questions.json (docs/07 mục 2)', () => {
   const qs = questionBank.questions;
@@ -24,14 +25,15 @@ describe('content/questions.json (docs/07 mục 2)', () => {
     }
   });
 
-  it('schema bắt được id trùng, answer sai, câu quá dài, "Giả định:" mà hypothetical false', () => {
+  it('schema bắt được id trùng, answer sai, câu quá dài, lệch "Giả định:" <=> hypothetical (cả hai chiều)', () => {
     const good = structuredClone(raw);
     const first = good.questions[0]!;
     const broken = [
       { ...good, questions: [...good.questions, first] },
       { ...good, questions: [{ ...first, answer: 3 }] },
       { ...good, questions: [{ ...first, prompt: 'Giả định: ' + 'a'.repeat(160) }] },
-      { ...good, questions: [{ ...first, hypothetical: false }] },
+      { ...good, questions: [{ ...first, hypothetical: false }] }, // có tiền tố, hypothetical false
+      { ...good, questions: [{ ...first, prompt: 'Không có tiền tố' }] }, // hypothetical true, thiếu tiền tố
     ];
     for (const b of broken) expect(() => parseQuestionBank(b)).toThrow();
   });

@@ -46,6 +46,7 @@ export const balanceSchema = z
       minPlayersToStart: z.number().int().positive(),
       maxPlayers: z.number().int().positive(),
       nameMaxGraphemes: z.number().int().positive(),
+      nameMaxCodeUnits: z.number().int().positive(),
     }),
     map: z.object({
       unitsPerMeter: pos,
@@ -78,7 +79,11 @@ export const balanceSchema = z
     }),
     waves: z.array(wave).min(1),
     targetTieBreakOrder: z.array(role).length(4),
-    shield: z.object({ defenderWeight: sec, supportThreadWeight: sec, minRequired: z.number().int().positive() }),
+    shield: z.object({
+      defenderWeight: sec,
+      supportThreadWeight: sec,
+      minRequired: z.number().int().positive(),
+    }),
     stars: z
       .array(
         z.object({
@@ -131,7 +136,8 @@ export const balanceSchema = z
     if (new Set(b.roles.order).size !== 4) issue('roles.order phải đủ 4 vai khác nhau');
     if (new Set(b.targetTieBreakOrder).size !== 4) issue('targetTieBreakOrder phải đủ 4 vai khác nhau');
     for (const w of b.waves) if (w.impactAt > b.timing.playSec) issue(`đợt ${w.id}: impactAt vượt playSec`);
-    if (b.stars.at(-1)?.minAvg !== 0 || b.stars.at(-1)?.minLowest !== 0) issue('mức sao cuối phải có ngưỡng 0');
+    if (b.stars.at(-1)?.minAvg !== 0 || b.stars.at(-1)?.minLowest !== 0)
+      issue('mức sao cuối phải có ngưỡng 0');
   });
 
 export type Balance = z.infer<typeof balanceSchema>;

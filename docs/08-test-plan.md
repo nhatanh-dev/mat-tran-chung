@@ -42,7 +42,7 @@ Nếu không đạt: chỉnh **chỉ** `config/balance.json` (thứ tự ưu ti�
 - Người chơi không ghi được `state`, `pstate`, `log`, `snapshot`, `results`, `ctrl`, `meta` của phòng đã có.
 - Người chơi không ghi được `roster`/`pos`/`actions` của uid khác.
 - Không ghi đè `actions/{uid}/{seq}` đã tồn tại.
-- `name` > 16 ký tự bị từ chối.
+- `name` > 32 đơn vị UTF-16 (`roles.nameMaxCodeUnits`) bị từ chối. Đây là lưới an toàn; giới hạn 16 ký tự hiển thị (`roles.nameMaxGraphemes`, chuẩn hóa NFC) do client cắt khi gõ và host kiểm lại, kiểm bằng unit test (`tests/names.test.ts`, ADR-12).
 - Máy MC (đúng `hostUid`) ghi được các nhánh của mình.
 
 ## 4. E2E (Playwright, Chromium) · Bắt buộc

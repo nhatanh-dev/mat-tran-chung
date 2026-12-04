@@ -17,7 +17,8 @@
     "danTocShare": 0.3,
     "minPlayersToStart": 4,
     "maxPlayers": 60,
-    "nameMaxGraphemes": 16
+    "nameMaxGraphemes": 16,
+    "nameMaxCodeUnits": 32
   },
 
   "map": {

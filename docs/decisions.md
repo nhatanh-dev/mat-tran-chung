@@ -16,3 +16,8 @@ Các ADR-1 đến ADR-8 nằm ở `docs/05-architecture.md` mục 1. Quyết đ�
 - **Bối cảnh:** engine import JSON và dùng import không đuôi file (kiểu bundler), Node thuần không chạy trực tiếp được.
 - **Quyết định:** chạy `tools/*` bằng `tsx`.
 - **Hệ quả:** bot và load test dùng chung code engine mà không cần bước build riêng.
+
+## ADR-12 · Giới hạn tên: 16 ký tự hiển thị ở client/host, 32 đơn vị UTF-16 ở Security Rules
+- **Bối cảnh:** rules kiểm `name.length <= 32` (đơn vị UTF-16), còn luật game là 16 ký tự hiển thị (grapheme). Rules không đếm được grapheme.
+- **Quyết định:** `normalizeName` trong `src/engine/text.ts` (dùng chung): chuẩn hóa NFC, bỏ khoảng trắng hai đầu, cắt ở `roles.nameMaxGraphemes` (16) và không vượt `roles.nameMaxCodeUnits` (32, khóa mới trong `balance.json`, khớp rules). Client gọi khi gõ; host gọi lại khi nhận roster và dùng kết quả. Security Rules giữ `<= 32` làm lưới an toàn. `docs/08` mục 3 sửa cho khớp.
+- **Hệ quả:** tên tiếng Việt 16 ký tự (NFC, mỗi ký tự 1 đơn vị) luôn qua rules; tên toàn emoji ghép có thể bị cắt dưới 16 ký tự để không bị rules từ chối. Nếu đổi 32 ở rules thì đổi cả `nameMaxCodeUnits`.
