@@ -15,6 +15,8 @@ import './host.css';
  */
 
 const STEP_MS = 50; // 20 Hz, docs/05 mục 5
+// Chế độ thử (docs/03 mục 2): chốt luật không cần đủ minPlayersToStart người.
+const DEV = new URLSearchParams(location.search).get('dev') === '1';
 const ctx = { b: balance, bank: questionBank, blocked: parseBlockedNames(blockedTxt) };
 
 declare global {
@@ -84,7 +86,7 @@ function panel(
   main.querySelector('.host-code')!.textContent = room.code;
   const info = main.querySelector<HTMLElement>('.host-info')!,
     bar = main.querySelector<HTMLElement>('.host-bar')!;
-  const start = button(t('mc.start'), () => loop.command({ type: 'startRules' })),
+  const start = button(t('mc.start'), () => loop.command({ type: 'startRules', force: DEV })),
     pause = button(t('mc.pause'), () =>
       s.pausedAt === null ? loop.command({ type: 'pause', reason: 'mc' }) : loop.command({ type: 'resume' }),
     ),
@@ -97,8 +99,8 @@ function panel(
       time = Math.floor(gameTime(s, room.serverNow()));
     info.textContent = `${s.phase} · ${time} s · ${t('mc.players', { n })}`;
     start.hidden = s.phase !== 'LOBBY';
-    start.disabled = n < min;
-    start.title = n < min ? t('mc.needPlayers', { n: min }) : '';
+    start.disabled = n < min && !DEV;
+    start.title = start.disabled ? t('mc.needPlayers', { n: min }) : '';
     pause.hidden = !['RULES', 'PLAY', 'RESULTS'].includes(s.phase);
     pause.textContent = t(s.pausedAt === null ? 'mc.pause' : 'mc.resume');
     next.hidden = s.phase !== 'RESULTS';

@@ -6,7 +6,7 @@
 | M0 · Khung dự án | xong (2026-12-05) | Vite + TS strict + ESLint + Prettier + Vitest + Playwright; font đóng gói; nạp balance/questions có zod |
 | M1 · Lõi luật | xong (2026-12-05) | engine thuần + bot cân bằng; coverage 98,8%; bot đạt mọi mục tiêu |
 | M2 · Bản một máy với bot | xong (2026-12-05) | `?dev=1`: 1 người + 29 bot qua mạng giả, chơi trọn ván |
-| M3 · Mạng Firebase | xong với emulator (2026-12-05); chờ deploy rules + smoke test project thật | rules 23/23, E2E-01..07 đạt |
+| M3 · Mạng Firebase | xong (2026-12-05) | rules 23/23, E2E-01..07 đạt, smoke test project thật đạt |
 | M4 · Màn MC | chưa bắt đầu | |
 | M5 · Chế độ một máy | chưa bắt đầu | |
 | M6 · Hình ảnh, âm thanh, hiệu năng | chưa bắt đầu | |
@@ -58,6 +58,7 @@
 ### 2026-12-05 · M3
 - **Đã làm:** `src/net/firebase.ts` (khởi tạo, đăng nhập ẩn danh, `?emu=1`), `clock.ts` (`serverNow` từ `.info/serverTimeOffset`), `schema.ts` (zod cho mọi dữ liệu đọc từ Firebase), `roomHost.ts` (tạo phòng bằng transaction trên `meta`, tiếp tục phòng, nghe roster/pos/actions, ghi một `update()` mỗi bước, kết thúc phiên), `roomClient.ts` (vào phòng, pos, hành động khóa 9 số, nghe state/pstate/results/pos + roster, phát hiện tab khác). `hostLoop.ts`: lô ghi `HostBatch`, snapshot/khôi phục (`snapshotOf`, `restoreState`, `recoverFrom`), mất/nối mạng (`offline`/`online`). Máy người chơi: `seq` lưu `localStorage`, tiếp từ `max(local, lastSeq)`; phân biệt MC tạm dừng (đứng yên, khóa thẻ) với máy MC vắng (đi được, đèn tắt, "Đang chờ máy MC…"); tab cũ dừng (A12). Màn vào phòng `src/ui/player/join.ts` (A01, A03, A04, tên cấm, "Đang xếp vai…" sau 5 s, tự vào lại). Trang MC tối thiểu `src/ui/host/host.ts` (Tạo phòng / Tiếp tục phòng, mã, số người, Chốt luật mờ khi thiếu người, Tạm dừng/Tiếp tục, Tiếp, Ván mới, Kết thúc phiên); màn máy chiếu đầy đủ để M4. `firebase/database.rules.json` viết lại theo docs/05 mục 3.
 - **Kiểm tra:** `npm run check` xanh; `npm run test:rules` 23/23 (`tests/rules/rules.test.ts`); `npm run test:e2e` 8/8 (`tests/e2e/net.spec.ts` E2E-01..07 trên emulator + `play.spec.ts`), chạy lặp 2 lần: 16/16; `npm run test:visual` (trang vào phòng + MC mới).
-- **Chưa làm (chờ người dùng):** deploy rules lên project thật (`firebase deploy --only database`), rồi smoke test thủ công 1 host + 2 tab người chơi tới hết RULES và dọn phòng.
+- **Hoàn tất (cùng ngày):** người dùng deploy rules (`firebase deploy --only database --project mat-tran-chung`). Smoke test project thật `npx tsx tools/smoke/real.ts` (cần `npm run dev`): MC `host.html?dev=1` (chế độ thử bỏ điều kiện số người, docs/03) + 2 người chơi, nhận vai, RULES → PLAY, không lỗi console, "Kết thúc phiên" xóa phòng (người mới vào thấy "Không tìm thấy phòng"). 7/7 bước đạt. docs/05 mục 3, 5, 6 cập nhật theo code (dạng `state`, chuỗi JSON, `pstate.name`/`rejected`).
+- **Để M4 (người dùng chốt):** "Đang gửi…" sau 2 s; tên người khác hiển thị theo tên đã khử trùng.
 - **Lệch docs/05:** ghi trong báo cáo M3 cho người dùng (dạng `state`, chuỗi JSON, `ctrl` để M4, "Đang gửi…").
 - **Quyết định mới:** ADR-17 (lưu dữ liệu), ADR-18 (emulator), ADR-19 (màn vào phòng).
