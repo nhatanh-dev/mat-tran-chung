@@ -1,5 +1,5 @@
 import type { GameState } from '../engine/reducer';
-import type { Action, HintKey, Phase, Role } from '../engine/types';
+import type { Action, GameEvent, HintKey, Phase, Role } from '../engine/types';
 
 /** Trạng thái công khai máy MC phát cho mọi máy (docs/05 mục 3, nhánh `state`). */
 export type PublicState = {
@@ -32,6 +32,8 @@ export type PState = {
   lockUntil: number;
   lastSeq: number;
   toast: { key: HintKey; n: number } | null;
+  /** Máy MC không nhận người này (A03 phòng đầy, A07 tên bị chặn). */
+  rejected?: 'full' | 'name';
 };
 
 /** Gói vị trí (nhánh `pos/{uid}`): a = 0 đứng, 1 chạy, 2 trả lời, 3 cầm chỉ. */
@@ -40,15 +42,27 @@ export type PosMsg = { x: number; z: number; ry: number; a: 0 | 1 | 2 | 3; ts: n
 
 export type Results = NonNullable<GameState['results']>;
 
+/** Trạng thái nội bộ máy MC để khôi phục (docs/05 mục 6); log lưu riêng ở nhánh `log`. */
+export type Snapshot = { json: string; savedAt: number; logLen: number };
+
+/** Những gì máy MC ghi sau một bước; Firebase ghi cả lô bằng một update() nguyên tử. */
+export type HostBatch = {
+  state?: PublicState;
+  pstate?: Record<string, PState>;
+  /** Sự kiện mới (khóa theo `seq`); clearLog = ván mới, xóa log ván trước. */
+  log?: GameEvent[];
+  clearLog?: boolean;
+  results?: Results | null;
+  snapshot?: Snapshot;
+};
+
 /** Phía máy MC của một phòng. Loopback (M2) và Firebase (M3) cùng cài interface này. */
 export interface HostTransport {
   serverNow(): number;
   onRoster(cb: (uid: string, name: string) => void): void;
   onPos(cb: (uid: string, pos: PosMsg) => void): void;
   onAction(cb: (uid: string, seq: number, action: Action) => void): void;
-  publishState(state: PublicState): void;
-  publishPState(uid: string, p: PState): void;
-  publishResults(results: Results | null): void;
+  commit(batch: HostBatch): void;
 }
 
 /** Phía máy người chơi. */
@@ -63,4 +77,6 @@ export interface ClientTransport {
   /** Vị trí của mọi người khác. */
   onPos(cb: (uid: string, pos: PosMsg, name: string) => void): void;
   onResults(cb: (r: Results | null) => void): void;
+  /** Tab khác của cùng người chơi đã vào (A12): tab này phải ngừng. */
+  onTabTaken?(cb: () => void): void;
 }

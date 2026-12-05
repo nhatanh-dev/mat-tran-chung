@@ -40,14 +40,10 @@ export function startDev() {
     Number(qs.get('acc') ?? 0.7),
   );
   bots.add(Number(qs.get('bots') ?? 29));
-  const app = new PlayerApp(
-    net.client('me'),
-    balance,
-    questionBank,
-    ROOM,
-    qs.get('name') ?? 'Huỳnh Thị Phượng', // tên dài nhất cần thử (docs/06 mục 10)
-    qs.get('nogl') !== '1',
-  );
+  const name = qs.get('name') ?? 'Huỳnh Thị Phượng'; // tên dài nhất cần thử (docs/06 mục 10)
+  const me = net.client('me');
+  me.join(name);
+  const app = new PlayerApp(me, balance, questionBank, ROOM, name, { gl: qs.get('nogl') !== '1' });
   if (qs.get('low') === '1') app.stage?.setLow(true);
   window.setInterval(() => {
     host.step();

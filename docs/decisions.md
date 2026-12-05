@@ -46,3 +46,21 @@ Các ADR-1 đến ADR-8 nằm ở `docs/05-architecture.md` mục 1. Quyết đ�
 - Bối cảnh: M2 chạy với mạng giả trong bộ nhớ, M3 thay bằng Firebase; độ trễ mạng không được làm thẻ câu hỏi hay sợi chỉ "giật".
 - Quyết định: `src/ui/player/app.ts` chỉ biết interface `ClientTransport` (`src/net/types.ts`); `Loopback` và (M3) Firebase cùng cài. Trạng thái cầm chỉ hiển thị lạc quan tới khi `pstate.lastSeq` bắt kịp `seq` đã gửi, rồi theo máy MC. Đèn và giao sợi chỉ kích hoạt khi **bước vào** vùng (không lặp mỗi khung hình); đứng lại trong đèn sau khi trả lời thì hết khóa sẽ tự mở câu mới, còn bấm Esc thì phải bước ra rồi vào lại. Gửi vị trí ngay trước mỗi hành động để máy MC kiểm khoảng cách đúng. Người khác được nội suy giữa hai gói ở thời điểm `serverNow − interpolationDelayMs`. Bot cục bộ (`src/net/localBots.ts`) là client thật của mạng giả, chỉ thấy những gì máy người chơi thấy.
 - Hệ quả: `?dev=1` chạy trọn ván 1 người + 29 bot trên một trang; `window.__mtc` (chỉ ở `?dev=1`) cho test tua giờ máy chủ, mở thẻ, dịch chuyển. Thứ tự nhận vị trí và hành động ở máy MC giữ đúng docs/05 mục 5 (vị trí trước, rồi hành động theo `(uid, seq)`).
+
+## ADR-17 · Lưu dữ liệu Firebase: log, kết quả, snapshot dạng chuỗi JSON; đọc qua zod có mặc định
+
+- Bối cảnh: Realtime Database bỏ mất khóa có giá trị `null`, `{}` và `[]`, và đổi mảng thành đối tượng. Trạng thái engine có nhiều trường như vậy (`pausedAt: null`, `answered: {}`, `support` toàn 0…).
+- Quyết định: `state` và `pstate` lưu dạng đối tượng (máy khách nghe từng nhánh), đọc bằng schema zod có mặc định cho trường có thể bị bỏ (`src/net/schema.ts`). `log/{seq6}`, `results.json`, `snapshot.json` lưu chuỗi JSON (máy khách không cần đọc từng trường bên trong). Mỗi bước máy MC ghi **một** `update()` nhiều đường dẫn; snapshot luôn đi kèm khi `pstate` đổi (docs/05 mục 6.5). `pstate` có thêm `name` (tên sau khi khử trùng) và `rejected: 'full' | 'name'` để màn vào phòng báo lỗi A03/tên cấm.
+- Hệ quả: một bản ghi log ~150 byte thay vì cây con; Security Rules không kiểm nội dung các nhánh chỉ MC ghi. Đọc dữ liệu ngoài luôn qua zod (AGENTS.md mục 6).
+
+## ADR-18 · Test mạng bằng Firebase Emulator, project `demo-mtc`
+
+- Bối cảnh: người dùng yêu cầu test rules và E2E không bao giờ ghi vào project thật.
+- Quyết định: `?emu=1` cho trang dùng emulator (auth 9099, database 9000) với project `demo-mtc` (tiền tố `demo-` = project không có thật, mọi gọi ra dịch vụ thật đều lỗi). `npm run test:rules` và `npm run test:e2e` tự bật emulator qua `tools/emu/run.ts` (`firebase emulators:exec`), tự tìm Java (PATH → `JAVA_HOME` → JBR của Android Studio → thư mục Adoptium/Java/Microsoft). Móc test `window.__host`, `window.__player` chỉ gắn khi `?emu=1`. Trang không kết nối Firebase tới khi người dùng bấm nút (hoặc có phòng/tên đã lưu), nên `npm run test:visual` không chạm mạng.
+- Hệ quả: cần Java 21+ cho firebase-tools 15. Test E2E tua giờ bằng `__host.advance(sec)` (dời `phaseStartAt`), nên khi tua xa phải chờ một nhịp `snapshotEverySec` trước khi tải lại máy MC.
+
+## ADR-19 · Màn vào phòng nhớ mã + tên, tự vào lại
+
+- Bối cảnh: A11, E01 yêu cầu tải lại trang thì vào lại đúng vai; bắt người chơi gõ lại tên giữa ván làm mất thời gian.
+- Quyết định: lưu `{code, name}` của lần vào thành công ở `localStorage` (`mtc_player`); mở trang mà `roster/{uid}` của phòng đã lưu còn tồn tại thì tự vào lại. Tên cấm kiểm ngay ở máy người chơi bằng cùng danh sách `config/blocked-names.txt` (máy MC vẫn kiểm lại). Ô mã phòng là một ô 4 số chữ lớn (docs/06 mục 4.1 ghi "4 ô số"; tách 4 ô và nền cảnh 3D mờ để M6, `docs/m6-polish.md`).
+- Hệ quả: mở link `?room=` khác mã đã lưu thì không tự vào. Đổi tên sau khi bị từ chối ghi lại `roster` cùng uid; máy MC xét lại.

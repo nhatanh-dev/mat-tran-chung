@@ -1,5 +1,5 @@
 import type { Action } from '../engine/types';
-import type { ClientTransport, HostTransport, PosMsg, PState, PublicState, Results } from './types';
+import type { ClientTransport, HostTransport, PosMsg, PState, PublicState, Results, Snapshot } from './types';
 
 type Fn<A extends unknown[]> = (...a: A) => void;
 
@@ -18,7 +18,11 @@ export class Loopback {
   private pstate = new Map<string, Fn<[PState]>[]>();
   private posClient: { uid: string; cb: Fn<[string, PosMsg, string]> }[] = [];
   private names = new Map<string, string>();
-  last: { state: PublicState | null; results: Results | null } = { state: null, results: null };
+  last: { state: PublicState | null; results: Results | null; snapshot: Snapshot | null } = {
+    state: null,
+    results: null,
+    snapshot: null,
+  };
 
   constructor(private clock: () => number = () => performance.timeOrigin + performance.now()) {}
 
@@ -32,17 +36,22 @@ export class Loopback {
     onRoster: (cb) => this.roster.push(cb),
     onPos: (cb) => this.posHost.push(cb),
     onAction: (cb) => this.actions.push(cb),
-    publishState: (s) => {
-      this.last.state = s;
-      this.states.forEach((cb) => cb(s));
-    },
-    publishPState: (uid, p) => {
-      this.names.set(uid, p.name);
-      this.pstate.get(uid)?.forEach((cb) => cb(p));
-    },
-    publishResults: (r) => {
-      this.last.results = r;
-      this.results.forEach((cb) => cb(r));
+    commit: (batch) => {
+      if (batch.state) {
+        const st = batch.state;
+        this.last.state = st;
+        this.states.forEach((cb) => cb(st));
+      }
+      for (const [uid, p] of Object.entries(batch.pstate ?? {})) {
+        this.names.set(uid, p.name);
+        this.pstate.get(uid)?.forEach((cb) => cb(p));
+      }
+      if (batch.results !== undefined) {
+        const r = batch.results;
+        this.last.results = r;
+        this.results.forEach((cb) => cb(r));
+      }
+      if (batch.snapshot) this.last.snapshot = batch.snapshot;
     },
   };
 

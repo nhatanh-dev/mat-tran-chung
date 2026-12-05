@@ -148,6 +148,15 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `host.waiting` | Đang chờ máy MC kết nối lại… |
 | `host.hidden` | Tab MC đang bị ẩn: hãy để tab này ở phía trước |
 | `tab.other` | Game đang mở ở tab khác |
+| `mc.create` | Tạo phòng |
+| `mc.resumeRoom` | Tiếp tục phòng {code} |
+| `mc.start` | Chốt luật |
+| `mc.needPlayers` | Cần ít nhất {n} người (tooltip khi nút "Chốt luật" mờ) |
+| `mc.pause` / `mc.resume` | Tạm dừng / Tiếp tục |
+| `mc.next` | Tiếp |
+| `mc.newRound` | Ván mới |
+| `mc.close` | Kết thúc phiên |
+| `mc.players` | {n} người |
 | `late.watch` | Ván sắp kết thúc, bạn xem cùng lớp nhé |
 | `end.3` | Mặt trận hoàn chỉnh |
 | `end.2` | Mặt trận vững chắc |

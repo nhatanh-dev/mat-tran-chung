@@ -1,0 +1,31 @@
+/* Máy MC tối thiểu (M3); bố cục máy chiếu đầy đủ ở M4 (docs/06 mục 5). */
+.host button {
+  font: inherit;
+  font-size: 28px;
+  font-weight: 800;
+  padding: 14px 28px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--gold);
+  color: #241f2e;
+  cursor: pointer;
+}
+.host button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.host .title {
+  font-size: 96px;
+}
+.host-code {
+  font-size: 120px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+.host-info {
+  font-size: 32px;
+}
+.host-bar {
+  display: flex;
+  gap: 16px;
+}

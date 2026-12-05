@@ -11,7 +11,7 @@ npm install -g firebase-tools
 firebase --version
 ```
 
-Firebase Emulator cần Java 11+ (`java -version`). Nếu chưa có: cài Temurin JDK 17 rồi mở lại PowerShell.
+Firebase Emulator cần **Java 21+** (firebase-tools 15). Không cần thêm vào PATH nếu đã có Temurin/Microsoft OpenJDK trong `Program Files` hoặc Android Studio: `tools/emu/run.ts` tự tìm.
 
 ## 2. Tạo project Firebase (làm trên web, khoảng 10 phút)
 Tên các mục trong Firebase Console có thể thay đổi nhẹ theo thời gian; làm theo ý nghĩa của từng bước.
@@ -41,10 +41,10 @@ firebase deploy --only database
 
 ## 5. Emulator cho test
 ```powershell
-firebase emulators:start --only auth,database
-npm run test:rules     # test Security Rules
-npm run test:e2e       # Playwright E2E dùng emulator
+npm run test:rules     # tự bật emulator (auth + database, project demo-mtc) rồi test Security Rules
+npm run test:e2e       # tự bật emulator rồi chạy Playwright E2E
 ```
+Mở thử bằng tay với emulator: `firebase emulators:start --only auth,database --project demo-mtc`, `npm run dev`, rồi mở `http://localhost:5173/host.html?emu=1` và `http://localhost:5173/?emu=1`. Không có `?emu=1` là chạy với project thật.
 
 ## 6. GitHub Pages
 1. Tạo repo trống trên GitHub, `git remote add origin ...`, push nhánh `main`.

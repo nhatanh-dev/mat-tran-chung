@@ -9,20 +9,31 @@
 
         "meta": {
           ".write": "auth != null && !data.exists() && newData.child('hostUid').val() === auth.uid && $code.matches(/^[0-9]{4}$/)",
-          ".validate": "newData.hasChildren(['hostUid', 'createdAt', 'version'])"
+          ".validate": "newData.hasChildren(['hostUid', 'createdAt', 'version']) && newData.child('createdAt').isNumber() && newData.child('version').isNumber()"
         },
 
         "roster": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid",
-            ".validate": "newData.hasChildren(['name', 'joinedAt', 'session']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 32 && newData.child('session').isString() && newData.child('session').val().length <= 40"
+            ".validate": "newData.hasChildren(['name', 'joinedAt', 'session']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 32 && newData.child('session').isString() && newData.child('session').val().length <= 40 && newData.child('joinedAt').isNumber()",
+            "name": { ".validate": true },
+            "joinedAt": { ".validate": true },
+            "session": { ".validate": true },
+            "$other": { ".validate": false }
           }
         },
 
         "pos": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid",
-            ".validate": "newData.hasChildren(['x', 'z', 'ry', 'a', 'ts']) && newData.child('x').isNumber() && newData.child('z').isNumber() && newData.child('x').val() >= -40 && newData.child('x').val() <= 40 && newData.child('z').val() >= -40 && newData.child('z').val() <= 40"
+            ".validate": "newData.hasChildren(['x', 'z', 'ry', 'a', 'ts'])",
+            "x": { ".validate": "newData.isNumber() && newData.val() >= -40 && newData.val() <= 40" },
+            "z": { ".validate": "newData.isNumber() && newData.val() >= -40 && newData.val() <= 40" },
+            "ry": { ".validate": "newData.isNumber()" },
+            "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+            "ts": { ".validate": "newData.isNumber()" },
+            "r": { ".validate": "newData.val() === 'dan_toc' || newData.val() === 'dong_duong' || newData.val() === 'a_phi' || newData.val() === 'the_gioi'" },
+            "$other": { ".validate": false }
           }
         },
 
@@ -30,7 +41,16 @@
           "$uid": {
             "$seq": {
               ".write": "auth != null && auth.uid === $uid && !data.exists()",
-              ".validate": "$seq.matches(/^[0-9]{9}$/) && newData.hasChildren(['type', 'round', 'ts']) && (newData.child('type').val() === 'answer' || newData.child('type').val() === 'deliver' || newData.child('type').val() === 'close_card')"
+              ".validate": "$seq.matches(/^[0-9]{9}$/) && newData.hasChildren(['type', 'round', 'ts'])",
+              "type": { ".validate": "newData.val() === 'answer' || newData.val() === 'deliver' || newData.val() === 'close_card'" },
+              "round": { ".validate": "newData.isNumber()" },
+              "ts": { ".validate": "newData.isNumber()" },
+              "qid": { ".validate": "newData.isString() && newData.val().length <= 16" },
+              "choice": { ".validate": "newData.isNumber()" },
+              "pillar": { ".validate": "newData.val() === 'dan_toc' || newData.val() === 'dong_duong' || newData.val() === 'a_phi' || newData.val() === 'the_gioi'" },
+              "x": { ".validate": "newData.isNumber()" },
+              "z": { ".validate": "newData.isNumber()" },
+              "$other": { ".validate": false }
             }
           }
         }

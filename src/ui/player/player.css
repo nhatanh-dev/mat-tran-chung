@@ -659,3 +659,67 @@
 .overlay.plain {
   background: none;
 }
+
+/* Màn vào phòng (docs/06 mục 4.1). */
+.join .title {
+  font-size: 56px;
+}
+.join-form {
+  width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+.join-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.join-form input {
+  font: inherit;
+  font-size: 22px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 2px solid rgb(255 255 255 / 20%);
+  background: rgb(0 0 0 / 30%);
+  color: var(--text);
+}
+.join-form input[name='code'] {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+.join-form input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+.join-err {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--bad);
+  font-size: 15px;
+}
+.join-form button {
+  font: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--gold);
+  color: #241f2e;
+  cursor: pointer;
+}
+.join-form button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.join-wait {
+  min-height: 1.4em;
+  margin: 0;
+  text-align: center;
+}

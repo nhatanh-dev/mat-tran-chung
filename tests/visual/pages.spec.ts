@@ -24,7 +24,7 @@ for (const [name, path] of PAGES) {
 
       await page.setViewportSize({ width, height });
       await page.goto(path);
-      await page.waitForSelector('body.fonts-ready');
+      await page.waitForSelector('body.fonts-ready h1'); // màn vào phòng / MC dựng sau boot()
 
       const font = await page.evaluate(() => ({
         check: document.fonts.check('16px "Be Vietnam Pro"', 'Mặt Trận Chung · Phượng → ≠'),

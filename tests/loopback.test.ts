@@ -3,7 +3,8 @@ import { balance as b } from '../src/engine/balance';
 import { spawnPoint } from '../src/engine/client';
 import { questionBank } from '../src/engine/questions';
 import { distance } from '../src/engine/waves';
-import { HostLoop, stateTime } from '../src/net/hostLoop';
+import { gameTime } from '../src/engine/reducer';
+import { HostLoop, restoreState, snapshotOf, stateTime } from '../src/net/hostLoop';
 import { LocalBots } from '../src/net/localBots';
 import { Loopback } from '../src/net/loopback';
 import type { PState, PublicState, Results } from '../src/net/types';
@@ -119,4 +120,47 @@ it('ADR-15 máy MC chỉ dùng vai trong pstate (do máy MC gán); trường r c
   expect(ps!.toast?.key).toBe(fake === 'dan_toc' ? 'hint.onlyDanToc' : 'hint.wrongPillar');
   for (const r of ['dan_toc', 'dong_duong', 'a_phi', 'the_gioi'] as const)
     expect(g.net.last.state!.pillars[r].members).toBe(members[r].members);
+});
+
+it('E03 snapshot + log dựng lại đúng trạng thái máy MC; thời gian vắng được tính như tạm dừng', () => {
+  const g = room(20);
+  g.run(1);
+  g.host.command({ type: 'startRules', force: true });
+  g.run(b.timing.rulesSec + b.waves[0]!.warnAt + 5); // giữa cửa sổ báo động đợt 1
+  expect(g.net.serverNow() - g.net.last.snapshot!.savedAt).toBeLessThanOrEqual(
+    b.network.snapshotEverySec * 1000,
+  );
+  const snap = snapshotOf(g.host.s, g.net.serverNow());
+  const log = [...g.host.s.log, ...g.host.s.log.slice(-3).map((e) => ({ ...e, seq: e.seq + 1000 }))];
+  const restored = restoreState(snap, log);
+  expect(restored).toEqual(g.host.s); // log thừa sau logLen bị bỏ
+  // Máy MC mới (tải lại trang) sau 12 s vắng: t không nhảy, không ai bị coi là rời phòng.
+  const tBefore = gameTime(restored, snap.savedAt);
+  const net2 = new Loopback(() => snap.savedAt + 12_000);
+  const host2 = new HostLoop(net2.host, { b, bank: questionBank, blocked: [] }, '1234', restored);
+  host2.recoverFrom(snap.savedAt);
+  expect(gameTime(host2.s, snap.savedAt + 12_000)).toBeCloseTo(tBefore, 6);
+  expect(host2.s.wave?.index).toBe(0);
+  host2.step();
+  expect(Object.values(host2.s.players).every((p) => p.active)).toBe(true);
+  expect(host2.s.log.slice(-2).map((e) => e.type)).toEqual(['pause', 'resume']);
+});
+
+it('E04 mất kết nối: tạm dừng ngầm host_offline, không đè tạm dừng của MC', () => {
+  const g = room(4);
+  g.run(1);
+  g.host.command({ type: 'startRules', force: true });
+  g.run(b.timing.rulesSec + 10);
+  g.host.offline();
+  expect(g.host.s.pauseReason).toBe('host_offline');
+  g.run(20);
+  g.host.online();
+  expect(g.host.s.pausedAt).toBeNull();
+  expect(g.host.s.pausedTotal).toBeGreaterThanOrEqual(20_000);
+  // MC đang tạm dừng thì mất mạng rồi có lại vẫn giữ tạm dừng của MC.
+  g.host.command({ type: 'pause', reason: 'mc' });
+  g.run(0.1);
+  g.host.offline();
+  g.host.online();
+  expect(g.host.s.pauseReason).toBe('mc');
 });

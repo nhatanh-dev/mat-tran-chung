@@ -84,6 +84,10 @@ export class PlayerApp {
   private toastSeen = -1;
   private impactSeen = -1;
   private sent = { x: NaN, z: 0, a: -1, at: -Infinity };
+  private resumePos: { x: number; z: number; ry: number } | null;
+  /** docs/05 mục 7: seq lưu localStorage, vào lại thì tiếp từ max(local, pstate.lastSeq). */
+  private seqKey: string;
+  private stopped = false;
   private last = 0;
   private lastMap = 0;
   private tmp = new THREE.Vector3();
@@ -94,9 +98,12 @@ export class PlayerApp {
     private bank: QuestionBank,
     private room: string,
     private name: string,
-    gl: boolean,
+    opts: { gl: boolean; resumePos?: { x: number; z: number; ry: number } | null },
   ) {
-    if (gl) {
+    this.resumePos = opts.resumePos ?? null;
+    this.seqKey = `mtc_seq_${room}_${net.uid}`;
+    this.seq = Number(localStorage.getItem(this.seqKey)) || 0;
+    if (opts.gl) {
       try {
         const canvas = document.createElement('canvas');
         canvas.className = 'game-canvas';
@@ -156,7 +163,7 @@ export class PlayerApp {
     net.onPState((p) => this.onPState(p));
     net.onResults((r) => (this.results = r));
     net.onPos((uid, pos, nm) => this.onPos(uid, pos, nm));
-    net.join(name);
+    net.onTabTaken?.(() => (this.stopped = true));
     requestAnimationFrame((n) => this.frame(n));
   }
 
@@ -171,20 +178,26 @@ export class PlayerApp {
     return Math.max(this.ps?.lockUntil ?? 0, this.localLock);
   }
   private get playing() {
-    return this.st?.phase === 'PLAY' && !this.frozen && !!this.role;
+    return this.st?.phase === 'PLAY' && !this.frozen && !this.hostAway && !!this.role;
   }
-  /** Tạm dừng hoặc mất máy MC: nhân vật đứng yên, thẻ khóa (D10, E03). */
+  /** MC tạm dừng (D10): nhân vật đứng yên, thẻ khóa. */
   private get frozen() {
+    return this.st?.pausedAt != null && this.st.pauseReason === 'mc';
+  }
+  /** Máy MC vắng (E03/E04, docs/05 mục 6.4): vẫn đi lại được, đèn không phát câu mới. */
+  private get hostAway() {
     const st = this.st;
     return (
       !!st &&
-      (st.pausedAt !== null || this.net.serverNow() - st.hostBeat > this.b.network.hostStaleSec * 1000)
+      (st.pauseReason === 'host_offline' ||
+        this.net.serverNow() - st.hostBeat > this.b.network.hostStaleSec * 1000)
     );
   }
 
   private onPState(p: PState) {
     const first = !this.ps;
     this.ps = p;
+    this.seq = Math.max(this.seq, p.lastSeq);
     if (first) this.toastSeen = p.toast?.n ?? 0;
     else if (p.toast && p.toast.n !== this.toastSeen) {
       this.toastSeen = p.toast.n;
@@ -245,6 +258,7 @@ export class PlayerApp {
 
   private act(a: Parameters<ClientTransport['sendAction']>[1]) {
     this.net.sendAction(++this.seq, a);
+    localStorage.setItem(this.seqKey, String(this.seq));
     return this.seq;
   }
 
@@ -327,7 +341,9 @@ export class PlayerApp {
     const key = `${st.round}:${st.phase === 'LOBBY' ? 'L' : 'P'}`;
     if (role && this.spawned !== key && (st.phase === 'LOBBY' || st.phase === 'PLAY')) {
       this.spawned = key;
-      Object.assign(this.me, spawnPoint(role, this.net.uid, st.round, this.b));
+      // Tải lại trang giữa chừng (E01): đứng lại ở vị trí đã gửi gần nhất.
+      Object.assign(this.me, this.resumePos ?? spawnPoint(role, this.net.uid, st.round, this.b));
+      this.resumePos = null;
       this.card.close(false);
       this.lampIn = null;
       this.pillarIn = null;
@@ -343,6 +359,7 @@ export class PlayerApp {
   }
 
   private frame(now: number) {
+    if (this.stopped) return this.main.show('tab', (p) => message(p, 'tab.other'));
     requestAnimationFrame((n) => this.frame(n));
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
     this.last = now;
@@ -436,15 +453,7 @@ export class PlayerApp {
             }
           : null,
       );
-      hud.setPause(
-        phase !== 'PLAY' && phase !== 'RULES'
-          ? null
-          : st.pausedAt !== null && st.pauseReason === 'mc'
-            ? 'pause.title'
-            : frozen
-              ? 'host.waiting'
-              : null,
-      );
+      hud.setPause(frozen ? 'pause.title' : this.hostAway ? 'host.waiting' : null);
       if (this.stage && now - this.lastMap > 100) {
         hud.drawMap(this.me, (pool) => this.lampState(pool, t) === 'open');
         this.lastMap = now;
@@ -605,7 +614,7 @@ export class PlayerApp {
       const left = b.timing.rulesSec - t,
         cd = left <= b.timing.countdownSec ? Math.max(1, Math.ceil(left)) : null;
       this.main.show('rules:' + cd, (p) => rulesScreen(p, cd));
-    } else if (!role && phase === 'PLAY') this.main.show('late', (p) => lateWatch(p));
+    } else if (!role && phase === 'PLAY') this.main.show('late', (p) => message(p, 'late.watch'));
     else if (!this.stage && role && phase === 'PLAY') this.noGlPanel(t);
     else this.main.hide();
     this.main.root.classList.toggle('watch', !role && phase === 'PLAY');
@@ -619,7 +628,13 @@ export class PlayerApp {
       st = this.st!,
       carrying = this.carrying,
       frozen = this.frozen,
-      lampOk = !frozen && !carrying && !this.card.open && this.lock <= t && !!this.queue?.order.length;
+      lampOk =
+        !frozen &&
+        !this.hostAway &&
+        !carrying &&
+        !this.card.open &&
+        this.lock <= t &&
+        !!this.queue?.order.length;
     const targets = [role, ...(st.wave?.targets.filter((r) => r !== role) ?? [])];
     const key = `nogl:${lampOk}:${carrying && !frozen}:${targets.join()}`;
     this.main.show(key, (p) =>
@@ -640,8 +655,8 @@ export class PlayerApp {
   }
 }
 
-function lateWatch(panel: HTMLElement) {
+function message(panel: HTMLElement, key: StringKey) {
   const p = document.createElement('p');
-  p.textContent = t('late.watch');
+  p.textContent = t(key);
   panel.append(p);
 }
