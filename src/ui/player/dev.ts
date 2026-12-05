@@ -51,7 +51,9 @@ export function startDev() {
   }, STEP_MS);
   if (qs.get('auto') !== '0')
     window.setTimeout(() => {
-      if (host.s.phase === 'LOBBY') host.command({ type: 'startRules', force: true });
+      if (host.s.phase !== 'LOBBY') return;
+      host.command({ type: 'startRules', force: true });
+      host.command({ type: 'startPlay' });
     }, AUTO_START_MS);
 
   window.__mtc = devApi(net, host, bots, app);
@@ -75,7 +77,7 @@ function devApi(net: Loopback, host: HostLoop, bots: LocalBots, app: PlayerApp) 
     role: () => app.ps?.role ?? null,
     carrying: () => app.carrying,
     state: () => app.st,
-    command: (type: 'startRules' | 'endEarly' | 'next' | 'newRound' | 'resume') => {
+    command: (type: 'startRules' | 'startPlay' | 'endEarly' | 'next' | 'prev' | 'newRound' | 'resume') => {
       if (type === 'startRules') host.command({ type, force: true });
       else host.command({ type });
     },

@@ -26,8 +26,17 @@ export type Input =
   | { type: 'action'; uid: string; seq: number; action: Action; now: number }
   | { type: 'tick'; now: number }
   | { type: 'startRules'; now: number; force?: boolean }
+  /** RULES: MC bấm "Bắt đầu" → đếm ngược countdownSec rồi sang PLAY. */
+  | { type: 'startPlay'; now: number }
   | { type: 'endEarly'; now: number }
+  /** RESULTS: bước kế (sau bước cuối → DEBRIEF) / xem lại bước trước. */
   | { type: 'next'; now: number }
+  | { type: 'prev'; now: number }
+  /** A08: MC đổi tên một người (UI truyền "Người chơi {n}"). */
+  | { type: 'rename'; uid: string; name: string; now: number }
+  | { type: 'hideNames'; on: boolean; now: number }
+  /** docs/02 mục 4.5: chuyển người vào muộn nhất của trụ đông nhất sang trụ `to`. */
+  | { type: 'moveOne'; to: Role; now: number }
   | { type: 'newRound'; now: number }
   | { type: 'pause'; now: number; reason: 'mc' | 'host_offline' }
   | { type: 'resume'; now: number };
@@ -37,6 +46,7 @@ export type ImpactHit = { shield: number; required: number; dmg: number; defende
 export type EventBody =
   | { type: 'join'; uid: string; role: Role }
   | { type: 'active' | 'inactive'; uid: string; role: Role }
+  | { type: 'move'; uid: string; from: Role; to: Role }
   | {
       type: 'answer';
       uid: string;

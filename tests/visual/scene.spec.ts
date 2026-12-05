@@ -21,28 +21,29 @@ type Api = NonNullable<Window['__mtc']>;
 const VIEWS: [string, string, (api: Api, arg: Record<string, string>) => void, Record<string, string>?][] = [
   ['role', '', () => {}],
   ['rules', 'auto=0', (m) => m.command('startRules')],
-  ['play', 'auto=0', (m) => (m.command('startRules'), m.skip(40))],
-  ['overview', 'auto=0', (m) => (m.command('startRules'), m.skip(40), m.overview(true))],
+  ['play', 'auto=0', (m) => (m.command('startRules'), m.command('startPlay'), m.skip(40))],
+  ['overview', 'auto=0', (m) => (m.command('startRules'), m.command('startPlay'), m.skip(40), m.overview(true))],
   [
     'card',
     'auto=0',
-    (m, a) => (m.command('startRules'), m.skip(20), m.openCard(a.q!)),
+    (m, a) => (m.command('startRules'), m.command('startPlay'), m.skip(20), m.openCard(a.q!)),
     { q: LONGEST_PROMPT },
   ],
   [
     'card-long',
     'auto=0',
-    (m, a) => (m.command('startRules'), m.skip(20), m.openCard(a.q!)),
+    (m, a) => (m.command('startRules'), m.command('startPlay'), m.skip(20), m.openCard(a.q!)),
     { q: LONGEST_OPTION },
   ],
-  ['card-forces', 'auto=0', (m, a) => (m.command('startRules'), m.skip(20), m.openCard(a.q!)), { q: FORCES }],
-  ['alarm', 'auto=0', (m) => (m.command('startRules'), m.skip(15 + 40.1))],
-  ['pause', 'auto=0', (m) => (m.command('startRules'), m.skip(30), m.pause())],
+  ['card-forces', 'auto=0', (m, a) => (m.command('startRules'), m.command('startPlay'), m.skip(20), m.openCard(a.q!)), { q: FORCES }],
+  ['alarm', 'auto=0', (m) => (m.command('startRules'), m.command('startPlay'), m.skip(3 + 40.1))],
+  ['pause', 'auto=0', (m) => (m.command('startRules'), m.command('startPlay'), m.skip(30), m.pause())],
   [
     'summary',
     'auto=0',
     (m, a) => {
       m.command('startRules');
+      m.command('startPlay');
       m.skip(20);
       m.answer(a.q1!, false);
       m.answer(a.q2!, false);
@@ -53,7 +54,7 @@ const VIEWS: [string, string, (api: Api, arg: Record<string, string>) => void, R
     },
     { q1: LONGEST_PROMPT, q2: LONGEST_OPTION, q3: FORCES },
   ],
-  ['nogl', 'auto=0&nogl=1', (m) => (m.command('startRules'), m.skip(20))],
+  ['nogl', 'auto=0&nogl=1', (m) => (m.command('startRules'), m.command('startPlay'), m.skip(20))],
 ];
 const HUD = [
   '.hud-me',

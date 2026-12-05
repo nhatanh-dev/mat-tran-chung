@@ -163,13 +163,28 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `tab.other` | Game đang mở ở tab khác |
 | `mc.create` | Tạo phòng |
 | `mc.resumeRoom` | Tiếp tục phòng {code} |
-| `mc.start` | Chốt luật |
-| `mc.needPlayers` | Cần ít nhất {n} người (tooltip khi nút "Chốt luật" mờ) |
+| `mc.start` | Hiện luật |
+| `mc.needPlayers` | Cần ít nhất {n} người (tooltip khi nút "Hiện luật" mờ) |
+| `mc.play` | Bắt đầu |
 | `mc.pause` / `mc.resume` | Tạm dừng / Tiếp tục |
-| `mc.next` | Tiếp |
+| `mc.next` / `mc.prev` | Tiếp / Xem lại bước trước |
 | `mc.newRound` | Ván mới |
 | `mc.close` | Kết thúc phiên |
 | `mc.players` | {n} người |
+| `mc.hideNames` / `mc.showNames` | Ẩn tên / Hiện tên |
+| `mc.endEarly` / `mc.endConfirm` | Kết thúc sớm / Bấm lần nữa để kết thúc |
+| `mc.rename` / `mc.renamed` / `mc.cancel` | Đổi thành Người chơi {n} / Người chơi {n} / Hủy |
+| `mc.empty` / `mc.move` | Trụ {X} không còn người chơi / Chuyển 1 người sang trụ {X} |
+| `mc.suggest` | Gợi ý {a} / {b} (đồng hồ gợi ý ở RULES và từng bước RESULTS) |
+| `mc.link` / `mc.linkEdit` / `mc.code` | Vào chơi tại / Nhập link ngắn của lớp / Mã phòng |
+| `mc.step` | Bước {n}/{m} |
+| `ticker.build` / `ticker.support` / `ticker.move` | {name} → {X} / {name} chi viện {X} / {name} chuyển sang trụ {X} |
+| `net.sending` | Đang gửi… (hành động chưa được máy MC xác nhận sau 2 s) |
+| `cf.real` | Thực tế |
+| `cf.assume` | Giả định: "Mỗi trụ tự lo" = … ; "Bỏ bê trụ Dân tộc" = … (nguyên văn trong `strings.vi.ts`) |
+| `wrong.rate` | Sai {p}% |
+| `titles.title` | Danh hiệu của ván |
+| `debrief.discuss` | Cùng thảo luận |
 | `late.watch` | Ván sắp kết thúc, bạn xem cùng lớp nhé |
 | `end.3` | Mặt trận hoàn chỉnh |
 | `end.2` | Mặt trận vững chắc |

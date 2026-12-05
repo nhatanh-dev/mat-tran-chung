@@ -69,16 +69,16 @@ Gốc: `/rooms/{code}` (`code` = 4 chữ số). Ai đã đăng nhập ẩn danh 
 | `log/{seq}` | MC | event log (`02` mục 7.1); khóa 6 chữ số, giá trị là **chuỗi JSON** của sự kiện (ADR-17) | theo sự kiện |
 | `snapshot` | MC | `{json, savedAt, logLen}`: `json` = chuỗi JSON toàn bộ trạng thái nội bộ trừ log; `logLen` = số sự kiện log đã có lúc lưu | mỗi `snapshotEverySec`, và luôn kèm khi `pstate` đổi |
 | `results` | MC | `{json}`: chuỗi JSON kết quả cuối ván (sao, phản thực, câu sai, danh hiệu, tổng kết cá nhân) | 1 lần mỗi ván |
-| `ctrl` | MC | `{hideNames, renamed: {uid: name}}` | khi MC đổi |
+| `names` | MC | `{uid: name}`: tên đã khử trùng (và tên MC đổi, A08) của mọi người; máy người chơi dùng để vẽ bảng tên người khác thay cho tên trong `roster` | khi đổi |
 
-`state` gồm: `phase`, `round` (số ván), `phaseStartAt` (giờ máy chủ), `pausedAt|null`, `pauseReason: "mc"|"host_offline"|null`, `pausedTotal` (ms đã dừng trong pha), `hostBeat` (giờ máy chủ, ghi cùng nhịp `stateHz`), `pillars: {p: {h, pending, cap, members}}`, `wave: {index, targets, required, status: [{target, inRing, shield, need}]} | null` (chỉ có trong cửa sổ cảnh báo; mốc cảnh báo và đòn đánh lấy từ `balance.json` theo `index`), `lastImpact: {wave, t, dmg: {p: số}} | null` (kết quả đòn gần nhất, để máy khách hiện gợi ý), `N`, `endedEarly`. Không có `phaseEndAt`: máy khách tính `t` từ `phaseStartAt`, `pausedAt`, `pausedTotal` và thời lượng pha trong `balance.json`.
+`state` gồm: `phase`, `round` (số ván), `phaseStartAt` (giờ máy chủ), `pausedAt|null`, `pauseReason: "mc"|"host_offline"|null`, `pausedTotal` (ms đã dừng trong pha), `hostBeat` (giờ máy chủ, ghi cùng nhịp `stateHz`), `pillars: {p: {h, pending, cap, members}}`, `wave: {index, targets, required, status: [{target, inRing, shield, need}]} | null` (chỉ có trong cửa sổ cảnh báo; mốc cảnh báo và đòn đánh lấy từ `balance.json` theo `index`), `lastImpact: {wave, t, dmg: {p: số}} | null` (kết quả đòn gần nhất, để máy khách hiện gợi ý), `N`, `endedEarly`, `countdownT: số | null` (giờ game RULES lúc MC bấm "Bắt đầu"; PLAY bắt đầu sau `countdownSec`), `step` (bước RESULTS đang chiếu, 0–3), `hideNames` (MC ẩn tên trên máy chiếu và bảng tên). Không có `phaseEndAt`: máy khách tính `t` từ `phaseStartAt`, `pausedAt`, `pausedTotal` và thời lượng pha trong `balance.json`.
 
 Realtime Database bỏ khóa có giá trị `null`, `{}`, `[]`: máy khách đọc `state`, `pstate` qua schema zod có giá trị mặc định (`src/net/schema.ts`); `log`, `snapshot`, `results` lưu chuỗi JSON nên giữ nguyên kiểu (ADR-17).
 
 ### Security Rules (bản đầy đủ ở `firebase/database.rules.json`)
 - Mọi đường dẫn yêu cầu `auth != null`.
 - `meta`: chỉ ghi khi chưa tồn tại và `newData.hostUid == auth.uid`.
-- `state`, `pstate`, `log`, `snapshot`, `results`, `ctrl`: chỉ `auth.uid == meta.hostUid`.
+- `state`, `pstate`, `log`, `snapshot`, `results`, `names`: chỉ `auth.uid == meta.hostUid` (luật ghi chung ở `rooms/$code`).
 - `roster/{uid}`, `pos/{uid}`: chỉ `auth.uid == $uid`; kiểm kiểu và độ dài (`name` ≤ 16 ký tự).
 - `actions/{uid}/{seq}`: chỉ `auth.uid == $uid` **và** `!data.exists()` (không ghi đè, chống gửi lại cùng `seq`).
 - Không cho xóa phòng từ client người chơi. Phòng cũ dọn bằng nút "Kết thúc phiên" của MC.
@@ -94,7 +94,7 @@ Chạy mỗi 50 ms (20 Hz) bằng `setInterval` (không phụ thuộc khung hìn
 2. Lấy hành động mới từ hàng đợi (nghe `onChildAdded(actions/{uid})`), sắp theo `(uid, seq)`, bỏ `seq ≤ lastSeq[uid]`.
 3. `hostReduce(state, inputs, t)` → trạng thái mới + sự kiện mới.
 4. Ghi **một** `update()` nhiều đường dẫn: `log` (sự kiện mới), `pstate` (người có thay đổi), `state` kèm `hostBeat` (tối đa `stateHz`, và ngay khi đổi pha hoặc đợt báo động), `snapshot` (mỗi `snapshotEverySec` và mỗi khi `pstate` đổi).
-5. Render cảnh máy chiếu chạy riêng bằng `requestAnimationFrame`.
+5. Render cảnh máy chiếu chạy riêng bằng `requestAnimationFrame` (`src/ui/host/projector.ts` + `scene3d.ts`), đọc vị trí từ `HostLoop.seen`; DOM chỉ dựng lại khi đổi `ván:pha:bước`.
 
 **Quan trọng:** tab máy MC phải luôn ở phía trước (trình duyệt làm chậm `setInterval` của tab ẩn). Màn MC hiện cảnh báo đỏ nếu `document.hidden`.
 
@@ -104,6 +104,7 @@ Chạy mỗi 50 ms (20 Hz) bằng `setInterval` (không phụ thuộc khung hìn
 3. Khôi phục: đọc `snapshot` (`json` gồm `lastSeq` theo từng người, `h`, `pending`, hàng đợi, thống kê; `logLen`; `savedAt`) và `log` (bỏ sự kiện sau `logLen`), rồi:
    - Nếu pha có đồng hồ: `outage = serverNow() − savedAt`; cộng `outage` vào tổng thời gian dừng (game coi như đã tạm dừng trong lúc mất máy MC). Ghi event `pause{host_offline}` + `resume`.
    - Đọc lại mọi `actions` có `seq > lastSeq[uid]` và xử lý theo thứ tự.
+   - Màn máy chiếu (WebGL, có thể mất ~1 s) được dựng **trước** khi tính `outage`, để thời gian dựng không bị tính vào giờ game.
 4. Người chơi nhận biết máy MC vắng khi `serverNow() − hostBeat > hostStaleSec`: hiện lớp phủ "Đang chờ máy MC kết nối lại…", **vẫn di chuyển được**, đèn không phát câu mới; hành động đã gửi nằm chờ trong `actions`.
 5. Không mất/không trùng điểm vì: hành động bất biến (`!data.exists()`), xử lý theo `lastSeq`, và `snapshot` + log được ghi trước khi xác nhận `lastSeq` mới (ghi nguyên tử bằng `update()` nhiều đường dẫn).
 

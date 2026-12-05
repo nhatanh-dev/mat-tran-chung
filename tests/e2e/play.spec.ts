@@ -21,7 +21,7 @@ test('chơi trọn ván một máy: trả lời, giao chỉ, tạm dừng khóa 
   await page.goto('/?dev=1&auto=0');
   await page.waitForFunction(() => window.__mtc?.ready && window.__mtc.role());
   const role = (await page.evaluate(() => window.__mtc!.role()))!;
-  await page.evaluate(() => (window.__mtc!.command('startRules'), window.__mtc!.skip(15.5)));
+  await page.evaluate(() => (window.__mtc!.command('startRules'), window.__mtc!.command('startPlay'), window.__mtc!.skip(3.5)));
   await expect.poll(() => page.evaluate(() => window.__mtc!.phase())).toBe('PLAY');
 
   // Tới đèn chung: thẻ mở; trả lời tới khi cầm được sợi chỉ (sai thì đứng đợi hết khóa, thẻ tự mở lại).
@@ -60,7 +60,8 @@ test('chơi trọn ván một máy: trả lời, giao chỉ, tạm dừng khóa 
   await expect(page.locator('.overlay .tiles')).toBeVisible();
   await expect(page.locator('.overlay .stars')).toBeVisible();
 
-  await page.evaluate(() => window.__mtc!.command('next'));
+  // MC bấm "Tiếp" qua 4 bước tổng kết rồi sang DEBRIEF.
+  await page.evaluate(() => [1, 2, 3, 4].forEach(() => window.__mtc!.command('next')));
   await expect(page.locator('.debrief-lines')).toBeVisible();
   expect(errors).toEqual([]);
 });

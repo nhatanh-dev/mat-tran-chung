@@ -35,7 +35,11 @@ it('M2 loopback: máy MC + 30 bot chơi trọn ván LOBBY → DEBRIEF', () => {
   g.run(1);
   expect(Object.values(g.host.s.players).every((p) => p.role)).toBe(true);
   g.host.command({ type: 'startRules' });
-  g.run(b.timing.rulesSec + b.timing.playSec + b.timing.resultsSec + 1);
+  g.host.command({ type: 'startPlay' });
+  g.run(b.timing.countdownSec + b.timing.playSec + b.timing.resultsSec + 1);
+  expect(g.host.s.phase).toBe('RESULTS');
+  for (let i = 0; i < b.timing.resultsStepSec.length; i++) g.host.command({ type: 'next' });
+  g.run(0.1);
   expect(g.host.s.phase).toBe('DEBRIEF');
   expect(results).not.toBeNull();
   const log = g.host.s.log;
@@ -68,7 +72,8 @@ it('M2 thời gian game ở máy khách đóng băng khi tạm dừng', () => {
   let st: PublicState | null = null;
   g.net.client('w').onState((s) => (st = s));
   g.host.command({ type: 'startRules', force: true });
-  g.run(b.timing.rulesSec + 10);
+  g.host.command({ type: 'startPlay' });
+  g.run(b.timing.countdownSec + 10);
   g.host.command({ type: 'pause', reason: 'mc' });
   g.run(1);
   const t0 = stateTime(st!, g.net.serverNow());
@@ -97,7 +102,8 @@ it('ADR-15 máy MC chỉ dùng vai trong pstate (do máy MC gán); trường r c
   const role = ps!.role!;
   const fake = (['dan_toc', 'dong_duong', 'a_phi', 'the_gioi'] as const).find((r) => r !== role)!;
   g.host.command({ type: 'startRules', force: true });
-  g.run(b.timing.rulesSec + 1);
+  g.host.command({ type: 'startPlay' });
+  g.run(b.timing.countdownSec + 1);
   const home = spawnPoint(role, 'me', 1, b);
   me.sendPos({ ...home, a: 0, ts: g.net.serverNow(), r: role });
   g.run(0.5);
@@ -126,7 +132,8 @@ it('E03 snapshot + log dựng lại đúng trạng thái máy MC; thời gian v�
   const g = room(20);
   g.run(1);
   g.host.command({ type: 'startRules', force: true });
-  g.run(b.timing.rulesSec + b.waves[0]!.warnAt + 5); // giữa cửa sổ báo động đợt 1
+  g.host.command({ type: 'startPlay' });
+  g.run(b.timing.countdownSec + b.waves[0]!.warnAt + 5); // giữa cửa sổ báo động đợt 1
   expect(g.net.serverNow() - g.net.last.snapshot!.savedAt).toBeLessThanOrEqual(
     b.network.snapshotEverySec * 1000,
   );
@@ -146,11 +153,32 @@ it('E03 snapshot + log dựng lại đúng trạng thái máy MC; thời gian v�
   expect(host2.s.log.slice(-2).map((e) => e.type)).toEqual(['pause', 'resume']);
 });
 
+it('E03 snapshot ghi bởi bản trước M4 (thiếu countdownT, step, hideNames) vẫn bấm "Bắt đầu" được', () => {
+  const g = room(4);
+  g.run(1);
+  g.host.command({ type: 'startRules', force: true });
+  g.run(0.1);
+  const old = JSON.parse(snapshotOf(g.host.s, g.net.serverNow()).json) as Record<string, unknown>;
+  delete old.countdownT;
+  delete old.step;
+  delete old.hideNames;
+  const savedAt = g.net.serverNow(),
+    s = restoreState({ json: JSON.stringify(old), savedAt, logLen: 0 }, []);
+  expect([s.countdownT, s.step, s.hideNames]).toEqual([null, 0, false]);
+  const net2 = new Loopback(() => savedAt + 1000);
+  const host2 = new HostLoop(net2.host, { b, bank: questionBank, blocked: [] }, '1234', s);
+  host2.recoverFrom(savedAt);
+  host2.command({ type: 'startPlay' });
+  host2.step();
+  expect(host2.s.countdownT).not.toBeNull();
+});
+
 it('E04 mất kết nối: tạm dừng ngầm host_offline, không đè tạm dừng của MC', () => {
   const g = room(4);
   g.run(1);
   g.host.command({ type: 'startRules', force: true });
-  g.run(b.timing.rulesSec + 10);
+  g.host.command({ type: 'startPlay' });
+  g.run(b.timing.countdownSec + 10);
   g.host.offline();
   expect(g.host.s.pauseReason).toBe('host_offline');
   g.run(20);

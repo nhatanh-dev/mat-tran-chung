@@ -12,7 +12,7 @@ import {
 import type { Action } from '../engine/types';
 import { logError, type Fb } from './firebase';
 import { pad } from './roomHost';
-import { clean, posSchema, pstateSchema, rosterSchema, stateSchema } from './schema';
+import { clean, namesSchema, posSchema, pstateSchema, rosterSchema, stateSchema } from './schema';
 import type { ClientTransport, PosMsg, PState, PublicState, Results } from './types';
 
 /**
@@ -97,15 +97,31 @@ export class RoomClient implements ClientTransport {
   }
 
   onPos(cb: (uid: string, pos: PosMsg, name: string) => void) {
+    // Tên do máy MC phát (đã khử trùng, MC có thể đổi: A06, A08); roster chỉ dùng khi chưa có.
+    const official = new Set<string>(),
+      last = new Map<string, PosMsg>();
     const roster = (s: DataSnapshot) => {
       const r = rosterSchema.safeParse(s.val());
-      if (r.success && s.key) this.names.set(s.key, r.data.name);
+      if (r.success && s.key && !official.has(s.key)) this.names.set(s.key, r.data.name);
     };
     onChildAdded(this.ref('roster'), roster);
     onChildChanged(this.ref('roster'), roster);
+    onValue(this.ref('names'), (s) => {
+      const r = namesSchema.safeParse(s.val() ?? {});
+      if (!r.success) return;
+      for (const [uid, name] of Object.entries(r.data)) {
+        official.add(uid);
+        if (this.names.get(uid) === name) continue;
+        this.names.set(uid, name);
+        const p = last.get(uid);
+        if (p) cb(uid, p, name);
+      }
+    });
     const pos = (s: DataSnapshot) => {
       const r = posSchema.safeParse(s.val());
-      if (r.success && s.key && s.key !== this.uid) cb(s.key, r.data, this.names.get(s.key) ?? '');
+      if (!r.success || !s.key || s.key === this.uid) return;
+      last.set(s.key, r.data);
+      cb(s.key, r.data, this.names.get(s.key) ?? '');
     };
     onChildAdded(this.ref('pos'), pos);
     onChildChanged(this.ref('pos'), pos);

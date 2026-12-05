@@ -55,7 +55,7 @@ export function botGame(
     lamps = new Map(
       b.roles.order.map((r) => [r, b.map.lamps.filter((l) => l.pool === 'shared' || l.pool === r)]),
     );
-  const start = b.timing.rulesSec * 1000;
+  const start = b.timing.countdownSec * 1000;
   function position(bot: Bot, now: number) {
     hostReduce(s, { type: 'pos', uid: bot.uid, ...bot.pos, ts: now, now }, ctx);
   }
@@ -82,6 +82,7 @@ export function botGame(
     position(bot, start);
   }
   hostReduce(s, { type: 'startRules', now: 0, force: true }, ctx);
+  hostReduce(s, { type: 'startPlay', now: 0 }, ctx);
   hostReduce(s, { type: 'tick', now: start }, ctx);
   let priorWave = -1;
   const model = b.botTargets.humanModel;

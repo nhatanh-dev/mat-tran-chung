@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { rngFrom } from '../engine/rng';
 import { ROLES, type Role } from '../engine/types';
 import { BADGES } from '../ui/common/icons';
 import { GOLD, ROLE_COLOR } from './scene';
@@ -51,6 +52,12 @@ function hairGeometries(): THREE.BufferGeometry[] {
       new THREE.BoxGeometry(0.08, 0.32, 0.22).translate(-0.25, -0.06, -0.06),
     ),
   ];
+}
+
+/** Da / tóc cố định theo uid (mọi máy vẽ cùng một người giống nhau). */
+export function lookFor(uid: string, role: Role): Look {
+  const r = rngFrom('look:' + uid);
+  return { role, skin: Math.floor(r() * 4), hair: Math.floor(r() * 4), hairColor: Math.floor(r() * 4) };
 }
 
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);

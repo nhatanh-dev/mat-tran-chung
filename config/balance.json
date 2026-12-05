@@ -8,8 +8,12 @@
     "countdownSec": 3,
     "playSec": 210,
     "resultsSec": 90,
+    "resultsStepSec": [20, 25, 25, 20],
     "debriefSec": 60,
-    "lateJoinCutoffSec": 180
+    "lateJoinCutoffSec": 180,
+    "emptyPillarWarnSec": 15,
+    "tickerLineSec": 6,
+    "endConfirmSec": 3
   },
 
   "roles": {

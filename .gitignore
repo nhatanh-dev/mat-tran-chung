@@ -8,3 +8,4 @@ test-results/
 .env*
 !.env.example
 tests/visual/__screens__/
+tests/runbook/__screens__/

@@ -18,6 +18,8 @@ const MAP_PX = 168;
 export class Hud {
   readonly root = el('div', 'hud');
   private thread: HTMLElement;
+  private nameEl: HTMLElement;
+  private sending: HTMLElement;
   private clock: HTMLElement;
   private bars = {} as Record<Role, { fill: HTMLElement; cap: HTMLElement }>;
   private map: HTMLCanvasElement;
@@ -39,6 +41,14 @@ export class Hud {
     return true;
   }
 
+  /** docs/05 mục 7: hành động quá 2 s chưa được máy MC xác nhận. */
+  setSending(on: boolean) {
+    this.sending.hidden = !on;
+  }
+  setName(name: string) {
+    this.nameEl.textContent = name;
+  }
+
   constructor(
     private role: Role,
     name: string,
@@ -48,9 +58,13 @@ export class Hud {
     me.append(badgeIcon(role, 'ico-badge hud-me-badge'));
     const text = el('div', 'hud-me-text', me);
     el('div', 'hud-me-role', text).textContent = t(`role.${role}` as StringKey);
-    el('div', 'hud-me-name', text).textContent = name;
+    this.nameEl = el('div', 'hud-me-name', text);
+    this.nameEl.textContent = name;
     this.thread = el('div', 'hud-thread', me);
     this.thread.append(threadIcon());
+    this.sending = el('div', 'hud-sending', me);
+    this.sending.textContent = t('net.sending');
+    this.sending.hidden = true;
 
     this.clock = el('div', 'hud-clock panel-dark', this.root);
 

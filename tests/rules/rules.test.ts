@@ -46,7 +46,7 @@ describe('quyền đọc', () => {
 });
 
 describe('người chơi không ghi được nhánh của máy MC', () => {
-  for (const path of ['state', 'pstate/alice', 'log/000001', 'snapshot', 'results', 'ctrl'])
+  for (const path of ['state', 'pstate/alice', 'log/000001', 'snapshot', 'results', 'names'])
     it(`không ghi ${path}`, async () => {
       await assertFails(set(ref(alice(), `${ROOM}/${path}`), { x: 1 }));
     });
@@ -105,7 +105,7 @@ describe('tên trong roster', () => {
 });
 
 describe('máy MC (đúng hostUid)', () => {
-  it('ghi được state, pstate, log, snapshot, results, ctrl trong một update nhiều đường dẫn', async () => {
+  it('ghi được state, pstate, log, snapshot, results, names trong một update nhiều đường dẫn', async () => {
     await assertSucceeds(
       update(ref(host(), ROOM), {
         state: { phase: 'LOBBY', round: 1 },
@@ -113,7 +113,7 @@ describe('máy MC (đúng hostUid)', () => {
         'log/000001': '{"type":"join"}',
         snapshot: { json: '{}', savedAt: 1, logLen: 1 },
         results: { json: '{}' },
-        ctrl: { hideNames: false },
+        names: { alice: 'An' },
       }),
     );
   });

@@ -10,7 +10,23 @@ import {
 import type { GameEvent, Input } from '../engine/types';
 import type { HostBatch, HostTransport, PosMsg, PState, PublicState, Snapshot } from './types';
 
-type Command = Extract<Input, { type: 'startRules' | 'endEarly' | 'next' | 'newRound' | 'pause' | 'resume' }>;
+type Command = Extract<
+  Input,
+  {
+    type:
+      | 'startRules'
+      | 'startPlay'
+      | 'endEarly'
+      | 'next'
+      | 'prev'
+      | 'newRound'
+      | 'pause'
+      | 'resume'
+      | 'rename'
+      | 'hideNames'
+      | 'moveOne';
+  }
+>;
 type Cmd<T extends Command['type']> = Omit<Extract<Command, { type: T }>, 'now'>;
 const TIMED = ['RULES', 'PLAY', 'RESULTS'];
 
@@ -26,12 +42,15 @@ export class HostLoop {
   private actions: Extract<Input, { type: 'action' }>[] = [];
   private commands: Command[] = [];
   private pos = new Map<string, PosMsg>();
+  /** Gói vị trí mới nhất của từng người (hướng, tư thế) cho cảnh 3D máy chiếu; không dùng cho luật. */
+  readonly seen = new Map<string, PosMsg>();
   private sentP = new Map<string, string>();
   private lastState = -Infinity;
   private lastSnap = -Infinity;
   private lastPhase = '';
   private lastWave = -1;
   private lastRound = 0;
+  private namesSent = '';
   private logSent = 0;
   private resultsSent = false;
   private lastImpact: PublicState['lastImpact'] = null;
@@ -51,6 +70,8 @@ export class HostLoop {
     net.onPos((uid, p) => {
       const old = this.pos.get(uid);
       if (!old || p.ts > old.ts) this.pos.set(uid, p);
+      const last = this.seen.get(uid);
+      if (!last || p.ts > last.ts) this.seen.set(uid, p);
     });
     net.onAction((uid, seq, action) => this.actions.push({ type: 'action', uid, seq, action, now: 0 }));
   }
@@ -150,6 +171,11 @@ export class HostLoop {
       this.lastRound = s.round;
       this.logSent = 0;
     }
+    const names = JSON.stringify(Object.fromEntries(Object.values(s.players).map((p) => [p.uid, p.name])));
+    if (names !== this.namesSent) {
+      this.namesSent = names;
+      batch.names = JSON.parse(names) as Record<string, string>;
+    }
     if (s.log.length > this.logSent) batch.log = s.log.slice(this.logSent);
     this.logSent = s.log.length;
     if (!!s.results !== this.resultsSent) {
@@ -194,6 +220,10 @@ export function restoreState(snap: Snapshot, log: GameEvent[]): GameState {
   s.players = Object.assign(Object.create(null) as GameState['players'], s.players);
   s.rejected = Object.assign(Object.create(null) as GameState['rejected'], s.rejected);
   s.log = [...log].sort((a, b) => a.seq - b.seq).slice(0, snap.logLen);
+  // Snapshot ghi bởi bản trước M4 không có các trường này.
+  s.countdownT ??= null;
+  s.step ??= 0;
+  s.hideNames ??= false;
   return s;
 }
 
@@ -227,6 +257,9 @@ export function publicState(
     lastImpact,
     N: Object.values(members).reduce((a, c) => a + c, 0),
     endedEarly: s.endedEarly,
+    countdownT: s.countdownT,
+    step: s.step,
+    hideNames: s.hideNames,
   };
 }
 

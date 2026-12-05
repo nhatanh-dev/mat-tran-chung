@@ -106,7 +106,7 @@ Giây tính từ đầu PLAY, lấy mẫu mỗi 200 ms, lần chạm đầu tiê
 
 - T-MOVE-01: đèn xa nhất tới mép ngoài vòng mất 6.09 s (cần ≤ 8 s): Đạt.
 - F01 (20 ván bot random): mốc lấy mẫu khớp, sai lệch độ cao lớn nhất 0.0e+0 (cần ≤ 0,01): Đạt.
-- Coverage `src/engine/`: 98.84% dòng (lần chạy `npm run test` gần nhất; ngưỡng 90%).
+- Coverage `src/engine/`: 98.74% dòng (lần chạy `npm run test` gần nhất; ngưỡng 90%).
 
 ## ID test nhóm B, C, D, F (docs/04)
 

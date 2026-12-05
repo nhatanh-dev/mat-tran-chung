@@ -3,7 +3,7 @@ import balance from '../../config/balance.json' with { type: 'json' };
 import type { GameEvent, Role } from '../../src/engine/types';
 
 /*
- * docs/08 mục 4: E2E-01..07 trên Firebase Emulator (?emu=1, project demo-mtc; chạy bằng
+ * docs/08 mục 4: E2E-01..08 trên Firebase Emulator (?emu=1, project demo-mtc; chạy bằng
  * `npm run test:e2e`). Mỗi người chơi một browser context riêng = một uid ẩn danh riêng.
  */
 
@@ -35,7 +35,8 @@ function watchErrors(page: Page, errors: Errors, who: string) {
 async function openHost(browser: Browser, errors: Errors) {
   const page = await (await newContext(browser)).newPage();
   watchErrors(page, errors, 'host');
-  await page.goto('/host.html?emu=1');
+  // Máy chiếu không dựng 3D: nhiều trang WebGL phần mềm cùng lúc làm chậm vòng luật của máy MC.
+  await page.goto('/host.html?emu=1&nogl=1');
   await page.getByRole('button', { name: 'Tạo phòng' }).click();
   await page.waitForFunction(() => !!window.__host);
   const code = await page.evaluate(() => window.__host!.code);
@@ -57,11 +58,13 @@ const hostPhase = (host: Page) => host.evaluate(() => window.__host!.phase());
 const hostLog = (host: Page) => host.evaluate(() => window.__host!.state().log as GameEvent[]);
 const role = (p: Page) => p.evaluate(() => window.__player!.role());
 
-/** Chốt luật (ép, bỏ điều kiện số người) rồi tua hết RULES. */
+/** "Hiện luật" (ép, bỏ điều kiện số người), "Bắt đầu" rồi tua hết đếm ngược. */
 async function toPlay(host: Page) {
   await host.evaluate(() => window.__host!.startRules());
   await expect.poll(() => hostPhase(host)).toBe('RULES');
-  await host.evaluate((s) => window.__host!.advance(s), balance.timing.rulesSec);
+  await host.evaluate(() => window.__host!.startPlay());
+  await host.waitForTimeout(200);
+  await host.evaluate((s) => window.__host!.advance(s), balance.timing.countdownSec);
   await expect.poll(() => hostPhase(host)).toBe('PLAY');
 }
 
@@ -114,11 +117,18 @@ test('E2E-01 1 host + 4 player chơi trọn LOBBY → DEBRIEF', async ({ browser
     ),
   );
   expect(new Set(roles).size).toBe(4); // 4 người đầu chia đủ 4 vai
-  await expect(host.getByRole('button', { name: 'Chốt luật' })).toBeEnabled();
-  await host.getByRole('button', { name: 'Chốt luật' }).click();
+  await expect(host.getByRole('button', { name: 'Hiện luật' })).toBeEnabled();
+  await host.getByRole('button', { name: 'Hiện luật' }).click();
   await expect.poll(() => hostPhase(host)).toBe('RULES');
+  // RULES không tự chuyển: chỉ sang PLAY sau "Bắt đầu" + đếm ngược.
   await host.evaluate((s) => window.__host!.advance(s), balance.timing.rulesSec);
-  await expect.poll(() => hostPhase(host)).toBe('PLAY');
+  await host.waitForTimeout(300);
+  expect(await hostPhase(host)).toBe('RULES');
+  await host.getByRole('button', { name: 'Bắt đầu' }).click();
+  for (const p of players) await expect(p.locator('.countdown')).toBeVisible();
+  await expect
+    .poll(() => hostPhase(host), { timeout: (balance.timing.countdownSec + 5) * 1000 })
+    .toBe('PLAY');
 
   // Người Dân tộc xây một sợi chỉ.
   const dt = players[roles.indexOf('dan_toc')]!;
@@ -130,7 +140,11 @@ test('E2E-01 1 host + 4 player chơi trọn LOBBY → DEBRIEF', async ({ browser
   await advanceTo(host, balance.timing.playSec + 0.5);
   await expect.poll(() => hostPhase(host)).toBe('RESULTS');
   for (const p of players) await expect(p.getByText('Sợi chỉ xây')).toBeVisible();
-  await host.getByRole('button', { name: 'Tiếp', exact: true }).click();
+  // 4 bước tổng kết, MC bấm "Tiếp" từng bước (docs/06 mục 6).
+  for (let step = 1; step <= balance.timing.resultsStepSec.length; step++) {
+    await expect(host.getByText(`Bước ${step}/4`)).toBeVisible();
+    await host.getByRole('button', { name: 'Tiếp', exact: true }).click();
+  }
   await expect.poll(() => hostPhase(host)).toBe('DEBRIEF');
   for (const p of players) await expect(p.getByText('Nhìn lên máy chiếu')).toBeVisible();
   await host.getByRole('button', { name: 'Ván mới' }).click();
@@ -149,6 +163,9 @@ test('E2E-02 tải lại trang lúc đang cầm sợi chỉ: đúng vai, vẫn c
   const uid = await p.evaluate(() => window.__player!.uid);
   await toPlay(host);
   await inPlay(p);
+  // Điểm xuất hiện có thể nằm trong vùng giao (spawnRadius > deliverRadius): ra xa trước, nếu không
+  // tải lại trang sẽ tự giao ngay.
+  await standAt(p, r, 8);
   await earnThread(p);
 
   await p.reload(); // tự vào lại (đã có trong roster), không gõ lại tên
@@ -170,7 +187,7 @@ test('E2E-02 tải lại trang lúc đang cầm sợi chỉ: đúng vai, vẫn c
   expect(errors).toEqual([]);
 });
 
-test('E2E-03 người chơi offline 10 s: hành động gửi bù đúng 1 lần', async ({ browser }) => {
+test('E2E-03 người chơi offline 10 s: "Đang gửi…", hành động gửi bù đúng 1 lần', async ({ browser }) => {
   const errors: Errors = [];
   const { page: host, code } = await openHost(browser, errors);
   const p = await joinPlayer(browser, code, 'Minh', errors);
@@ -185,8 +202,10 @@ test('E2E-03 người chơi offline 10 s: hành động gửi bù đúng 1 lần
   await p.waitForTimeout(10_000);
   const before = (await hostLog(host)).filter((e) => e.type === 'answer' && e.uid === uid).length;
   expect(before).toBe(0); // máy MC chưa nhận gì trong lúc mất mạng
+  await expect(p.getByText('Đang gửi…')).toBeVisible(); // quá 2 s chưa xác nhận (docs/05 mục 7)
   await p.evaluate(() => window.__player!.setOnline(true));
   await expect.poll(() => p.evaluate(() => window.__player!.pstate()?.carrying)).toBe(true);
+  await expect(p.getByText('Đang gửi…')).toBeHidden();
   await host.waitForTimeout(1000);
   const answers = (await hostLog(host)).filter((e) => e.type === 'answer' && e.uid === uid);
   expect(answers).toHaveLength(1);
@@ -220,10 +239,20 @@ async function alarmSetup(browser: Browser, errors: Errors) {
 }
 
 /** Sau khi máy MC trở lại: game tiếp tục, giờ không nhảy, đòn đánh tính đúng lá chắn. */
-async function expectRecovered(host: Page, tBefore: number, target: Role) {
+/** resumedAt: giờ thật lúc bấm "Tiếp tục phòng"; giờ game không được chạy nhanh hơn giờ thật từ đó. */
+async function expectRecovered(
+  host: Page,
+  tBefore: number,
+  target: Role,
+  acked = tBefore,
+  resumedAt: number | null = null,
+) {
   await expect.poll(() => hostPhase(host)).toBe('PLAY');
-  const tAfter = await hostT(host);
-  expect(Math.abs(tAfter - tBefore)).toBeLessThan(2.5); // mốc đã dời đúng thời gian vắng
+  const tAfter = await hostT(host),
+    slack = resumedAt === null ? 2.5 : (Date.now() - resumedAt) / 1000 + 0.5;
+  // Mốc đã dời đúng thời gian vắng: không nhảy tới, không lùi quá snapshot đã ghi.
+  expect(tAfter).toBeLessThan(tBefore + slack);
+  expect(tAfter).toBeGreaterThanOrEqual(acked - 0.1);
   expect(await host.evaluate(() => window.__host!.state().pausedAt)).toBeNull();
   await expect
     .poll(() =>
@@ -243,10 +272,15 @@ test('E2E-04 máy MC tải lại trang giữa cửa sổ báo động', async ({
   // advance() tua cả chục giây game trong chưa tới 1 s thật: đợi snapshot kế tiếp (snapshotEverySec).
   await host.waitForTimeout(balance.network.snapshotEverySec * 1000 + 500);
   const tBefore = await hostT(host);
+  // Ghi chưa được máy chủ xác nhận thì mất khi tải lại: khôi phục được tới snapshot đã xác nhận.
+  const acked = (await host.evaluate(() => window.__host!.ackedT!()))!;
   await host.reload();
-  await host.getByRole('button', { name: /^Tiếp tục phòng/ }).click();
+  const resume = host.getByRole('button', { name: /^Tiếp tục phòng/ });
+  await resume.waitFor();
+  const resumedAt = Date.now();
+  await resume.click();
   await host.waitForFunction(() => !!window.__host);
-  await expectRecovered(host, tBefore, target);
+  await expectRecovered(host, tBefore, target, acked, resumedAt);
   expect(errors).toEqual([]);
 });
 
@@ -254,14 +288,14 @@ test('E2E-05 máy MC offline 20 s, không tải lại', async ({ browser }) => {
   const errors: Errors = [];
   const { host, a, b, target } = await alarmSetup(browser, errors);
   const tBefore = await hostT(host);
-  await host.evaluate(() => window.__host!.setOnline(false));
+  await host.evaluate(() => window.__host!.setOnline!(false));
   await expect
     .poll(() => b.evaluate(() => window.__player!.text()), { timeout: 10_000 })
     .toContain('Đang chờ máy MC kết nối lại…');
   // Hành động trong lúc máy MC vắng: được xử lý khi máy MC trở lại.
   await b.evaluate(() => window.__player!.answer(true));
   await host.waitForTimeout(20_000);
-  await host.evaluate(() => window.__host!.setOnline(true));
+  await host.evaluate(() => window.__host!.setOnline!(true));
   await expect.poll(() => b.evaluate(() => window.__player!.pstate()?.carrying)).toBe(true);
   await expect.poll(() => a.evaluate(() => window.__player!.text())).not.toContain('Đang chờ máy MC');
   await expectRecovered(host, tBefore, target);
@@ -296,5 +330,44 @@ test('E2E-07 vào muộn trước và sau lateJoinCutoffSec', async ({ browser }
   const late = await joinPlayer(browser, code, 'Muộn', errors); // A16: chế độ xem
   await expect(late.getByText('Ván sắp kết thúc, bạn xem cùng lớp nhé')).toBeVisible();
   expect(await role(late)).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('E2E-08 MC tạm dừng / tiếp tục và kết thúc sớm 2 bước', async ({ browser }) => {
+  const errors: Errors = [];
+  const { page: host, code } = await openHost(browser, errors);
+  const p = await joinPlayer(browser, code, 'Lan', errors);
+  await expect.poll(() => role(p)).not.toBeNull();
+  await toPlay(host);
+  await inPlay(p);
+  await advanceTo(host, WAVE1.warnAt - 5);
+
+  // Tạm dừng: đồng hồ game đứng, người chơi thấy lớp phủ; tiếp tục thì mốc dời đúng bằng thời gian dừng.
+  await host.getByRole('button', { name: 'Tạm dừng' }).click();
+  await expect(p.locator('.hud-pause')).toBeVisible();
+  const t0 = await hostT(host);
+  await host.waitForTimeout(3000);
+  expect(Math.abs((await hostT(host)) - t0)).toBeLessThan(0.1);
+  await host.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(p.locator('.hud-pause')).toBeHidden();
+  await advanceTo(host, WAVE1.warnAt + 0.5);
+  const log = await hostLog(host);
+  expect(log.find((e) => e.type === 'wave_warn')?.t).toBe(WAVE1.warnAt);
+  expect(log.filter((e) => e.type === 'pause' || e.type === 'resume').map((e) => e.type)).toEqual([
+    'pause',
+    'resume',
+  ]);
+
+  // Kết thúc sớm: bấm lần đầu chỉ hỏi lại; bấm lần hai mới kết thúc, kết quả có nhãn "Kết thúc sớm".
+  await host.getByRole('button', { name: 'Kết thúc sớm' }).click();
+  await host.waitForTimeout(300);
+  expect(await hostPhase(host)).toBe('PLAY');
+  await host.getByRole('button', { name: 'Bấm lần nữa để kết thúc' }).click();
+  await expect.poll(() => hostPhase(host)).toBe('RESULTS');
+  const st = await host.evaluate(() => window.__host!.state());
+  expect(st.endedEarly).toBe(true);
+  expect(st.results!.real.samples.at(-1)!.t).toBeLessThan(balance.timing.playSec);
+  await expect(host.locator('.p-res0')).toContainText('Kết thúc sớm');
+  await expect(p.getByText('Kết thúc sớm')).toBeVisible();
   expect(errors).toEqual([]);
 });

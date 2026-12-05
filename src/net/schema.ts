@@ -8,6 +8,8 @@ import type { PosMsg, PState, PublicState } from './types';
 const role = z.enum(ROLES);
 const num = z.number().finite();
 
+export const namesSchema = z.record(z.string(), z.string());
+
 export const rosterSchema = z.object({ name: z.string(), joinedAt: num, session: z.string() });
 
 export const posSchema = z.object({
@@ -70,6 +72,9 @@ export const stateSchema = z.object({
     .default(null),
   N: num.default(0),
   endedEarly: z.boolean().default(false),
+  countdownT: num.nullable().default(null),
+  step: num.default(0),
+  hideNames: z.boolean().default(false),
 }) satisfies z.ZodType<PublicState, unknown>;
 
 /** Bỏ khóa undefined (Firebase từ chối giá trị undefined). */

@@ -42,8 +42,8 @@ export class Loopback {
         this.last.state = st;
         this.states.forEach((cb) => cb(st));
       }
+      for (const [uid, name] of Object.entries(batch.names ?? {})) this.names.set(uid, name);
       for (const [uid, p] of Object.entries(batch.pstate ?? {})) {
-        this.names.set(uid, p.name);
         this.pstate.get(uid)?.forEach((cb) => cb(p));
       }
       if (batch.results !== undefined) {

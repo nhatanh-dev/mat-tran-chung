@@ -29,6 +29,7 @@ for (const [w, h] of [
       await page.evaluate((v) => {
         const m = window.__mtc!;
         m.command('startRules');
+        m.command('startPlay');
         m.skip(40);
         m.overview(v === 'overview');
       }, view);

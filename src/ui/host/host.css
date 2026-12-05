@@ -1,31 +1,679 @@
-/* Máy MC tối thiểu (M3); bố cục máy chiếu đầy đủ ở M4 (docs/06 mục 5). */
-.host button {
+/* Máy chiếu (docs/06 mục 5, 6): khung thiết kế 1920×1080, co theo cửa sổ bằng --k. */
+.p-btn {
   font: inherit;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 800;
-  padding: 14px 28px;
+  padding: 12px 26px;
   border: 0;
   border-radius: 12px;
   background: var(--gold);
   color: #241f2e;
   cursor: pointer;
+  white-space: nowrap;
 }
-.host button:disabled {
+.p-btn:disabled {
   opacity: 0.4;
   cursor: default;
+}
+.p-btn.ghost {
+  background: var(--panel);
+  color: var(--text);
+}
+.p-btn.danger {
+  /* Cố định bề rộng: chữ xác nhận dài hơn không đẩy thanh nút đè lên bảng báo động. */
+  min-width: 380px;
+  background: #6b2a3a;
+  color: var(--text);
+}
+.p-btn.danger.confirm {
+  background: var(--bad);
+  color: #fff;
 }
 .host .title {
   font-size: 96px;
 }
-.host-code {
+
+.proj-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+/* LOBBY: cảnh 3D ở phần phải trên (60% × 55%), trái là link + mã, dưới là cột tên. */
+body[data-phase='LOBBY'] .proj-canvas {
+  left: 40vw;
+  width: 60vw;
+  height: 55.5vh;
+}
+
+.proj {
+  --k: 1;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--k));
+  pointer-events: none;
+  font-size: 28px;
+}
+.proj button,
+.proj input,
+.proj .p-names li,
+.proj .p-modal {
+  pointer-events: auto;
+}
+.proj.alarm {
+  box-shadow: inset 0 0 0 14px rgb(140 90 220 / 85%);
+  animation: p-alarm 1s ease-in-out infinite alternate;
+}
+@keyframes p-alarm {
+  to {
+    box-shadow: inset 0 0 0 14px rgb(140 90 220 / 35%);
+  }
+}
+.p-view {
+  position: absolute;
+  inset: 0;
+}
+
+.p-bar {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  display: flex;
+  gap: 12px;
+}
+.p-alert {
+  position: absolute;
+  top: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: inherit;
+  font-weight: 800;
+  font-size: 30px;
+  padding: 16px 32px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bad);
+  color: #fff;
+  z-index: 5;
+}
+
+.p-label {
+  font-size: 28px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ---------- LOBBY ---------- */
+.p-join {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 768px;
+  background: #241f2e;
+  padding: 72px 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.p-link {
+  font: inherit;
+  font-size: 56px;
+  font-weight: 800;
+  color: var(--gold);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px dashed rgb(255 255 255 / 20%);
+  width: 100%;
+  padding: 0 0 8px;
+  margin-bottom: 28px;
+  outline: none;
+}
+.p-link:focus {
+  border-bottom-color: var(--gold);
+}
+.p-code {
   font-size: 120px;
   font-weight: 800;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
 }
-.host-info {
-  font-size: 32px;
+.p-qr {
+  margin-top: 28px;
+  width: 260px;
+  height: 260px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px;
 }
-.host-bar {
-  display: flex;
+.p-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.p-count {
+  margin-top: auto;
+  font-size: 44px;
+  font-weight: 800;
+}
+.p-names {
+  position: absolute;
+  left: 768px;
+  right: 0;
+  top: 600px;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
+  padding: 20px 24px 24px;
+  background: #241f2e;
+}
+.p-col {
+  overflow: hidden;
+  border-top: 6px solid var(--role);
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.p-col-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+.p-col-head .ico-badge {
+  width: 34px;
+  height: 34px;
+  color: var(--role);
+}
+.p-col-head b {
+  margin-left: auto;
+  color: var(--role);
+}
+.p-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1.45;
+}
+.p-col ul.dense {
+  columns: 2;
+  column-gap: 8px;
+  font-size: 17px;
+}
+.p-col li {
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p-col li:hover {
+  color: var(--gold);
+}
+.p-modal {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 45%);
+  z-index: 6;
+}
+.p-modal-box {
+  background: #2d2738;
+  border-radius: 16px;
+  padding: 32px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+}
+.p-modal-name {
+  font-size: 40px;
+  font-weight: 800;
+}
+
+/* ---------- RULES ---------- */
+.p-rules {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 1400px;
+  background: var(--panel);
+  border-radius: 24px;
+  padding: 56px 72px;
+}
+.p-rules ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+.p-rules li {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.p-rules .ico-rule {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  color: var(--gold);
+}
+.p-note {
+  margin: 40px 0 0;
+  font-size: 26px;
+  color: var(--muted);
+}
+.p-countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 420px;
+  font-weight: 800;
+  color: var(--gold);
+  background: rgb(20 18 26 / 55%);
+  text-shadow: 0 8px 40px rgb(0 0 0 / 50%);
+}
+.p-suggest {
+  position: absolute;
+  left: 24px;
+  bottom: 20px;
+  font-size: 24px;
+  color: var(--muted);
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 6px 16px;
+}
+
+/* ---------- PLAY ---------- */
+.p-clock {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 1;
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 14px 28px;
+  font-variant-numeric: tabular-nums;
+}
+.p-clock.last {
+  color: var(--bad);
+}
+.p-bars {
+  position: absolute;
+  right: 24px;
+  top: 120px;
+  display: flex;
+  gap: 14px;
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+.p-pillar {
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.p-pct {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--role);
+}
+.p-tube {
+  position: relative;
+  width: 44px;
+  height: 460px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 10%);
+  overflow: hidden;
+}
+.p-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--role);
+  transition: height 0.3s;
+}
+.p-cap {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  height: 4px;
+  background: var(--gold);
+}
+.p-foot-role .ico-badge {
+  width: 44px;
+  height: 44px;
+  color: var(--role);
+}
+.p-members {
+  white-space: nowrap;
+  font-size: 20px;
+  color: var(--muted);
+}
+.p-wave {
+  /* Giữa đồng hồ (trái) và thanh nút (phải). */
+  position: absolute;
+  top: 24px;
+  left: 290px;
+  width: 760px;
+  background: rgb(59 45 92 / 94%);
+  border-radius: 16px;
+  padding: 16px 32px;
+  text-align: center;
+}
+.p-wave {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 24px;
+  align-items: center;
+}
+.p-wave-title {
+  font-size: 36px;
+  font-weight: 800;
+}
+.p-wave-left {
+  grid-row: span 2;
+  font-size: 72px;
+  font-weight: 800;
+  color: #d9c2ff;
+  font-variant-numeric: tabular-nums;
+}
+.p-wave-rows {
+  font-size: 26px;
+  white-space: pre-line;
+}
+.p-ticker {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.p-ticker li {
+  font-size: 28px;
+  font-weight: 600;
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 6px 18px;
+  width: fit-content;
+}
+.p-empty {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  background: var(--panel);
+  border: 3px solid var(--bad);
+  border-radius: 16px;
+  padding: 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  font-weight: 700;
+}
+.p-pause {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 120px;
+  font-weight: 800;
+  background: rgb(20 18 26 / 55%);
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- RESULTS / DEBRIEF ---------- */
+body[data-phase='DEBRIEF'] .p-view,
+body[data-phase='RESULTS'] .p-view:not(:has(.p-res0)) {
+  background: rgb(20 18 26 / 88%);
+}
+.p-res {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+.p-res h2 {
+  margin: 0 0 16px;
+  font-size: 56px;
+}
+.p-res0 {
+  /* Dưới cùng: phần trên để thấy mọi người tụ vòng tay quanh 4 trụ. */
+  bottom: 40px;
+  background: var(--panel);
+  border-radius: 24px;
+  padding: 24px 56px;
+}
+.p-res0 p {
+  margin: 0;
+  font-size: 34px;
+}
+.p-stars {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.p-stars .ico-star {
+  width: 88px;
+  height: 88px;
+  color: rgb(255 255 255 / 18%);
+}
+.p-stars .ico-star.on {
+  color: var(--gold);
+}
+.p-stars.small {
+  gap: 4px;
+  margin: 0;
+}
+.p-stars.small .ico-star {
+  width: 26px;
+  height: 26px;
+}
+.p-stars.corner {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+}
+.p-stars.corner .ico-star {
+  width: 56px;
+  height: 56px;
+}
+.p-res1,
+.p-res2,
+.p-res3 {
+  top: 110px;
+  width: 1600px;
+}
+.p-tag {
+  display: inline-block;
+  font-size: 22px;
+  font-weight: 700;
+  color: #241f2e;
+  background: var(--muted);
+  border-radius: 999px;
+  padding: 2px 14px;
+}
+.p-chart svg {
+  width: 1200px;
+  height: 440px;
+}
+.p-chart text {
+  fill: var(--muted);
+  font-size: 22px;
+  text-anchor: end;
+}
+.p-chart .g {
+  stroke: rgb(255 255 255 / 12%);
+}
+.p-chart polyline {
+  fill: none;
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.p-chart .real,
+.p-legend .real i {
+  stroke: var(--gold);
+  background: var(--gold);
+}
+/* K1 xám: lời thoại docs/09 gọi là "đường xám". */
+.p-chart .k1,
+.p-legend .k1 i {
+  stroke: #b9afa0;
+  background: #b9afa0;
+}
+.p-chart .k2,
+.p-legend .k2 i {
+  stroke: #ff7f8a;
+  background: #ff7f8a;
+}
+.p-chart .k1 {
+  stroke-dasharray: 18 10;
+}
+.p-chart .k2 {
+  stroke-dasharray: 4 10;
+  stroke-linecap: round;
+}
+.p-legend {
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+  font-size: 28px;
+  font-weight: 700;
+}
+.p-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.p-legend i {
+  width: 40px;
+  height: 6px;
+  border-radius: 3px;
+}
+.p-comment {
+  margin: 14px 0 0;
+  font-size: 32px;
+  font-weight: 600;
+}
+.p-assume {
+  margin: 14px auto 0;
+  max-width: 1400px;
+  font-size: 22px;
+  color: var(--muted);
+}
+.p-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+  text-align: left;
+}
+.p-card {
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 28px 32px;
+}
+.p-card p {
+  margin: 12px 0 0;
+}
+.p-rate {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--bad);
+}
+.p-q {
+  font-size: 28px;
+  font-weight: 700;
+}
+.p-a {
+  font-size: 26px;
+  color: var(--ok);
+  font-weight: 700;
+}
+.p-e {
+  font-size: 22px;
+  color: var(--muted);
+}
+.p-title {
+  text-align: center;
+  border-top: 8px solid var(--role, var(--gold));
+}
+.p-title .ico-badge {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 12px;
+  color: var(--role);
+}
+.p-title-name {
+  font-size: 30px;
+  color: var(--gold);
+  font-weight: 800;
+}
+.p-person {
+  font-size: 48px;
+  font-weight: 800;
+}
+.p-role {
+  font-size: 26px;
+  color: var(--role);
+  font-weight: 700;
+}
+.p-debrief {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 1500px;
+}
+.p-lines {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.p-lines li {
+  font-size: 52px;
+  font-weight: 800;
+  background: var(--panel);
+  border-left: 10px solid var(--gold);
+  border-radius: 12px;
+  padding: 14px 32px;
+}
+.p-debrief h3 {
+  margin: 48px 0 12px;
+  font-size: 34px;
+  color: var(--gold);
+}
+.p-questions {
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: 38px;
+  font-weight: 600;
 }

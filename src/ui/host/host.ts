@@ -1,22 +1,28 @@
 import blockedTxt from '../../../config/blocked-names.txt?raw';
 import { balance } from '../../engine/balance';
 import { questionBank } from '../../engine/questions';
+import { gameTime, type GameState } from '../../engine/reducer';
 import { parseBlockedNames } from '../../engine/text';
 import { connect, EMULATOR } from '../../net/firebase';
-import { gameTime } from '../../engine/reducer';
 import { HostLoop, restoreState } from '../../net/hostLoop';
+import { LocalBots } from '../../net/localBots';
+import { Loopback } from '../../net/loopback';
 import { RoomHost } from '../../net/roomHost';
 import { t } from '../common/strings.vi';
+import { Projector } from './projector';
 import './host.css';
 
 /*
- * Máy MC tối thiểu của M3: tạo / tiếp tục phòng (docs/05 mục 6), chạy vòng luật 20 Hz,
- * nút điều khiển cơ bản. Màn máy chiếu đầy đủ (LOBBY, HUD, RESULTS 4 bước…) làm ở M4.
+ * Máy MC: tạo / tiếp tục phòng (docs/05 mục 6), chạy vòng luật 20 Hz, màn máy chiếu (projector.ts).
+ * ?dev=1: chế độ thử (docs/03 mục 2), "Hiện luật" không cần đủ người.
+ * ?nogl=1: không dựng cảnh 3D (E2E).
+ * ?local=1&bots=N: xem thử không cần Firebase (máy MC + N bot trên mạng giả), để chụp ảnh duyệt.
  */
 
 const STEP_MS = 50; // 20 Hz, docs/05 mục 5
-// Chế độ thử (docs/03 mục 2): chốt luật không cần đủ minPlayersToStart người.
-const DEV = new URLSearchParams(location.search).get('dev') === '1';
+const qs = new URLSearchParams(location.search);
+const DEV = qs.get('dev') === '1';
+const GL = qs.get('nogl') !== '1';
 const ctx = { b: balance, bank: questionBank, blocked: parseBlockedNames(blockedTxt) };
 
 declare global {
@@ -26,11 +32,13 @@ declare global {
 }
 
 export async function startHost() {
+  if (qs.get('local') === '1') return startLocal();
   const main = document.querySelector('main')!;
   main.className = 'screen host';
   main.textContent = '';
   const button = (label: string, on: () => void) => {
     const b = document.createElement('button');
+    b.className = 'p-btn';
     b.textContent = label;
     b.addEventListener('click', on);
     return b;
@@ -47,19 +55,32 @@ export async function startHost() {
   if (resumable) main.append(button(t('mc.resumeRoom', { code: resumable }), () => void open(resumable)));
 
   async function open(code: string | null) {
-    main.textContent = '';
     const fb = await connect();
-    let room: RoomHost, loop: HostLoop;
+    let room: RoomHost,
+      loop: HostLoop,
+      savedAt: number | null = null;
     if (code) {
       const r = await RoomHost.resume(fb, code);
       room = r.room;
       loop = new HostLoop(room, ctx, code, r.snapshot ? restoreState(r.snapshot, r.log) : undefined);
-      // E03: vắng mặt từ lần lưu snapshot cuối tới giờ = tạm dừng ngầm, dời mọi mốc.
-      if (r.snapshot) loop.recoverFrom(r.snapshot.savedAt);
+      savedAt = r.snapshot?.savedAt ?? null;
     } else {
       room = await RoomHost.create(fb);
       loop = new HostLoop(room, ctx, room.code);
     }
+    main.remove();
+    const now = () => room.serverNow();
+    // Dựng màn máy chiếu (WebGL, có thể mất ~1 s) trước khi cho đồng hồ game chạy lại.
+    new Projector({
+      loop,
+      now,
+      code: room.code,
+      dev: DEV,
+      gl: GL,
+      close: () => void room.close().then(() => location.reload()),
+    });
+    // E03: vắng mặt từ lần lưu snapshot cuối tới giờ = tạm dừng ngầm, dời mọi mốc.
+    if (savedAt !== null) loop.recoverFrom(savedAt);
     // Mất kết nối → tạm dừng ngầm; nối lại → tiếp tục, dời mốc (E04). Lần báo đầu tiên có thể là false.
     let seen = false;
     room.start((on) => {
@@ -69,56 +90,70 @@ export async function startHost() {
       } else if (seen) loop.offline();
     });
     window.setInterval(() => loop.step(), STEP_MS);
-    panel(main, room, loop, button);
-    if (EMULATOR) window.__host = testApi(room, loop);
+    if (EMULATOR)
+      window.__host = testApi(loop, now, {
+        setOnline: (on) => room.setOnline(on),
+        /** Giờ game trong snapshot đã được máy chủ xác nhận. */
+        ackedT: () =>
+          room.acked ? gameTime(JSON.parse(room.acked.json) as GameState, room.acked.savedAt) : null,
+      });
   }
 }
 
-function panel(
-  main: HTMLElement,
-  room: RoomHost,
-  loop: HostLoop,
-  button: (label: string, on: () => void) => HTMLButtonElement,
-) {
-  const s = loop.s,
-    min = balance.roles.minPlayersToStart;
-  main.innerHTML = `<div class="host-code"></div><div class="host-info"></div><div class="host-bar"></div>`;
-  main.querySelector('.host-code')!.textContent = room.code;
-  const info = main.querySelector<HTMLElement>('.host-info')!,
-    bar = main.querySelector<HTMLElement>('.host-bar')!;
-  const start = button(t('mc.start'), () => loop.command({ type: 'startRules', force: DEV })),
-    pause = button(t('mc.pause'), () =>
-      s.pausedAt === null ? loop.command({ type: 'pause', reason: 'mc' }) : loop.command({ type: 'resume' }),
-    ),
-    next = button(t('mc.next'), () => loop.command({ type: 'next' })),
-    newRound = button(t('mc.newRound'), () => loop.command({ type: 'newRound' })),
-    close = button(t('mc.close'), () => void room.close().then(() => location.reload()));
-  bar.append(start, pause, next, newRound, close);
-  window.setInterval(() => {
-    const n = Object.values(s.players).filter((p) => p.active && p.role).length,
-      time = Math.floor(gameTime(s, room.serverNow()));
-    info.textContent = `${s.phase} · ${time} s · ${t('mc.players', { n })}`;
-    start.hidden = s.phase !== 'LOBBY';
-    start.disabled = n < min && !DEV;
-    start.title = start.disabled ? t('mc.needPlayers', { n: min }) : '';
-    pause.hidden = !['RULES', 'PLAY', 'RESULTS'].includes(s.phase);
-    pause.textContent = t(s.pausedAt === null ? 'mc.pause' : 'mc.resume');
-    next.hidden = s.phase !== 'RESULTS';
-    newRound.hidden = s.phase !== 'DEBRIEF';
-  }, 250);
+/** Xem thử máy chiếu không cần mạng: bot chơi qua mạng giả (ảnh duyệt, kiểm giao diện). */
+function startLocal() {
+  document.querySelector('main')?.remove();
+  const net = new Loopback(),
+    loop = new HostLoop(net.host, ctx, '1234'),
+    bots = new LocalBots(
+      (uid) => net.client(uid),
+      balance,
+      questionBank,
+      '1234',
+      Number(qs.get('acc') ?? 0.75),
+    );
+  bots.add(Number(qs.get('bots') ?? 30));
+  const run = () => {
+    loop.step();
+    bots.step(STEP_MS / 1000);
+  };
+  window.setInterval(run, STEP_MS);
+  new Projector({
+    loop,
+    now: net.serverNow,
+    code: '1234',
+    dev: true,
+    gl: GL,
+    close: () => location.reload(),
+  });
+  window.__host = testApi(loop, net.serverNow, {
+    /** Tua giờ máy chủ sec giây, chạy máy MC + bot từng bước. */
+    skip: (sec: number) => {
+      for (let i = 0; i < (sec * 1000) / STEP_MS; i++) {
+        net.skip(STEP_MS);
+        run();
+      }
+    },
+  });
 }
 
-/** Điều khiển cho E2E trên emulator (không có trên project thật). */
-function testApi(room: RoomHost, loop: HostLoop) {
+/** Điều khiển cho E2E / ảnh duyệt (emulator hoặc ?local=1; không có trên project thật). */
+function testApi(
+  loop: HostLoop,
+  now: () => number,
+  extra: { setOnline?: (on: boolean) => void; skip?: (sec: number) => void; ackedT?: () => number | null },
+) {
   return {
-    code: room.code,
+    ...extra,
+    code: loop.s.roomCode,
     phase: () => loop.s.phase,
-    t: () => gameTime(loop.s, room.serverNow()),
+    step: () => loop.s.step,
+    t: () => gameTime(loop.s, now()),
     state: () => loop.s,
     startRules: () => loop.command({ type: 'startRules', force: true }),
+    startPlay: () => loop.command({ type: 'startPlay' }),
     next: () => loop.command({ type: 'next' }),
     /** Tua mốc pha sec giây (đỡ phải chờ thật 210 s). */
     advance: (sec: number) => (loop.s.phaseStartAt -= sec * 1000),
-    setOnline: (on: boolean) => room.setOnline(on),
   };
 }

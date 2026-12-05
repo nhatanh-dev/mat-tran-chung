@@ -12,12 +12,11 @@ import {
   type Queue,
 } from '../../engine/questions';
 import { byRole } from '../../engine/pillars';
-import { rngFrom } from '../../engine/rng';
 import { ROLES, type Role, type Vec } from '../../engine/types';
 import { distance, ringOf } from '../../engine/waves';
 import { stateTime } from '../../net/hostLoop';
 import type { ClientTransport, PosMsg, PState, PublicState, Results } from '../../net/types';
-import { Crowd, NAME_Y, type Body, type Look } from '../../render/character';
+import { Crowd, lookFor, NAME_Y, type Body } from '../../render/character';
 import { GuideArrow, SelfMarker } from '../../render/effects';
 import { segmentHitsPillar } from '../../render/labels';
 import { Nameplates, NAMEPLATE_PX, type PlateItem } from '../../render/nameplates';
@@ -30,6 +29,7 @@ import { Hud } from './hud';
 import { debrief, noGl, Overlay, roleCard, rulesScreen, summary } from './overlays';
 
 // Thẻ vai 4 s, vào muộn 2 s (docs/03 mục 3); bảng tên cùng vai trong bán kính này được ưu tiên.
+const SENDING_HINT_MS = 2000; // docs/05 mục 7: quá 2 s chưa xác nhận → "Đang gửi…"
 const ROLE_CARD_MS = 4000;
 const ROLE_CARD_LATE_MS = 2000;
 const NEAR_TEAM = 10;
@@ -37,10 +37,6 @@ const NEAR_TEAM = 10;
 type Other = { idx: number; name: string; role: Role | null; samples: PosMsg[]; seen: number };
 const roleName = (r: Role) => t(`role.${r}` as StringKey);
 
-function lookFor(uid: string, role: Role): Look {
-  const r = rngFrom('look:' + uid);
-  return { role, skin: Math.floor(r() * 4), hair: Math.floor(r() * 4), hairColor: Math.floor(r() * 4) };
-}
 
 /**
  * Máy người chơi (docs/03 mục 3): chỉ hiển thị và gửi ý định; điểm, trụ, lá chắn do máy MC quyết.
@@ -75,6 +71,8 @@ export class PlayerApp {
   private reviewShown = false;
   private spawned = '';
   private seq = 0;
+  /** Lúc có hành động đầu tiên chưa được xác nhận (performance.now), 0 = không có. */
+  private pendingSince = 0;
   private pendingSeq = 0;
   private optimistic = false;
   private localLock = 0;
@@ -204,6 +202,12 @@ export class PlayerApp {
       this.hud?.showHint(p.toast.key);
     }
     if (p.role && p.role !== this.role) this.setRole(p.role, p.name);
+    else if (this.role && p.name && p.name !== this.name) {
+      // A08: MC đổi tên mình.
+      this.name = p.name;
+      this.hud?.setName(p.name);
+      this.plates?.rename(0, p.name, ROLE_COLOR[this.role]);
+    }
   }
 
   private setRole(role: Role, name: string) {
@@ -241,15 +245,16 @@ export class PlayerApp {
       this.plateItems.push({ x: 0, y: 0, z: 0, prio: 1, alive: true });
       this.others.set(uid, o);
     }
+    // Tên đổi (nhánh names) có thể tới kèm gói pos đã có: đổi tên trước khi lọc bản cũ.
+    if (name && name !== o.name) {
+      o.name = name;
+      this.plates!.rename(o.idx, name);
+    }
     const last = o.samples[o.samples.length - 1];
     if (last && pos.ts <= last.ts) return; // E10: bỏ bản cũ
     o.samples.push(pos);
     if (o.samples.length > 8) o.samples.shift();
     o.seen = performance.now();
-    if (name && name !== o.name) {
-      o.name = name;
-      this.plates!.rename(o.idx, name);
-    }
     if (pos.r && pos.r !== o.role) {
       o.role = pos.r;
       this.crowd!.setLook(o.idx, lookFor(uid, pos.r));
@@ -351,6 +356,8 @@ export class PlayerApp {
     }
     const qkey = `${st.round}:${role}`;
     if (role && ps && this.queueKey !== qkey) {
+      // Đổi vai giữa ván (MC "Chuyển 1 người"): câu của vai cũ máy MC sẽ bỏ, đóng thẻ trước.
+      if (this.card.open) this.card.close(false);
       this.queueKey = qkey;
       this.queue = createQueue(this.bank, role, queueSeed(this.room, st.round, this.net.uid), ps.answered);
       this.reviewShown = false;
@@ -561,14 +568,15 @@ export class PlayerApp {
       bodies = this.crowd!.bodies,
       m = this.b.map,
       world = this.world!;
-    items[0] = { x: this.me.x, y: NAME_Y, z: this.me.z, prio: 4, alive: !!this.role };
+    const hide = !!this.st?.hideNames;
+    items[0] = { x: this.me.x, y: NAME_Y, z: this.me.z, prio: 4, alive: !!this.role && !hide };
     for (const o of this.others.values()) {
       const body = bodies[o.idx]!,
         it = items[o.idx]!;
       it.x = body.x;
       it.y = NAME_Y;
       it.z = body.z;
-      it.alive = body.visible;
+      it.alive = body.visible && !hide;
       it.prio =
         o.role && o.role === this.role && distance(body, this.me) < NEAR_TEAM
           ? 3
@@ -593,6 +601,10 @@ export class PlayerApp {
   private overlays(now: number, phase: PublicState['phase'], t: number) {
     const b = this.b,
       role = this.role;
+    const waiting = this.seq > (this.ps?.lastSeq ?? this.seq);
+    if (!waiting) this.pendingSince = 0;
+    else if (!this.pendingSince) this.pendingSince = now;
+    this.hud?.setSending(!!this.pendingSince && now - this.pendingSince > SENDING_HINT_MS);
     // Thẻ vai: hiện rồi thu về góc (huy hiệu HUD).
     if (this.roleCardUntil && now > this.roleCardUntil) {
       this.roleCardUntil = 0;
@@ -611,8 +623,8 @@ export class PlayerApp {
       });
     } else if (phase === 'DEBRIEF') this.main.show('debrief', (p) => debrief(p));
     else if (phase === 'RULES') {
-      const left = b.timing.rulesSec - t,
-        cd = left <= b.timing.countdownSec ? Math.max(1, Math.ceil(left)) : null;
+      const c = this.st!.countdownT,
+        cd = c === null ? null : Math.max(1, Math.ceil(c + b.timing.countdownSec - t));
       this.main.show('rules:' + cd, (p) => rulesScreen(p, cd));
     } else if (!role && phase === 'PLAY') this.main.show('late', (p) => message(p, 'late.watch'));
     else if (!this.stage && role && phase === 'PLAY') this.noGlPanel(t);

@@ -13,7 +13,7 @@ Mỗi dòng là một yêu cầu phải có **test** (unit, bot hoặc thủ cô
 | A05 | Tên > 16 ký tự | Cắt ở 16 khi gõ; đếm theo ký tự hiển thị (grapheme), không cắt giữa dấu tiếng Việt | unit |
 | A06 | Tên trùng người đã có | Tự thêm hậu tố " 2", " 3"… | unit |
 | A07 | Tên trong danh sách chặn (`config/blocked-names.txt`) | Báo "Hãy chọn tên khác" | unit |
-| A08 | MC muốn ẩn một tên không phù hợp | MC bấm tên → "Đổi thành Người chơi {n}"; người chơi thấy tên mới | thủ công |
+| A08 | MC muốn ẩn một tên không phù hợp | MC bấm tên → "Đổi thành Người chơi {n}"; người chơi thấy tên mới | unit (`reducer.test.ts`) + runbook |
 | A09 | Hai người vào cùng lúc | Phân vai tuần tự trên máy MC theo thứ tự nhận; không lệch quá 1 so với mục tiêu | unit (thuật toán) + load |
 | A10 | Người rời phòng trong LOBBY | Xóa khỏi roster sau `playerGhostRemoveSec`; người vào sau bù chỗ | unit |
 | A11 | Người tải lại trang trong LOBBY | Giữ tên và vai (cùng uid ẩn danh trong trình duyệt) | thủ công + e2e |

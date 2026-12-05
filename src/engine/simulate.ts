@@ -49,6 +49,11 @@ export function simulate(log: readonly GameEvent[], b: Balance, transform: 'iden
         roles.set(e.uid, e.role);
         members[e.role]++;
         break;
+      case 'move':
+        roles.set(e.uid, e.to);
+        members[e.from]--;
+        members[e.to]++;
+        break;
       case 'active':
         members[e.role]++;
         break;

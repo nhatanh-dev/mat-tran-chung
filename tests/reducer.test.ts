@@ -3,10 +3,12 @@ import { balance as b } from '../src/engine/balance';
 import { questionBank as bank } from '../src/engine/questions';
 import { createGame, hostReduce, membersByRole, waveStatus, gameTime } from '../src/engine/reducer';
 import { roleTargets } from '../src/engine/roles';
+import { simulate } from '../src/engine/simulate';
 import type { Input, Role } from '../src/engine/types';
 
 const ctx = { b, bank, blocked: ['cấm'] },
-  start = b.timing.rulesSec * 1000;
+  // MC bấm "Hiện luật" rồi "Bắt đầu" ngay tại 0 → PLAY sau countdownSec.
+  start = b.timing.countdownSec * 1000;
 function room(n = 4, play = true) {
   const s = createGame('1234', 0);
   const send = (i: Input) => hostReduce(s, i, ctx);
@@ -17,6 +19,7 @@ function room(n = 4, play = true) {
   const tick = (now: number) => send({ type: 'tick', now });
   if (play) {
     send({ type: 'startRules', now: 0, force: true });
+    send({ type: 'startPlay', now: 0 });
     for (const p of Object.values(s.players)) pos(p.uid, p.role!);
     tick(start);
   }
@@ -33,7 +36,11 @@ function room(n = 4, play = true) {
   const deliver = (uid: string, r: Role, seq = 2, now = start) =>
     send({ type: 'action', uid, seq, now, action: { type: 'deliver', round: s.round, pillar: r } });
   const end = (now = start) => send({ type: 'endEarly', now });
-  return { s, send, join, pos, tick, answer, deliver, end, p: s.players['0']! };
+  /** RESULTS → DEBRIEF: MC bấm "Tiếp" qua đủ các bước. */
+  const toDebrief = (now = start) => {
+    for (let i = 0; i < b.timing.resultsStepSec.length; i++) send({ type: 'next', now });
+  };
+  return { s, send, join, pos, tick, answer, deliver, end, toDebrief, p: s.players['0']! };
 }
 const warn = start + b.waves[0]!.warnAt * 1000,
   impact = start + b.waves[0]!.impactAt * 1000;
@@ -68,7 +75,7 @@ it('A10 xóa người vắng quá hạn ở lobby', () => {
   g.join('new');
   expect(g.s.players.new!.role).toBe(g.p.role);
 });
-it('A14 cần đủ người để chốt luật', () => {
+it('A14 cần đủ người để hiện luật', () => {
   const g = room(b.roles.minPlayersToStart - 1, false);
   g.send({ type: 'startRules', now: 0 });
   expect(g.s.phase).toBe('LOBBY');
@@ -87,7 +94,7 @@ it('A16 từ mốc chốt chỉ xem, ván mới phân vai lại', () => {
   g.join('late', now);
   expect(g.s.players.late!.role).toBeNull();
   g.end(now);
-  g.send({ type: 'next', now });
+  g.toDebrief(now);
   g.send({ type: 'newRound', now });
   expect(g.s.round).toBe(2);
   expect(g.s.players.late!.role).toBeTruthy();
@@ -255,7 +262,7 @@ it('E09 sai pool, sai vòng và seq cũ không tạo chỉ', () => {
 it('đòn, mẫu và kết thúc xử lý theo thời gian khi một tick vượt cả ván', () => {
   const g = room();
   g.tick(start + (b.timing.playSec + b.timing.resultsSec) * 1000);
-  expect(g.s.phase).toBe('DEBRIEF');
+  expect(g.s.phase).toBe('RESULTS');
   expect(g.s.log.map((e) => e.t)).toEqual(g.s.log.map((e) => e.t).sort((a, b) => a - b));
   expect(g.s.log.filter((e) => e.type === 'wave_impact').map((e) => e.t)).toEqual(
     b.waves.map((w) => w.impactAt),
@@ -285,13 +292,84 @@ it('kết thúc trong lúc dừng lấy thời gian game đóng băng và đủ 
   expect(g.s.phase).toBe('RESULTS');
   expect(g.s.results!.real.samples.at(-1)?.t).toBe(1);
   g.tick(finish + b.timing.resultsSec * 1000);
-  expect(g.s.phase).toBe('DEBRIEF');
+  expect(g.s.phase).toBe('RESULTS');
 });
 it('ván mới giữ seq xuyên ván và bỏ trạng thái cá nhân cũ', () => {
   const g = room();
   g.answer('0', 7);
   g.end();
-  g.send({ type: 'next', now: start });
+  g.toDebrief();
   g.send({ type: 'newRound', now: start });
   expect(g.s.players['0']).toMatchObject({ lastSeq: 7, carrying: false, answered: {} });
+});
+
+it('RULES không tự sang PLAY; "Bắt đầu" đếm ngược countdownSec, tạm dừng dời mốc', () => {
+  const g = room(4, false);
+  g.send({ type: 'startRules', now: 0, force: true });
+  g.tick(b.timing.rulesSec * 10_000);
+  expect(g.s.phase).toBe('RULES');
+  const at = b.timing.rulesSec * 10_000;
+  g.send({ type: 'startPlay', now: at });
+  g.send({ type: 'pause', reason: 'mc', now: at + 1000 });
+  g.send({ type: 'startPlay', now: at + 1500 });
+  g.send({ type: 'resume', now: at + 3000 });
+  g.tick(at + b.timing.countdownSec * 1000 + 1999);
+  expect(g.s.phase).toBe('RULES');
+  g.tick(at + b.timing.countdownSec * 1000 + 2000);
+  expect(g.s.phase).toBe('PLAY');
+  expect(g.s.phaseStartAt).toBe(at + b.timing.countdownSec * 1000 + 2000);
+  expect(gameTime(g.s, g.s.phaseStartAt)).toBe(0);
+});
+it('RESULTS: "Tiếp" qua 4 bước rồi DEBRIEF, "Xem lại" lùi bước, không tự chuyển', () => {
+  const g = room();
+  g.end();
+  g.tick(start + b.timing.resultsSec * 10_000);
+  expect(g.s).toMatchObject({ phase: 'RESULTS', step: 0 });
+  g.send({ type: 'prev', now: start });
+  expect(g.s.step).toBe(0);
+  g.send({ type: 'next', now: start });
+  g.send({ type: 'next', now: start });
+  g.send({ type: 'prev', now: start });
+  expect(g.s.step).toBe(1);
+  for (let i = 1; i < b.timing.resultsStepSec.length - 1; i++) g.send({ type: 'next', now: start });
+  expect(g.s).toMatchObject({ phase: 'RESULTS', step: b.timing.resultsStepSec.length - 1 });
+  g.send({ type: 'next', now: start });
+  expect(g.s.phase).toBe('DEBRIEF');
+});
+it('A08 MC đổi tên: tên mới (khử trùng), giữ qua ván mới', () => {
+  const g = room();
+  g.join('x', start, 'Người chơi 2');
+  g.send({ type: 'rename', uid: '1', name: 'Người chơi 2', now: start });
+  expect(g.s.players['1']!.name).not.toBe(g.s.players.x!.name);
+  g.send({ type: 'rename', uid: '0', name: 'Người chơi 1', now: start });
+  g.send({ type: 'rename', uid: '0', name: '   ', now: start });
+  expect(g.p.name).toBe('Người chơi 1');
+  g.end();
+  g.toDebrief();
+  g.send({ type: 'hideNames', on: true, now: start });
+  g.send({ type: 'newRound', now: start });
+  expect(g.s.players['0']!.name).toBe('Người chơi 1');
+  expect(g.s.hideNames).toBe(true);
+});
+it('chuyển 1 người: người vào muộn nhất của trụ đông nhất, mô phỏng theo kịp', () => {
+  const g = room(9);
+  const counts = membersByRole(g.s);
+  const from = (Object.keys(counts) as Role[]).sort((a, b) => counts[b] - counts[a])[0]!;
+  const to = (Object.keys(counts) as Role[]).find((r) => r !== from)!;
+  const late = Object.values(g.s.players)
+    .filter((p) => p.role === from)
+    .sort((a, b) => b.joinOrder - a.joinOrder)[0]!;
+  g.send({ type: 'moveOne', to, now: start + 1000 });
+  expect(late.role).toBe(to);
+  expect(g.s.log.at(-1)).toMatchObject({ type: 'move', uid: late.uid, from, to });
+  expect(membersByRole(g.s)[to]).toBe(counts[to] + 1);
+  g.pos(late.uid, to, 0, start + 2000);
+  const q = bank.questions.find((q) => q.pool === 'shared')!.id;
+  g.answer(late.uid, 1, start + 2000, true, q);
+  g.deliver(late.uid, to, 2, start + 2000);
+  expect(g.s.log.at(-1)).toMatchObject({ type: 'deliver', uid: late.uid, role: to, kind: 'build' });
+  g.tick(start + b.timing.playSec * 1000);
+  const sim = simulate(g.s.log, b, 'identity');
+  for (const r of Object.keys(counts) as Role[])
+    expect(sim.final[r]).toBeCloseTo(g.s.pillars[r].h, 2);
 });

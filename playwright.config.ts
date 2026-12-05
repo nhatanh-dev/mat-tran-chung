@@ -6,6 +6,8 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:5173' },
   projects: [
     { name: 'e2e', testDir: 'tests/e2e', use: { ...devices['Desktop Chrome'] } },
+    // Kịch bản MC trọn vẹn (M4): chạy riêng, nặng (5 trang WebGL + 24 bot Firebase).
+    { name: 'runbook', testDir: 'tests/runbook', use: { ...devices['Desktop Chrome'] } },
     {
       name: 'visual',
       testDir: 'tests/visual',

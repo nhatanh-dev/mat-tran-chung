@@ -64,3 +64,27 @@ Các ADR-1 đến ADR-8 nằm ở `docs/05-architecture.md` mục 1. Quyết đ�
 - Bối cảnh: A11, E01 yêu cầu tải lại trang thì vào lại đúng vai; bắt người chơi gõ lại tên giữa ván làm mất thời gian.
 - Quyết định: lưu `{code, name}` của lần vào thành công ở `localStorage` (`mtc_player`); mở trang mà `roster/{uid}` của phòng đã lưu còn tồn tại thì tự vào lại. Tên cấm kiểm ngay ở máy người chơi bằng cùng danh sách `config/blocked-names.txt` (máy MC vẫn kiểm lại). Ô mã phòng là một ô 4 số chữ lớn (docs/06 mục 4.1 ghi "4 ô số"; tách 4 ô và nền cảnh 3D mờ để M6, `docs/m6-polish.md`).
 - Hệ quả: mở link `?room=` khác mã đã lưu thì không tự vào. Đổi tên sau khi bị từ chối ghi lại `roster` cùng uid; máy MC xét lại.
+
+## ADR-20 · Màn máy chiếu: khung DOM 1920×1080 co giãn + cảnh 3D riêng
+
+- Bối cảnh: máy chiếu của lớp có thể là 1280×720 đến 1920×1080; chữ phải đọc được từ cuối lớp và không được đè nhau (docs/06 mục 5, 10).
+- Quyết định: `src/ui/host/projector.ts` vẽ khung DOM thiết kế ở 1920×1080, co giãn bằng biến CSS `--k`; cảnh 3D (`scene3d.ts`, dùng chung mô hình nhân vật/trụ của máy người chơi) nằm sau khung, đọc vị trí từ `HostLoop.seen`. DOM chỉ dựng lại khi đổi `ván:pha:bước`; mỗi khung hình chỉ gán chữ khi chữ đổi. Cờ URL: `?local=1&bots=N` (máy MC + bot trên mạng giả, không Firebase, để chụp ảnh duyệt và `test:visual`), `?nogl=1` (bỏ 3D, cho E2E nhẹ máy). QR vẽ bằng `uqr` (SVG, ~6 KB, không tải ngoài). Link ngắn MC nhập một lần, lưu `localStorage` `mtc_short_link`.
+- Hệ quả: mọi kích thước màn có cùng bố cục; `tests/visual/projector.spec.ts` chụp 9 màn × 4 độ phân giải và dò tràn/đè.
+
+## ADR-21 · Nhánh `names` thay cho `ctrl`
+
+- Bối cảnh: M4 Phần 0 mục 6: người chơi phải thấy tên đã khử trùng (và tên MC đổi, A08), không phải tên tự gõ trong `roster`. docs/05 cũ dự kiến `ctrl {hideNames, renamed}`.
+- Quyết định: `hideNames` nằm trong `state` (máy người chơi cần cùng lúc với pha); máy MC ghi `names: {uid: name}` khi danh sách tên đổi (so chuỗi JSON). `RoomClient` ưu tiên tên trong `names`; người chưa có trong `names` mới lấy tên `roster`. Không đổi Security Rules (máy MC đã có quyền ghi mọi nhánh của phòng).
+- Hệ quả: tên đổi tới máy khác trong ≤ 1 nhịp `heartbeatSec`. Test rules đổi `ctrl` → `names`.
+
+## ADR-22 · Kịch bản MC tự động (`npm run test:runbook`) với bot Node
+
+- Bối cảnh: M4 "Xong khi" yêu cầu chạy trọn docs/09 với 4 người chơi + bot; bot trong trình duyệt tốn tài nguyên.
+- Quyết định: `tools/loadtest/clients.ts` tạo mỗi bot một Firebase app + đăng nhập ẩn danh riêng trong Node, dùng lại `RoomClient` + `LocalBots`. Project Playwright `runbook` (`tests/runbook/`) chạy trên emulator, máy chiếu có 3D, tua giờ game bằng `advance`. Engine import JSON bằng `with { type: 'json' }` để chạy được dưới Node ESM. `RoomHost` có cờ `closed` để không ghi sau "Kết thúc phiên" (tránh PERMISSION_DENIED khi phòng đã xóa).
+- Hệ quả: `test:runbook` mất ~3 phút; ảnh ở `tests/runbook/__screens__/` (không commit). `tools/loadtest/clients.ts` dùng lại cho load test M5.
+
+## ADR-23 · Khôi phục máy MC: dựng màn máy chiếu trước khi tính thời gian vắng
+
+- Bối cảnh: E2E-04 cho thấy dựng WebGL (~1 s) sau `recoverFrom` làm giờ game nhảy; dưới tải song song, bản ghi chưa được máy chủ xác nhận bị mất khi tải lại.
+- Quyết định: `host.ts` dựng `Projector` trước `recoverFrom(savedAt)`. Test E2E-04 so với giờ game trong snapshot đã được xác nhận (`RoomHost.acked`), không với giờ đọc lúc trước khi tải lại.
+- Hệ quả: lệch giờ sau khôi phục chỉ còn khoảng thời gian thật mất mạng; test không còn phụ thuộc độ trễ ghi.

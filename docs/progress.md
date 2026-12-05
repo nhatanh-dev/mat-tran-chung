@@ -7,7 +7,7 @@
 | M1 · Lõi luật | xong (2026-12-05) | engine thuần + bot cân bằng; coverage 98,8%; bot đạt mọi mục tiêu |
 | M2 · Bản một máy với bot | xong (2026-12-05) | `?dev=1`: 1 người + 29 bot qua mạng giả, chơi trọn ván |
 | M3 · Mạng Firebase | xong (2026-12-05) | rules 23/23, E2E-01..07 đạt, smoke test project thật đạt |
-| M4 · Màn MC | chưa bắt đầu | |
+| M4 · Màn MC | xong (2026-12-05) | máy chiếu đủ pha, điều khiển MC, E2E-01..08, kịch bản docs/09 tự động (`test:runbook`) |
 | M5 · Chế độ một máy | chưa bắt đầu | |
 | M6 · Hình ảnh, âm thanh, hiệu năng | chưa bắt đầu | |
 | M7 · Kiểm thử thật, bàn giao | chưa bắt đầu | cần nhóm tham gia playtest |
@@ -67,3 +67,14 @@
 - **Luật (người dùng chốt):** báo động gom cả lớp: `requiredFrac` đợt 1–2 = 0,8, đợt 3 = 0,2 mỗi trụ; `minRequired` = 1; trần tổng `floor(maxTotalRequiredFrac × N)` với `maxTotalRequiredFrac` = 0,9, vượt thì chia đều, tối thiểu 1 mỗi trụ (`waves.requiredFor` nhận thêm số trụ mục tiêu). Cửa sổ cảnh báo 20 s (`impactAt` 60/120/180). Đèn riêng cách tâm trụ 12 m (đèn chung giữ trong quảng trường); T-MOVE-01 6,09 s. Test D07 cho N = 3, 5, 20, 30, 40 ở đợt 1 và 3.
 - **Bot:** `balanced`/`noDanToc` (sim) và bot cục bộ `?dev=1`: khoảng 85% ra vòng (`humanModel.alarmGuardShare`), chia theo `required` (`waves.pickGuardTarget`), đang mở thẻ thì trả lời xong mới đi. `npm run sim`: `threadsPerMemberToFill` 15 → 14, mọi `botTargets` đạt, 0 lỗi; nhật ký ở `tools/sim/report.md`.
 - **Docs:** `02` mục 4.3/4.6, `03` (máy trạng thái MC mới: "Hiện luật", "Bắt đầu" + đếm ngược, "Tiếp" từng bước RESULTS; dòng thời gian), `04` D07/A14, `06` (mục 4.7 dẫn đường, dự báo, thông báo 3 cấp, sợi chỉ; 3 chữ mới cho M6), `09`, `01`, `08`; `m6-polish.md` thêm mục ưu tiên cao nhất A–E. Luồng MC mới triển khai ở M4.
+
+### 2026-12-05 · M4
+- **Phần 0:** "Đang gửi…" khi hành động chưa được máy MC xác nhận sau 2 s (`hud.setSending`); tên người khác lấy từ nhánh `names` do máy MC ghi (tên đã khử trùng/đổi), không từ `roster` (ADR-21).
+- **Phần 1:** chạy lại `npm run sim` sau các thay đổi luồng (`startPlay`, đếm ngược): kết quả không đổi so với lần trước M4 (`threadsPerMemberToFill` = 14, mọi `botTargets` đạt).
+- **Phần 2 · Engine:** `startPlay` + đếm ngược trong RULES (`countdownT`, dừng được), RESULTS 4 bước (`step`, `next`/`prev`, `timing.resultsStepSec`), `rename` (A08), `hideNames` (giữ qua Ván mới), `moveOne` (MC chuyển người mới vào nhất của trụ đông nhất sang trụ trống; event `move`, `simulate` phát lại đúng). `balance.json` thêm `resultsStepSec`, `emptyPillarWarnSec`, `tickerLineSec`, `endConfirmSec`.
+- **Máy chiếu** (`src/ui/host/projector.ts`, `scene3d.ts`, ADR-20): LOBBY (link ngắn MC nhập, mã, QR, số người, 4 cột tên, bấm tên để đổi), RULES (luật + đếm ngược + đồng hồ gợi ý), PLAY (đồng hồ, cột trụ có vạch trần, bảng báo động, dải sự kiện, cảnh báo trụ trống + "Chuyển 1 người", lớp phủ tạm dừng), RESULTS 4 bước (sao + vòng tay; biểu đồ phản thực + giả định; câu hay sai; danh hiệu), DEBRIEF. Nút MC theo pha; "Kết thúc sớm" bấm 2 lần trong `endConfirmSec`; cảnh báo tab ẩn. `?local=1&bots=N` xem thử không Firebase; `?nogl=1` cho E2E.
+- **Kiểm tra:** `npm run check` xanh (99 test); `test:rules` 23/23 (nhánh `ctrl` → `names`); `test:e2e` 9/9 chạy 2 lần liền (thêm E2E-08: tạm dừng dời mốc, kết thúc sớm 2 bước); `test:visual` 88/88 (máy chiếu 9 màn × 4 độ phân giải, dò tràn/đè); `test:runbook` đạt: trọn docs/09 với 4 người chơi trình duyệt + 24 bot Node trên emulator (ADR-22).
+- **Review Codex (đã sửa):** chỗ nhân vật máy chiếu của người rời phòng được ẩn và dùng lại; người bị chuyển trụ đang mở thẻ thì thẻ đóng; tên chính thức đổi cập nhật bảng tên ngay (không chờ gói pos mới); snapshot của bản cũ thiếu `countdownT/step/hideNames` được bổ sung (test E03); bấm "Ẩn tên" xóa ngay dải sự kiện đang có tên.
+- **Test ổn định:** E2E-02 dịch người chơi ra xa trụ trước khi nhận sợi chỉ (điểm xuất hiện có thể nằm trong bán kính giao); E2E-04 so giờ game với snapshot đã được máy chủ xác nhận và với giờ thật kể từ lúc bấm "Tiếp tục phòng" (ADR-23).
+- **Còn lại:** smoke test project thật với script mới (`tools/smoke/real.ts`) chờ người dùng đồng ý chạy. Ghi chú hình ảnh cho M6 ở `docs/m6-polish.md`.
+- **Quyết định mới:** ADR-20..23.

@@ -8,8 +8,10 @@ import { firebaseConfig } from './firebaseConfig';
  * `?emu=1`: dùng Firebase Emulator (auth 9099, database 9000) với project "demo-mtc".
  * Project "demo-" không có thật nên test tự động không bao giờ ghi vào Firebase thật.
  */
-export const EMULATOR = new URLSearchParams(location.search).get('emu') === '1';
-const EMULATOR_CONFIG = {
+// typeof location: module cũng được dùng trong Node (bot của tools/loadtest), ở đó không có location.
+export const EMULATOR =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('emu') === '1';
+export const EMULATOR_CONFIG = {
   apiKey: 'demo-key',
   projectId: 'demo-mtc',
   databaseURL: 'http://127.0.0.1:9000?ns=demo-mtc-default-rtdb',

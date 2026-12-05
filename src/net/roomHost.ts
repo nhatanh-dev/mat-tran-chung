@@ -32,6 +32,9 @@ export class RoomHost implements HostTransport {
   private actionCb: Listener<[string, number, Action]> = null;
   private watched = new Set<string>();
   private unsub: (() => void)[] = [];
+  /** Snapshot mới nhất máy chủ đã xác nhận ghi (E2E: tải lại trang chỉ khôi phục được tới đây). */
+  acked: Snapshot | null = null;
+  private closed = false;
 
   private constructor(
     private fb: Fb,
@@ -134,6 +137,8 @@ export class RoomHost implements HostTransport {
   }
 
   commit(b: HostBatch) {
+    // Sau "Kết thúc phiên" vòng luật có thể còn chạy vài bước trước khi trang tải lại: không ghi nữa.
+    if (this.closed) return;
     const u: Record<string, unknown> = {};
     if (b.state) u.state = b.state;
     for (const [uid, ps] of Object.entries(b.pstate ?? {})) u[`pstate/${uid}`] = ps;
@@ -142,16 +147,23 @@ export class RoomHost implements HostTransport {
     for (const e of b.log ?? []) u[`log/${pad(e.seq, 6)}`] = JSON.stringify(e);
     if (b.results !== undefined) u.results = b.results && { json: JSON.stringify(b.results) };
     if (b.snapshot) u.snapshot = b.snapshot;
+    if (b.names) u.names = b.names;
     if (b.clearLog && b.log?.length) {
       // Không thể vừa xóa "log" vừa ghi "log/x" trong một update: ghi log mới bằng đối tượng.
       u.log = Object.fromEntries(b.log.map((e) => [pad(e.seq, 6), JSON.stringify(e)]));
       for (const e of b.log) delete u[`log/${pad(e.seq, 6)}`];
     }
-    update(ref(this.fb.db, this.path), clean(u)).catch(logError('host commit'));
+    const snap = b.snapshot;
+    update(ref(this.fb.db, this.path), clean(u))
+      .then(() => {
+        if (snap && snap.savedAt > (this.acked?.savedAt ?? 0)) this.acked = snap;
+      })
+      .catch(logError('host commit'));
   }
 
   /** Kết thúc phiên: xóa phòng (chỉ máy MC có quyền), quên mã phòng. */
   async close() {
+    this.closed = true;
     this.unsub.forEach((f) => f());
     localStorage.removeItem(STORE);
     await remove(ref(this.fb.db, this.path));

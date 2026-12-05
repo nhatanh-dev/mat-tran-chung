@@ -1,0 +1,202 @@
+import * as THREE from 'three';
+import type { Balance } from '../../engine/balance';
+import { byRole, cap } from '../../engine/pillars';
+import type { GameState } from '../../engine/reducer';
+import { ROLES, type Role } from '../../engine/types';
+import { ringOf } from '../../engine/waves';
+import type { PosMsg } from '../../net/types';
+import { Crowd, lookFor, NAME_Y, type Body } from '../../render/character';
+import { segmentHitsPillar } from '../../render/labels';
+import { Nameplates, NAMEPLATE_PX, type PlateItem } from '../../render/nameplates';
+import { Stage } from '../../render/scene';
+import { World } from '../../render/world';
+
+type Person = { idx: number; name: string; role: Role | null };
+
+/**
+ * Cảnh 3D máy chiếu (docs/06 mục 5): toàn bản đồ, mọi nhân vật theo vị trí máy MC nhận được.
+ * Tổng kết bước 1 và DEBRIEF: mọi người chạy về đứng vòng tay quanh trụ của mình (docs/06 mục 6).
+ */
+export class ProjectorScene {
+  readonly stage: Stage;
+  private world = new World();
+  private crowd: Crowd;
+  private plates = new Nameplates();
+  private items: PlateItem[] = [];
+  private people = new Map<string, Person>();
+  /** Chỗ (idx) của người đã rời phòng, dùng lại cho người mới. */
+  private free: number[] = [];
+  private slots = new Map<string, { x: number; z: number; ry: number }>();
+  private tmp = new THREE.Vector3();
+  private last = 0;
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    private b: Balance,
+  ) {
+    this.stage = new Stage(canvas, true);
+    this.crowd = new Crowd(b.roles.maxPlayers);
+    this.stage.scene.add(this.world.group, this.crowd.group, this.plates.group);
+    this.stage.onLowChange = (low) => this.world.setLow(low);
+  }
+
+  /** Khung nhìn: wide = toàn bản đồ (boundsRadius), không thì gần hơn (khung 3D nhỏ ở LOBBY). */
+  private camera(wide: boolean) {
+    if (wide) this.stage.place({ x: 0, y: 50, z: 37 }, { x: 0, y: 0, z: -1.5 });
+    else this.stage.place({ x: 0, y: 40, z: 33 }, { x: 0, y: 0, z: -2 });
+  }
+
+  frame(now: number, s: GameState, seen: ReadonlyMap<string, PosMsg>, wide: boolean) {
+    const b = this.b,
+      dt = Math.min(0.1, this.last ? (now - this.last) / 1000 : 0),
+      time = now / 1000;
+    this.last = now;
+    const gather = (s.phase === 'RESULTS' && s.step === 0) || s.phase === 'DEBRIEF';
+    if (gather) this.assignSlots(s);
+    const k = 1 - Math.exp(-dt * 10);
+    // Người bị xóa khỏi phòng (bóng ma LOBBY, Ván mới): ẩn và trả chỗ.
+    for (const [uid, o] of this.people)
+      if (!(uid in s.players)) {
+        this.crowd.bodies[o.idx]!.visible = false;
+        this.free.push(o.idx);
+        this.people.delete(uid);
+      }
+    for (const uid in s.players) {
+      const p = s.players[uid]!;
+      let o = this.people.get(uid);
+      if (!o) {
+        const at = seen.get(uid) ?? p.pos ?? b.map.pillars[p.role ?? 'dan_toc'],
+          look = lookFor(uid, p.role ?? 'dan_toc'),
+          reuse = this.free.pop();
+        if (reuse !== undefined) {
+          Object.assign(this.crowd.bodies[reuse]!, { x: at.x, z: at.z, ry: 0, moving: false, pose: 'none' });
+          this.crowd.setLook(reuse, look);
+          this.plates.rename(reuse, p.name);
+          o = { idx: reuse, name: p.name, role: p.role };
+        } else {
+          if (this.crowd.looks.length >= this.crowd.capacity) continue;
+          const body: Body = { x: at.x, z: at.z, ry: 0, moving: false, pose: 'none', visible: false };
+          o = { idx: this.crowd.add(look, body), name: p.name, role: p.role };
+          this.plates.add(p.name);
+          this.items.push({ x: 0, y: 0, z: 0, prio: 1, alive: false });
+        }
+        this.people.set(uid, o);
+      }
+      if (p.role && p.role !== o.role) {
+        o.role = p.role;
+        this.crowd.setLook(o.idx, lookFor(uid, p.role));
+      }
+      if (p.name !== o.name) {
+        o.name = p.name;
+        this.plates.rename(o.idx, p.name);
+      }
+      const body = this.crowd.bodies[o.idx]!,
+        msg = seen.get(uid);
+      body.visible = !!p.role && p.active;
+      const slot = gather ? this.slots.get(uid) : undefined;
+      if (slot) {
+        // Chạy về chỗ trong vòng tay với tốc độ chạy thật.
+        const dx = slot.x - body.x,
+          dz = slot.z - body.z,
+          d = Math.hypot(dx, dz),
+          step = b.movement.speed * dt;
+        body.moving = d > 0.05;
+        if (body.moving) {
+          const f = Math.min(1, step / d);
+          body.x += dx * f;
+          body.z += dz * f;
+          body.ry = Math.atan2(dx, dz);
+        } else body.ry = slot.ry;
+        body.pose = body.moving ? 'none' : 'hold';
+        continue;
+      }
+      const to = msg ?? p.pos;
+      if (!to) continue;
+      const dx = to.x - body.x,
+        dz = to.z - body.z;
+      body.moving = Math.hypot(dx, dz) > 0.02 || msg?.a === 1;
+      body.x += dx * k;
+      body.z += dz * k;
+      if (msg) {
+        const dr = Math.atan2(Math.sin(msg.ry - body.ry), Math.cos(msg.ry - body.ry));
+        body.ry += dr * k;
+      }
+      const ring = s.wave ? ringOf(body, b) : null;
+      body.pose =
+        msg?.a === 2
+          ? 'answer'
+          : msg?.a === 3
+            ? 'carry'
+            : s.phase === 'RESULTS'
+              ? 'wave'
+              : ring && s.wave?.targets.includes(ring) && !body.moving
+                ? 'hold'
+                : 'none';
+    }
+    this.crowd.update(time);
+    this.camera(wide);
+    const play = s.phase === 'PLAY';
+    const status = play && s.wave ? s.wave.targets : [];
+    this.world.update({
+      heights: byRole((r) => s.pillars[r].h),
+      caps: byRole((r) => cap(s.pillars, r, b)),
+      time,
+      camera: this.stage.camera,
+      alarm: Object.fromEntries(status.map((r) => [r, { closed: false }])),
+      lamp: () => (play && s.pausedAt === null ? 'open' : 'off'),
+      lockLeft: 0,
+    });
+    this.layoutPlates(s.hideNames);
+    this.stage.render(now);
+  }
+
+  /** Vị trí vòng tay quanh trụ mình, chia đều theo thứ tự vào phòng (cố định trong một lần tụ). */
+  private assignSlots(s: GameState) {
+    const r0 = (this.b.map.ringInner + this.b.map.ringOuter) / 2;
+    const groups = byRole<{ uid: string; order: number }[]>(() => []);
+    for (const uid in s.players) {
+      const p = s.players[uid]!;
+      if (p.role && p.active) groups[p.role].push({ uid, order: p.joinOrder });
+    }
+    this.slots.clear();
+    for (const r of ROLES) {
+      const list = groups[r].sort((a, c) => a.order - c.order),
+        c = this.b.map.pillars[r];
+      list.forEach(({ uid }, i) => {
+        const a = (i / list.length) * Math.PI * 2;
+        const x = c.x + Math.sin(a) * r0,
+          z = c.z + Math.cos(a) * r0;
+        // Quay mặt ra ngoài (về phía lớp), tay dang ra nối với người bên cạnh.
+        this.slots.set(uid, { x, z, ry: a });
+      });
+    }
+  }
+
+  private layoutPlates(hide: boolean) {
+    const stage = this.stage,
+      bodies = this.crowd.bodies,
+      m = this.b.map,
+      cam = stage.camera.position;
+    for (const i of this.free) this.items[i]!.alive = false;
+    for (const o of this.people.values()) {
+      const body = bodies[o.idx]!,
+        it = this.items[o.idx]!;
+      it.x = body.x;
+      it.y = NAME_Y;
+      it.z = body.z;
+      it.alive = body.visible && !hide;
+      it.prio = body.pose === 'carry' ? 2 : 1;
+    }
+    this.plates.layout(
+      stage.camera,
+      stage.canvas.clientWidth,
+      stage.canvas.clientHeight,
+      stage.spriteScale(NAMEPLATE_PX),
+      this.items,
+      (p) =>
+        ROLES.some((r) =>
+          segmentHitsPillar(cam, this.tmp.copy(p), m.pillars[r], m.pillarBodyRadius, this.world.pillarTop(r)),
+        ),
+    );
+  }
+}

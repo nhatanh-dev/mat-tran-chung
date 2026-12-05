@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import raw from '../../content/questions.json';
+import raw from '../../content/questions.json' with { type: 'json' };
 import { graphemeLength } from './text';
 import { ROLES } from './types';
 import type { Role } from './types';

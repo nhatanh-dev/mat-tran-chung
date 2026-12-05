@@ -21,6 +21,12 @@ export type PublicState = {
   lastImpact: { wave: number; t: number; dmg: Partial<Record<Role, number>> } | null;
   N: number;
   endedEarly: boolean;
+  /** RULES: giờ game lúc MC bấm "Bắt đầu" (đếm ngược countdownSec), null = chưa bấm. */
+  countdownT: number | null;
+  /** RESULTS: bước đang chiếu (0..3). */
+  step: number;
+  /** MC bật "Ẩn tên": ẩn bảng tên trên mọi máy. */
+  hideNames: boolean;
 };
 
 /** Trạng thái riêng từng người (nhánh `pstate/{uid}`). */
@@ -54,6 +60,8 @@ export type HostBatch = {
   clearLog?: boolean;
   results?: Results | null;
   snapshot?: Snapshot;
+  /** Tên hiển thị của mọi người (đã khử trùng, MC có thể đổi): nhánh `names`, ghi khi đổi. */
+  names?: Record<string, string>;
 };
 
 /** Phía máy MC của một phòng. Loopback (M2) và Firebase (M3) cùng cài interface này. */

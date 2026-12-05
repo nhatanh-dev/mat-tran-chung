@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import raw from '../../config/balance.json';
+import raw from '../../config/balance.json' with { type: 'json' };
 import { ROLES } from './types';
 
 const role = z.enum(ROLES);
@@ -37,8 +37,16 @@ export const balanceSchema = z
       countdownSec: sec,
       playSec: pos,
       resultsSec: sec,
+      /** Thời lượng gợi ý từng bước tổng kết (docs/06 mục 6), không tự chuyển. */
+      resultsStepSec: z.array(sec).length(4),
       debriefSec: sec,
       lateJoinCutoffSec: sec,
+      /** docs/02 mục 4.5: trụ trống quá chừng này → cảnh báo MC. */
+      emptyPillarWarnSec: sec,
+      /** Dải sự kiện máy chiếu: mỗi dòng hiện tối đa chừng này (docs/06 mục 5). */
+      tickerLineSec: sec,
+      /** Kết thúc sớm 2 bước: thời gian chờ bấm lần hai. */
+      endConfirmSec: sec,
     }),
     roles: z.object({
       order: z.array(role).length(4),
@@ -137,6 +145,8 @@ export const balanceSchema = z
     if (b.map.ringInner >= b.map.ringOuter) issue('ringInner phải nhỏ hơn ringOuter');
     if (new Set(b.roles.order).size !== 4) issue('roles.order phải đủ 4 vai khác nhau');
     if (new Set(b.targetTieBreakOrder).size !== 4) issue('targetTieBreakOrder phải đủ 4 vai khác nhau');
+    if (b.timing.resultsStepSec.reduce((a, c) => a + c, 0) !== b.timing.resultsSec)
+      issue('resultsStepSec phải cộng lại bằng resultsSec');
     for (const w of b.waves) if (w.impactAt > b.timing.playSec) issue(`đợt ${w.id}: impactAt vượt playSec`);
     if (b.stars.at(-1)?.minAvg !== 0 || b.stars.at(-1)?.minLowest !== 0)
       issue('mức sao cuối phải có ngưỡng 0');

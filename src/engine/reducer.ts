@@ -42,6 +42,11 @@ export function createGame(roomCode: string, now: number, b = balance) {
     nextSample: 0,
     log: [] as GameEvent[],
     endedEarly: false,
+    /** Giờ game RULES lúc MC bấm "Bắt đầu" (null = chưa bấm). */
+    countdownT: null as number | null,
+    /** Bước màn tổng kết trên máy chiếu (docs/06 mục 6), 0..resultsStepSec.length-1. */
+    step: 0,
+    hideNames: false,
     results: null as ReturnType<typeof computeResults> | null,
   };
 }
@@ -111,6 +116,8 @@ function phase(s: GameState, next: Phase, now: number) {
   s.pausedAt = null;
   s.pauseReason = null;
   s.pausedTotal = 0;
+  s.countdownT = null;
+  s.step = 0;
 }
 function finish(
   s: GameState,
@@ -271,6 +278,19 @@ function action(s: GameState, p: Player, a: Action, t: number, ctx: Context) {
   } else return toast(p, r === 'dan_toc' ? 'hint.onlyDanToc' : 'hint.wrongPillar');
   p.carrying = false;
 }
+function moveOne(s: GameState, to: Role, t: number) {
+  const members = membersByRole(s);
+  const from = (Object.keys(members) as Role[])
+    .filter((r) => r !== to && members[r] > 0)
+    .sort((a, b) => members[b] - members[a])[0];
+  if (!from) return;
+  const p = Object.values(s.players)
+    .filter((p) => p.active && p.role === from)
+    .sort((a, b) => b.joinOrder - a.joinOrder)[0]!;
+  setRing(s, p, null, t);
+  p.role = to;
+  record(s, t, { type: 'move', uid: p.uid, from, to });
+}
 export function hostReduce(s: GameState, i: Input, ctx: Context): GameEvent[] {
   const start = s.log.length,
     { b } = ctx,
@@ -320,11 +340,15 @@ export function hostReduce(s: GameState, i: Input, ctx: Context): GameEvent[] {
       if (s.phase === 'LOBBY' && (i.force || total(membersByRole(s)) >= b.roles.minPlayersToStart))
         phase(s, 'RULES', now);
       break;
+    case 'startPlay':
+      if (s.phase === 'RULES' && s.countdownT === null && s.pausedAt === null) s.countdownT = t;
+      break;
     case 'tick':
       if (s.pausedAt !== null) break;
-      if (s.phase === 'RULES' && t >= b.timing.rulesSec) {
-        const start = s.phaseStartAt + s.pausedTotal + b.timing.rulesSec * 1000;
-        presence(s, start, b.timing.rulesSec, b);
+      if (s.phase === 'RULES' && s.countdownT !== null && t >= s.countdownT + b.timing.countdownSec) {
+        const at = s.countdownT + b.timing.countdownSec,
+          start = s.phaseStartAt + s.pausedTotal + at * 1000;
+        presence(s, start, at, b);
         phase(s, 'PLAY', start);
         s.pillars = initialPillars(b);
         for (const p of Object.values(s.players))
@@ -334,14 +358,34 @@ export function hostReduce(s: GameState, i: Input, ctx: Context): GameEvent[] {
           }
         advance(s, now, b);
       } else if (s.phase !== 'PLAY') presence(s, now, t, b);
-      if (s.phase === 'RESULTS' && gameTime(s, now) >= b.timing.resultsSec)
-        phase(s, 'DEBRIEF', s.phaseStartAt + s.pausedTotal + b.timing.resultsSec * 1000);
       break;
     case 'endEarly':
       if (s.phase === 'PLAY') finish(s, t, true, b, now);
       break;
     case 'next':
-      if (s.phase === 'RESULTS') phase(s, 'DEBRIEF', now);
+      if (s.phase === 'RESULTS') {
+        if (s.step < b.timing.resultsStepSec.length - 1) s.step++;
+        else phase(s, 'DEBRIEF', now);
+      }
+      break;
+    case 'prev':
+      if (s.phase === 'RESULTS' && s.step > 0) s.step--;
+      break;
+    case 'rename': {
+      const p = s.players[i.uid],
+        { nameMaxGraphemes: g, nameMaxCodeUnits: u } = b.roles,
+        name = normalizeName(i.name, g, u);
+      if (p && name) {
+        const others = Object.values(s.players).filter((o) => o !== p).map((o) => o.name);
+        p.name = dedupeName(name, others, g, u);
+      }
+      break;
+    }
+    case 'hideNames':
+      s.hideNames = i.on;
+      break;
+    case 'moveOne':
+      if (s.phase === 'PLAY') moveOne(s, i.to, t);
       break;
     case 'newRound':
       if (s.phase === 'DEBRIEF') {
@@ -349,7 +393,7 @@ export function hostReduce(s: GameState, i: Input, ctx: Context): GameEvent[] {
         const remaining = Object.values(s.players)
           .filter((p) => p.active)
           .sort((a, b) => a.joinOrder - b.joinOrder);
-        Object.assign(s, createGame(s.roomCode, now, b), { round: s.round + 1 });
+        Object.assign(s, createGame(s.roomCode, now, b), { round: s.round + 1, hideNames: s.hideNames });
         for (const p of remaining) {
           join(s, { type: 'join', uid: p.uid, name: p.name, now }, ctx);
           s.players[p.uid]!.lastSeq = p.lastSeq;
