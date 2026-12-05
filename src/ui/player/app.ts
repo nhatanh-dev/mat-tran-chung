@@ -431,12 +431,7 @@ export class PlayerApp {
               name: b.waves[wave.index]!.name,
               targets: wave.targets,
               left: b.waves[wave.index]!.impactAt - t,
-              focus: {
-                target: focus.target,
-                shield: focus.shield,
-                required: wave.required,
-                need: focus.need,
-              },
+              focus: { ...focus, required: wave.required },
               defending,
             }
           : null,

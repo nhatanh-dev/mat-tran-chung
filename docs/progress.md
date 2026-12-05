@@ -49,3 +49,8 @@
 - **Chi tiết nhỏ tự chọn:** thẻ vai 4 s (vào muộn 2 s) rồi thu về góc; "Đúng!" hiện 0,6 s; khi báo động mũi tên chỉ trụ bị nhắm gần nhất; banner dùng trạng thái của trụ bị nhắm gần nhất; gợi ý đòn đánh lấy trụ bị tụt nhiều nhất; ưu tiên bảng tên "cùng vai gần" = trong 10 m; bot dừng quanh đèn với độ lệch riêng để không chồng hình; mây đen và vết nứt để M6.
 - **Quyết định mới:** ADR-15 (`r` trong gói vị trí), ADR-16 (máy người chơi).
 - **Còn lại cho M3:** nối `ClientTransport`/`HostTransport` với Firebase, Security Rules cho `r`.
+
+### 2026-12-05 · Review ảnh M2b
+- **Sửa ngay:** dòng 2 banner báo động theo `docs/02` mục 4: "Đang bảo vệ: {x} người · Lá chắn {s}/{r} · Cần thêm {k}", `x` = số người trong vòng (trước đó hiện tên trụ). Hàm dùng chung `src/ui/common/wave.ts` (máy chiếu M4 dùng lại), test `tests/wave-text.test.ts`; sửa `wave.status`, `docs/06`, `docs/03`.
+- **ADR-15 được duyệt có điều kiện**, thêm test máy MC bỏ qua `r`.
+- **Để M6:** `docs/m6-polish.md` (đèn lồng, nhãn thẻ vai, độ rộng màn luật, màu trụ Thế giới, vùng báo động + mây đen, hiệu năng bảng tên).

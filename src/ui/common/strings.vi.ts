@@ -57,7 +57,7 @@ export const STRINGS = {
   'hint.review': 'Ôn lại câu bạn từng sai',
   'wave.banner': 'Đợt {n}: {name} → trụ {X}',
   'wave.bannerAll': 'Đợt 3: Tổng tấn công → cả 4 trụ',
-  'wave.status': 'Đang bảo vệ {x} · Lá chắn {s}/{r} · Cần thêm {k}',
+  'wave.status': 'Đang bảo vệ: {x} người · Lá chắn {s}/{r} · Cần thêm {k}',
   'wave.closed': 'Vòng tay khép kín!',
   'wave.blocked': 'Đã chặn đứng đòn đánh!',
   'wave.hit': 'Trụ {X} bị đánh tụt {d}%',

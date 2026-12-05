@@ -38,6 +38,7 @@ Các ADR-1 đến ADR-8 nằm ở `docs/05-architecture.md` mục 1. Quyết đ�
 
 - Bối cảnh: máy người chơi phải tô màu áo theo vai cho người khác, nhưng `docs/05` không có nhánh công khai nào cho biết vai từng người (`pstate/{uid}` chỉ chủ nhân đọc được).
 - Quyết định: thêm trường tùy chọn `r` (mã vai) vào `pos/{uid}`. Chỉ dùng để hiển thị; máy MC không đọc, vai thật vẫn do máy MC gán trong `pstate`. `docs/05` mục 3 cập nhật.
+- Người dùng đồng ý (2026-12-05) với điều kiện: máy MC chỉ dùng vai trong `pstate` (do máy MC gán) cho mọi tính toán. Test `ADR-15 …` trong `tests/loopback.test.ts` khai `r` sai rồi giao vào trụ của vai giả: vai, trụ và số thành viên không đổi.
 - Hệ quả: thêm khoảng 15 byte mỗi gói vị trí. Người sửa code để gửi sai `r` chỉ đổi màu áo của mình trên máy người khác, không đổi điểm. Security Rules ở M3 phải cho phép trường này (chỉ nhận 4 mã vai).
 
 ## ADR-16 · Máy người chơi: `PlayerApp` không phụ thuộc kiểu mạng, hiển thị lạc quan, kích hoạt theo cạnh

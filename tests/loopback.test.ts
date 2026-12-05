@@ -85,3 +85,38 @@ it('spawnPoint nằm trong bán kính quanh trụ mình, ngoài thân trụ, có
       expect(spawnPoint(r, 'u' + i, 1, b)).toEqual(p);
     }
 });
+
+it('ADR-15 máy MC chỉ dùng vai trong pstate (do máy MC gán); trường r của gói vị trí chỉ để hiển thị', () => {
+  const g = room(7);
+  const me = g.net.client('me');
+  let ps: PState | null = null;
+  me.onPState((p) => (ps = p));
+  me.join('Lan');
+  g.run(1);
+  const role = ps!.role!;
+  const fake = (['dan_toc', 'dong_duong', 'a_phi', 'the_gioi'] as const).find((r) => r !== role)!;
+  g.host.command({ type: 'startRules', force: true });
+  g.run(b.timing.rulesSec + 1);
+  const home = spawnPoint(role, 'me', 1, b);
+  me.sendPos({ ...home, a: 0, ts: g.net.serverNow(), r: role });
+  g.run(0.5);
+  const members = { ...g.net.last.state!.pillars };
+  // Trả lời đúng một câu chung → cầm sợi chỉ.
+  const q = questionBank.questions.find((x) => x.pool === 'shared')!;
+  me.sendAction(1, { type: 'answer', round: 1, qid: q.id, choice: q.answer });
+  g.run(0.1);
+  expect(ps!.carrying).toBe(true);
+  // Đứng ở trụ của vai giả, khai r = vai giả, giao cho trụ đó.
+  const c = b.map.pillars[fake];
+  const h0 = g.host.s.pillars[fake].h;
+  me.sendPos({ x: c.x, z: c.z + 2, ry: 0, a: 3, ts: g.net.serverNow(), r: fake });
+  me.sendAction(2, { type: 'deliver', round: 1, pillar: fake });
+  g.run(0.1);
+  expect(ps!.role).toBe(role);
+  expect(g.host.s.players.me!.role).toBe(role);
+  expect(g.host.s.pillars[fake].h).toBe(h0); // không xây được trụ không phải của mình
+  expect(ps!.carrying).toBe(true);
+  expect(ps!.toast?.key).toBe(fake === 'dan_toc' ? 'hint.onlyDanToc' : 'hint.wrongPillar');
+  for (const r of ['dan_toc', 'dong_duong', 'a_phi', 'the_gioi'] as const)
+    expect(g.net.last.state!.pillars[r].members).toBe(members[r].members);
+});

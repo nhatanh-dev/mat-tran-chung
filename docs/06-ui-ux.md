@@ -81,7 +81,7 @@ Huy hiệu lớn + tên trụ + một câu nhiệm vụ + 3 biểu tượng lu�
 Khung tối ở nửa dưới màn hình, rộng `clamp(760px, 50vw, 960px)`, nền ~96% đục, câu hỏi và đáp án `text-wrap: balance`: nhãn loại câu nhỏ ("Tình huống", "Khái niệm", "Mốc sự kiện"; câu giả định thêm nhãn "Giả định"), câu hỏi, 2–3 nút đáp án ngang hàng có số phím; nếu đáp án dài nhất > 24 ký tự thì xếp dọc thành các hàng rộng. Câu `forces` hiện 3 nút có biểu tượng lực lượng + tên ngắn (`forceShort`), rê chuột hiện tên đầy đủ. Sau khi chọn: nút đúng xanh, nút sai đỏ, dòng `explain` hiện dưới.
 
 ### 4.5 Báo động
-Viền màn hình tím than mờ nhấp nháy chậm; banner trên: "Đợt {n}: {tên đợt} → trụ {X}" + đồng hồ đếm 15 s + "Đang bảo vệ {X} · cần thêm {K}". Mũi tên chỉ đường đổi sang tím. Khi đứng trong vòng: chữ "Bạn đang bảo vệ" + nhân vật tự nắm tay.
+Viền màn hình tím than mờ nhấp nháy chậm; banner trên: "Đợt {n}: {tên đợt} → trụ {X}" + đồng hồ đếm 15 s + dòng `wave.status` của trụ bị nhắm gần nhất ("Đang bảo vệ: {x} người · Lá chắn {s}/{r} · Cần thêm {k}"). Mũi tên chỉ đường đổi sang tím. Khi đứng trong vòng: chữ "Bạn đang bảo vệ" + nhân vật tự nắm tay.
 
 ### 4.6 Tổng kết cá nhân
 Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi viện, lần bảo vệ, đúng/tổng); danh sách câu mình sai (câu, đáp án đúng, giải thích), cuộn được.
@@ -92,7 +92,7 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 |---|---|
 | LOBBY | Trái 40%: **link ngắn** (56 px, ví dụ `bit.ly/mattranchung`) + **mã phòng** 120 px; QR nhỏ hơn bên dưới (cho ai muốn quét để lấy link). Laptop thường không quét QR, nên link ngắn và mã là kênh chính. Phải 60%: cảnh 3D quảng trường; dưới là 4 cột tên theo vai (màu + huy hiệu + số người). MC nhập link ngắn một lần trong ô cài đặt, lưu `localStorage`. |
 | RULES | 3 luật lớn kèm hình minh họa; dòng nhỏ "Quy ước mô phỏng: trụ quốc tế cao hơn trụ Dân tộc tối đa 10%."; đếm ngược 3-2-1 toàn màn. |
-| PLAY | Cảnh 3D toàn bản đồ; góc trên trái: đồng hồ 72 px; cạnh phải: 4 thanh trụ lớn có vạch trần và số %; dải sự kiện dưới cùng (tối đa 3 dòng, mỗi dòng ≤ 6 s): "Lan → Á – Phi", "Minh chi viện Đông Dương". Khi báo động: khung tím ở trụ mục tiêu + bảng "Đang bảo vệ X · Lá chắn S/R · Cần thêm K". |
+| PLAY | Cảnh 3D toàn bản đồ; góc trên trái: đồng hồ 72 px; cạnh phải: 4 thanh trụ lớn có vạch trần và số %; dải sự kiện dưới cùng (tối đa 3 dòng, mỗi dòng ≤ 6 s): "Lan → Á – Phi", "Minh chi viện Đông Dương". Khi báo động: khung tím ở trụ mục tiêu + bảng `wave.status` ("Đang bảo vệ: X người · Lá chắn S/R · Cần thêm K"). |
 | RESULTS | 4 bước (xem mục 6). |
 | DEBRIEF | 4 dòng chốt bài + 2 câu hỏi thảo luận + số sao nhỏ ở góc. |
 
@@ -140,7 +140,7 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `hint.review` | Ôn lại câu bạn từng sai |
 | `wave.banner` | Đợt {n}: {name} → trụ {X} |
 | `wave.bannerAll` | Đợt 3: Tổng tấn công → cả 4 trụ |
-| `wave.status` | Đang bảo vệ {x} · Lá chắn {s}/{r} · Cần thêm {k} |
+| `wave.status` | Đang bảo vệ: {x} người · Lá chắn {s}/{r} · Cần thêm {k} (`x` = số người đang trong vòng, docs/02 mục 4) |
 | `wave.closed` | Vòng tay khép kín! |
 | `wave.blocked` | Đã chặn đứng đòn đánh! |
 | `wave.hit` | Trụ {X} bị đánh tụt {d}% |

@@ -2,6 +2,7 @@ import { balance } from '../../engine/balance';
 import type { Role, Vec } from '../../engine/types';
 import { badgeIcon, setText, threadIcon } from '../common/icons';
 import { t, type StringKey } from '../common/strings.vi';
+import { waveStatusText } from '../common/wave';
 import './player.css';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement) => {
@@ -87,7 +88,7 @@ export class Hud {
       name: string;
       targets: Role[];
       left: number;
-      focus: { target: Role; shield: number; required: number; need: number };
+      focus: { target: Role; inRing: number; shield: number; required: number; need: number };
       defending: boolean;
     } | null,
   ) {
@@ -102,12 +103,7 @@ export class Hud {
     );
     this.waveCount.textContent = String(Math.max(0, Math.ceil(w.left)));
     const f = w.focus;
-    setText(
-      this.waveStatus,
-      f.need <= 0
-        ? t('wave.closed')
-        : t('wave.status', { x: t(`role.${f.target}` as StringKey), s: f.shield, r: f.required, k: f.need }),
-    );
+    setText(this.waveStatus, waveStatusText(f));
     this.waveStatus.classList.toggle('closed', f.need <= 0);
   }
 

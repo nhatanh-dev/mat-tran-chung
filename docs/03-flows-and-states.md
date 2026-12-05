@@ -72,7 +72,7 @@ RULES: màn 3 luật lớn (cùng nội dung máy chiếu) → đếm ngược 3
 PLAY: vòng lặp ──► chạy tới đèn ──► thẻ câu hỏi ──► đúng: cầm sợi chỉ ──► chạm trụ mình ──► trụ cao lên
                        ▲                │ sai: xem đáp án, khóa 3 s                    │
                        └────────────────┴────────────────────────────────────────────────┘
-          Báo động (15 s): banner + mũi tên tới trụ bị nhắm + "Đang bảo vệ X · cần thêm K"
+          Báo động (15 s): banner + mũi tên tới trụ bị nhắm + "Đang bảo vệ: X người · … · Cần thêm K"
                 → chạy tới vòng hoặc thả sợi chỉ chi viện → đòn đánh → kết quả đợt
    ▼
 RESULTS: số sao chung + tổng kết cá nhân + câu mình sai
@@ -92,7 +92,7 @@ DEBRIEF: màn "Nhìn lên máy chiếu" + 4 dòng chốt bài
 | Trước khi tạo | Tiêu đề + nút "Tạo phòng" + "Chế độ một máy" | Tạo phòng · Chế độ một máy |
 | LOBBY | QR + mã to + link rút gọn; quảng trường 3D có nhân vật đang chạy; 4 cột tên theo vai + số người | Chốt luật · Ẩn tên · Đổi tên (bấm vào tên) · Âm thanh |
 | RULES | 3 luật lớn + câu quy ước trần nội lực + đếm ngược | Tạm dừng |
-| PLAY | Toàn cảnh 3D; 4 thanh trụ (HUD) có vạch trần; đồng hồ; dải sự kiện; khi báo động: khung cảnh báo + "Đang bảo vệ X · Lá chắn S/R · Cần thêm K" | Tạm dừng · Ẩn tên · Kết thúc sớm (2 bước) · Chuyển 1 người (khi có cảnh báo trụ trống) |
+| PLAY | Toàn cảnh 3D; 4 thanh trụ (HUD) có vạch trần; đồng hồ; dải sự kiện; khi báo động: khung cảnh báo + "Đang bảo vệ: X người · Lá chắn S/R · Cần thêm K" | Tạm dừng · Ẩn tên · Kết thúc sớm (2 bước) · Chuyển 1 người (khi có cảnh báo trụ trống) |
 | RESULTS | 4 bước hiện lần lượt (xem `06`) | Tiếp · Xem lại bước trước |
 | DEBRIEF | 4 dòng chốt bài + 2 câu hỏi thảo luận + số sao | Ván mới · Kết thúc phiên |
 
