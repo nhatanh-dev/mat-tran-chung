@@ -13,6 +13,14 @@
 | M8 · Kiểm thử thật, bàn giao | chưa bắt đầu | cần nhóm tham gia playtest |
 
 ## Nhật ký
+
+### 2026-12-05 · Chuẩn bị tổng duyệt
+
+- **Đã làm:** sửa S07 theo nội dung người dùng duyệt; S07/D02/D07/E02/A02/T01 chuyển `verified`, giữ nguồn. Ghi hướng dẫn nhiều profile (hai tab cùng profile là một uid, tab mới thắng). Thêm `host.html?bots=N` cho phòng online: LocalBots balanced qua HostLoop, tên `Bot {n}`, MC phát vị trí cho laptop bằng quyền ghi sẵn có; giữ maxPlayers, luật vào muộn và seq sau khôi phục. ADR-31.
+- **Đáp án:** đã có xáo `single` theo seed phòng/ván/uid/qid và ánh xạ về chỉ số gốc; giữ thứ tự `forces`/đúng-sai. Thêm test seed, thứ tự không luôn gốc, host chấm lựa chọn đã ánh xạ và `answerText` cho tổng kết.
+- **Kiểm tra:** `npm run check` xanh (119 test, coverage dòng engine 98,77%); test riêng nội dung/bot/đáp án 12/12. `npm run test:rules` không khởi chạy vì thiếu CLI `firebase`; chạy trực tiếp RTDB emulator JAR có sẵn + `npx vitest run --config vitest.rules.config.ts`: **24/24 đạt**. Không đổi Security Rules, không ghi Firebase thật.
+- **Còn kiểm tra:** đã thêm E2E-09 cho bot online/nhân vật trên laptop/khôi phục MC. Lệnh E2E chọn E2E-02/06/07/09 chưa khởi chạy được vì thiếu Firebase CLI; thử cài vào cache bị chặn npm (`EACCES`). Cần chạy lại nhóm E2E này khi môi trường có CLI. Không chạy visual test, không commit theo yêu cầu.
+
 - (agent ghi mỗi mốc: ngày, đã làm, còn lại, quyết định mới)
 
 ### 2026-12-05 · M0

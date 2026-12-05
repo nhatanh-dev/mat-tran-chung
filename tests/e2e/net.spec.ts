@@ -32,11 +32,11 @@ function watchErrors(page: Page, errors: Errors, who: string) {
   });
 }
 
-async function openHost(browser: Browser, errors: Errors) {
+async function openHost(browser: Browser, errors: Errors, bots = 0) {
   const page = await (await newContext(browser)).newPage();
   watchErrors(page, errors, 'host');
   // Máy chiếu không dựng 3D: nhiều trang WebGL phần mềm cùng lúc làm chậm vòng luật của máy MC.
-  await page.goto('/host.html?emu=1&nogl=1');
+  await page.goto(`/host.html?emu=1&nogl=1&bots=${bots}`);
   await page.getByRole('button', { name: 'Tạo phòng' }).click();
   await page.waitForFunction(() => !!window.__host);
   const code = await page.evaluate(() => window.__host!.code);
@@ -101,6 +101,45 @@ const delivers = (log: GameEvent[], uid: string) =>
   log.filter((e) => e.type === 'deliver' && e.uid === uid).length;
 
 test.setTimeout(120_000);
+
+test('E2E-09 bot online cùng người thật: laptop nhận tên/vai/vị trí, bot trả lời và tiếp tục sau reload MC', async ({
+  browser,
+}) => {
+  const errors: Errors = [];
+  const { page: host, code } = await openHost(browser, errors, 4);
+  const player = await joinPlayer(browser, code, 'Lan', errors);
+  await expect
+    .poll(() =>
+      player.evaluate(
+        () =>
+          window
+            .__player!.others()
+            .filter((p) => p.uid.startsWith('bot') && p.name.startsWith('Bot') && p.role && p.pos).length,
+      ),
+    )
+    .toBe(4);
+  await toPlay(host);
+  await expect
+    .poll(
+      () => hostLog(host).then((log) => log.some((e) => e.type === 'answer' && e.uid.startsWith('bot'))),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  const before = await host.evaluate(() => window.__host!.state().players.bot01!.lastSeq);
+  const pos = await player.evaluate(() => window.__player!.others().find((p) => p.uid === 'bot01')!.pos!.ts);
+  await expect
+    .poll(() => player.evaluate(() => window.__player!.others().find((p) => p.uid === 'bot01')!.pos!.ts))
+    .toBeGreaterThan(pos);
+  await host.waitForTimeout(balance.network.snapshotEverySec * 1000 + 500);
+  await host.reload();
+  await host.getByRole('button', { name: /^Tiếp tục phòng/ }).click();
+  await host.waitForFunction(() => !!window.__host);
+  await expect.poll(() => host.evaluate(() => Object.keys(window.__host!.state().players).length)).toBe(5);
+  await expect
+    .poll(() => host.evaluate(() => window.__host!.state().players.bot01!.lastSeq), { timeout: 30_000 })
+    .toBeGreaterThan(before);
+  expect(errors).toEqual([]);
+});
 
 test('E2E-01 1 host + 4 player chơi trọn LOBBY → DEBRIEF', async ({ browser }) => {
   const errors: Errors = [];

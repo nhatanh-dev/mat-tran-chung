@@ -5,6 +5,7 @@ import { gameTime, type GameState } from '../../engine/reducer';
 import { parseBlockedNames } from '../../engine/text';
 import { connect, EMULATOR } from '../../net/firebase';
 import { HostLoop, restoreState } from '../../net/hostLoop';
+import { HostBots, onlineBotCount } from '../../net/hostBots';
 import { LocalBots } from '../../net/localBots';
 import { Loopback } from '../../net/loopback';
 import { RoomHost } from '../../net/roomHost';
@@ -60,22 +61,35 @@ export async function startHost() {
   // Mất mạng thì bỏ qua: nút trình diễn vẫn dùng được.
   const resumable = await RoomHost.resumable(connect).catch(() => null);
   if (resumable)
-    main.insertBefore(button(t('mc.resumeRoom', { code: resumable }), () => void open(resumable)), showcase);
+    main.insertBefore(
+      button(t('mc.resumeRoom', { code: resumable }), () => void open(resumable)),
+      showcase,
+    );
 
   async function open(code: string | null) {
     const fb = await connect();
     let room: RoomHost,
-      loop: HostLoop,
+      restored: GameState | undefined,
       savedAt: number | null = null;
     if (code) {
       const r = await RoomHost.resume(fb, code);
       room = r.room;
-      loop = new HostLoop(room, ctx, code, r.snapshot ? restoreState(r.snapshot, r.log) : undefined);
+      restored = r.snapshot ? restoreState(r.snapshot, r.log) : undefined;
       savedAt = r.snapshot?.savedAt ?? null;
     } else {
       room = await RoomHost.create(fb);
-      loop = new HostLoop(room, ctx, room.code);
     }
+    const transport = new HostBots(room);
+    const loop = new HostLoop(transport, ctx, room.code, restored);
+    const bots = new LocalBots(
+      (uid) => transport.client(uid),
+      balance,
+      questionBank,
+      room.code,
+      undefined,
+      (i) => t('mc.botName', { n: i + 1 }),
+    );
+    bots.add(onlineBotCount(qs.get('bots'), balance.roles.maxPlayers));
     main.remove();
     const now = () => room.serverNow();
     // Dựng màn máy chiếu (WebGL, có thể mất ~1 s) trước khi cho đồng hồ game chạy lại.
@@ -97,7 +111,10 @@ export async function startHost() {
         loop.online();
       } else if (seen) loop.offline();
     });
-    window.setInterval(() => loop.step(), STEP_MS);
+    window.setInterval(() => {
+      loop.step();
+      bots.step(STEP_MS / 1000);
+    }, STEP_MS);
     if (EMULATOR)
       window.__host = testApi(loop, now, {
         setOnline: (on) => room.setOnline(on),

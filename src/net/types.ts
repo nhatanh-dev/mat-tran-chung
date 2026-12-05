@@ -78,6 +78,8 @@ export type Snapshot = { json: string; savedAt: number; logLen: number };
 
 /** Những gì máy MC ghi sau một bước; Firebase ghi cả lô bằng một update() nguyên tử. */
 export type HostBatch = {
+  /** Vị trí bot do MC điều khiển; ghi vào pos/{uid} bằng quyền host sẵn có. */
+  botPos?: Record<string, PosMsg>;
   state?: PublicState;
   pstate?: Record<string, PState>;
   /** Sự kiện mới (khóa theo `seq`); clearLog = ván mới, xóa log ván trước. */

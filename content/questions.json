@@ -54,11 +54,11 @@
     },
     {
       "id": "S07", "pool": "shared", "kind": "tinh_huong", "topic": "people_vs_aggressor", "type": "single", "hypothetical": false,
-      "prompt": "Thanh niên Mỹ đốt thẻ quân dịch để phản đối chiến tranh ở Việt Nam. Với Việt Nam, họ là ai?",
-      "options": ["Bạn đoàn kết của Việt Nam", "Kẻ thù của Việt Nam", "Không liên quan"],
+      "prompt": "Thanh niên Mỹ đốt thẻ quân dịch để phản đối chiến tranh ở Việt Nam. Theo tư tưởng Hồ Chí Minh, họ thuộc lực lượng nào?",
+      "options": ["Lực lượng tiến bộ, yêu chuộng hòa bình", "Kẻ thù của Việt Nam", "Không liên quan"],
       "answer": 0,
-      "explain": "Nhân dân Mỹ phản chiến là một bộ phận của mặt trận nhân dân thế giới ủng hộ Việt Nam.",
-      "source": "GT TTHCM 2021, Ch.V, II; phong trào phản chiến ở Mỹ", "review": "team"
+      "explain": "Nhân dân tiến bộ ở nước xâm lược khác với chính quyền gây chiến; họ là lực lượng đoàn kết với Việt Nam.",
+      "source": "GT TTHCM 2021, Ch.V, II; phong trào phản chiến ở Mỹ", "review": "verified"
     },
     {
       "id": "S08", "pool": "shared", "kind": "khai_niem", "topic": "tiers", "type": "truefalse", "hypothetical": false,
@@ -144,7 +144,7 @@
       "options": ["Nội lực dân tộc", "Viện trợ bên ngoài", "Sự may mắn"],
       "answer": 0,
       "explain": "Nội lực là nhân tố quyết định; quốc tế là nhân tố quan trọng.",
-      "source": "GT TTHCM 2021, Ch.V (độc lập, tự chủ, tự lực, tự cường)", "review": "team"
+      "source": "GT TTHCM 2021, Ch.V (độc lập, tự chủ, tự lực, tự cường)", "review": "verified"
     },
     {
       "id": "D03", "pool": "dan_toc", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": true,
@@ -183,7 +183,7 @@
       "options": ["không xứng đáng được độc lập", "sẽ sớm được độc lập", "sẽ được giúp nhiều hơn"],
       "answer": 0,
       "explain": "Hồ Chí Minh nhấn mạnh tự lực cánh sinh là điều kiện để xứng đáng độc lập.",
-      "source": "Hồ Chí Minh (trích dẫn phổ biến về tự lực, tự cường)", "review": "team"
+      "source": "Hồ Chí Minh (trích dẫn phổ biến về tự lực, tự cường)", "review": "verified"
     },
     {
       "id": "D08", "pool": "dan_toc", "kind": "khai_niem", "topic": "principle", "type": "single", "hypothetical": false,
@@ -207,7 +207,7 @@
       "options": ["Liên minh nhân dân Việt – Miên – Lào", "Mặt trận Việt Minh", "Hội Liên hiệp thuộc địa"],
       "answer": 0,
       "explain": "11/3/1951: Mặt trận Liên Việt, Neo Lào Itxala và Khơme Itxarắc lập liên minh ba nước.",
-      "source": "Bảo tàng Lịch sử Quốc gia (baotanglichsu.vn) về quan hệ Việt Nam – Campuchia", "review": "team"
+      "source": "Bảo tàng Lịch sử Quốc gia (baotanglichsu.vn) về quan hệ Việt Nam – Campuchia", "review": "verified"
     },
     {
       "id": "E03", "pool": "dong_duong", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": true,
@@ -270,7 +270,7 @@
       "options": ["Quảng Châu (Trung Quốc)", "Pa-ri (Pháp)", "Mát-xcơ-va (Nga)"],
       "answer": 0,
       "explain": "Hội ra đời tại Quảng Châu năm 1925, tập hợp các dân tộc bị áp bức ở châu Á.",
-      "source": "GT TTHCM 2021, Ch.V; Hồ Chí Minh toàn tập", "review": "team"
+      "source": "GT TTHCM 2021, Ch.V; Hồ Chí Minh toàn tập", "review": "verified"
     },
     {
       "id": "A03", "pool": "a_phi", "kind": "tinh_huong", "topic": "principle", "type": "single", "hypothetical": false,
@@ -326,7 +326,7 @@
       "options": ["Hội Liên hiệp thuộc địa", "Hội Liên hiệp các dân tộc bị áp bức", "Mặt trận Việt Minh"],
       "answer": 0,
       "explain": "Hội Liên hiệp thuộc địa tập hợp người dân các thuộc địa của Pháp sống tại Pháp.",
-      "source": "GT TTHCM 2021, Ch.V; Hồ Chí Minh toàn tập", "review": "team"
+      "source": "GT TTHCM 2021, Ch.V; Hồ Chí Minh toàn tập", "review": "verified"
     },
     {
       "id": "T02", "pool": "the_gioi", "kind": "tinh_huong", "topic": "forces", "type": "forces", "hypothetical": true,

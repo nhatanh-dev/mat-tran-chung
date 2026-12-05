@@ -105,6 +105,11 @@ describe('tên trong roster', () => {
 });
 
 describe('máy MC (đúng hostUid)', () => {
+  it('MC phát vị trí bot, người chơi đọc được nhưng không sửa được bot', async () => {
+    await assertSucceeds(update(ref(host(), ROOM), { 'pos/bot01': { ...pos, r: 'a_phi' } }));
+    await assertSucceeds(get(ref(alice(), `${ROOM}/pos/bot01`)));
+    await assertFails(set(ref(alice(), `${ROOM}/pos/bot01`), pos));
+  });
   it('ghi được state, pstate, log, snapshot, results, names trong một update nhiều đường dẫn', async () => {
     await assertSucceeds(
       update(ref(host(), ROOM), {

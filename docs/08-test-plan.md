@@ -46,7 +46,7 @@ Nếu không đạt: chỉnh **chỉ** `config/balance.json` (thứ tự ưu ti�
 - Máy MC (đúng `hostUid`) ghi được các nhánh của mình.
 
 ## 4. E2E (Playwright, Chromium) · Bắt buộc
-Dùng Firebase Emulator hoặc một project thử riêng.
+Dùng Firebase Emulator (`demo-mtc`); kiểm thử tự động không ghi vào project Firebase thật.
 
 | ID | Kịch bản | Đạt khi |
 |---|---|---|
@@ -94,3 +94,10 @@ Phiếu hỏi nhanh sau mỗi vòng (1–5 điểm): hiểu luật trong 30 s đ
 - [ ] Link ngắn (ví dụ bit.ly) trỏ đúng GitHub Pages; chữ link và mã phòng đọc được từ cuối lớp.
 - [ ] Mở sẵn tab `host.html` dự phòng (nút "Chế độ trình diễn (không mạng)").
 - [ ] Kiểm `config/balance.json` là bản đã chốt sau playtest.
+
+## 10. Tổng duyệt nhóm 5 người (2026-12-05)
+
+- Mở MC bằng `host.html?bots=24` để thêm 24 bot online cùng người thật; mặc định 0 bot. Tên `Bot {n}`, chiến lược balanced của LocalBots, tính vào `roles.maxPlayers` và tuân thủ luật vào muộn. Chọn N để còn đủ chỗ cho người thật. Giữ tham số khi tải lại và bấm “Tiếp tục phòng”. `?local=1&bots=N` vẫn là trình diễn không mạng.
+- Hai tab cùng origin/profile dùng chung uid Firebase Anonymous Auth: `getAuth()` dùng persistence LOCAL mặc định của SDK (ưu tiên IndexedDB, rồi localStorage; session là fallback), không chủ động đặt session/inMemory. `auth.currentUser` được dùng lại, `RoomClient.uid = fb.uid`. Session ngẫu nhiên chỉ nhận diện tab; tab mới thắng, tab cũ dừng (A12 / E2E-06). Mở thêm tab không tạo thêm người chơi độc lập khi bộ nhớ LOCAL hoạt động bình thường.
+- Trên một máy: mỗi người dùng một profile Chrome/Edge riêng hoặc trình duyệt khác. Có thể dùng một phiên thường và một phiên ẩn danh; nhiều cửa sổ ẩn danh của cùng trình duyệt thường chia sẻ phiên, không tính mỗi cửa sổ là một người. Muốn 5 uid, dùng 5 profile tách biệt; MC nên dùng profile riêng. Giữ tab MC ở phía trước hoặc trên máy riêng.
+- Đáp án `single` đã xáo bằng `optionOrder`: seed `room:round:uid:qid`, ổn định trong ván và thay theo ván/người/câu. Thẻ đổi chỉ số hiển thị về chỉ số gốc trước khi gửi `choice`; host so với `answer` gốc. `forces` giữ thứ tự biểu tượng nhất quán; đúng/sai giữ thứ tự cố định. Câu hay sai và tổng kết cá nhân đều dùng `answerText` từ đáp án gốc.

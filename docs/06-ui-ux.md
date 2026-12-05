@@ -291,3 +291,5 @@ Trạng thái tắt âm lưu `localStorage` (`mtc_mute`).
 - Script dò đè nhau: bounding box của nút, thẻ, HUD không giao nhau (trừ lớp phủ có chủ đích).
 - `document.fonts.check('16px "Be Vietnam Pro"')` phải đúng trước khi chụp.
 - Thử với tên dài nhất (16 ký tự có dấu: "Huỳnh Thị Phượng") và câu hỏi dài nhất trong kho.
+
+Chữ bổ sung cho tổng duyệt (2026-12-05): `mc.botName` = “Bot {n}” (tên bot online trong roster và bảng tên).

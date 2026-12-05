@@ -1,5 +1,6 @@
 // Mọi chữ hiển thị (docs/06 mục 7). Tham số dạng {tên}, thay bằng t().
 export const STRINGS = {
+  'mc.botName': 'Bot {n}',
   'join.title': 'Mặt Trận Chung',
   'join.code': 'Mã phòng',
   'join.name': 'Tên của bạn',

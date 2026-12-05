@@ -49,4 +49,4 @@ Test bắt buộc (`tests/content.test.ts`): schema đúng; `id` không trùng; 
 | Việt Nam tham gia gìn giữ hòa bình Liên Hợp Quốc từ 2014, hai sĩ quan đầu tiên tới Nam Sudan | vietnamplus.vn; news.un.org |
 | Diễn đàn quốc tế Á – Phi lần thứ nhất, Hà Nội, 9/9/2025, dịp 70 năm Hội nghị Bandung | baoquocte.vn |
 
-Câu có `review: "team"` (S07, D02, D07, E02, A02, T01): nhóm đối chiếu lại với bản giáo trình đang dùng trên lớp trước khi chốt.
+S07, D02, D07, E02, A02, T01 đã được nhóm đối chiếu giáo trình và duyệt ngày 2026-12-05 (`review: "verified"`); giữ nguyên `source`. S07 nhận diện lực lượng tiến bộ, yêu chuộng hòa bình và phân biệt nhân dân tiến bộ ở nước xâm lược với chính quyền gây chiến.

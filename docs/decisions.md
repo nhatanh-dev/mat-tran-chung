@@ -131,3 +131,9 @@ Các ADR-1 đến ADR-8 nằm ở `docs/05-architecture.md` mục 1. Quyết đ�
 - Quyết định: engine đã đếm đúng **người** (mỗi người một lần, test D12 qua reducer); 43 = 28 người + 15 sợi chỉ chi viện theo `02` mục 4.4, giữ luật, chỉ hiển thị chặn ở "{r}/{r} ✓" (`shieldText`). `ImpactHit.missing` (vai thiếu, đợt 1) → `lastImpact.miss` → nhãn 3D "−{dmg} · thiếu" + huy hiệu vai. Thẻ đòn nền đặc ở dải dưới (top 75%), camera máy chiếu dời `CARD_SHIFT` = 9 m về phía người xem để trụ lên nửa trên. Bảng báo động máy chiếu rộng cố định 540 px, bỏ số đếm ngược riêng ("Va chạm sau {s} s" trong bảng); chip trên đầu trụ đo vùng `.p-top`/`.p-bars` mỗi khung, chạm thì dời xuống dưới chân trụ. Đợt 2 máy chiếu zoom sát vòng mục tiêu suốt báo động; sợi chỉ cặp lõi 0,13 m + quầng pha trộn thường (không cộng màu để nhiều cặp chồng nhau không cháy trắng). Tên người trong vòng mục tiêu mờ 30% (`PlateItem.dim`).
 - Hệ quả: bot balanced cầm chỉ chi viện trụ bị dồn đòn trước (localBots + sim, sim vẫn đạt).
 
+
+## ADR-31 · Bot online dùng vòng MC và quyền ghi vị trí sẵn có
+
+- Bối cảnh: tổng duyệt nhóm nhỏ cần bot balanced chơi cùng laptop thật, không thêm Firebase Auth hoặc nới rules.
+- Quyết định: `HostBots` ghép `Loopback` của `LocalBots` với `RoomHost`; join/pos/action đi qua cùng HostLoop/reducer như người thật. HostBatch mang vị trí bot vào `pos/{uid}` bằng quyền host đã có ở cấp phòng. Laptop dùng nguyên listener vị trí và tên chính thức. Tên lấy từ `mc.botName`; `bots=N` mặc định 0, giới hạn theo maxPlayers; reducer quyết định phòng đầy và vai khi vào muộn. Khi khôi phục, LocalBots tiếp seq từ pstate.lastSeq.
+- Hệ quả: không đổi Security Rules, không thêm kết nối Auth cho bot; bot chiếm chỗ người chơi và góp vào kết quả. MC giữ tham số bots khi tiếp tục phòng. Giữ cơ chế xáo đáp án single đã có; forces và đúng/sai giữ thứ tự cố định, bổ sung test ánh xạ và answerText.

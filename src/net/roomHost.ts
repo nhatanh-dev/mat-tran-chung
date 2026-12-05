@@ -141,6 +141,7 @@ export class RoomHost implements HostTransport {
     if (this.closed) return;
     const u: Record<string, unknown> = {};
     if (b.state) u.state = b.state;
+    for (const [uid, pos] of Object.entries(b.botPos ?? {})) u[`pos/${uid}`] = pos;
     for (const [uid, ps] of Object.entries(b.pstate ?? {})) u[`pstate/${uid}`] = ps;
     if (b.clearLog) u.log = null;
     // Log, kết quả, snapshot lưu dạng chuỗi JSON: RTDB bỏ mất [], {} và null bên trong.

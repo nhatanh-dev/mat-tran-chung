@@ -147,6 +147,9 @@ function testApi(app: PlayerApp, client: RoomClient) {
     carrying: () => app.carrying,
     pstate: () => app.ps,
     phase: () => app.st?.phase ?? null,
+    /** Quan sát nhân vật đã nhận qua RoomClient.onPos (chỉ API emulator). */
+    others: () =>
+      [...app['others']].map(([uid, o]) => ({ uid, name: o.name, role: o.role, pos: o.samples.at(-1) })),
     t: () => app.t,
     /** Lớp phủ đang hiện (tab.other, host.waiting…): chữ trên màn. */
     text: () => document.body.innerText,

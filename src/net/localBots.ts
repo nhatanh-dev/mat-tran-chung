@@ -59,6 +59,7 @@ export class LocalBots {
     private bank: QuestionBank,
     private room: string,
     private accuracy = 0.7,
+    private nameFor: (index: number) => string = (i) => BOT_NAMES[i] ?? `bot${i + 1}`,
   ) {}
 
   add(count: number) {
@@ -88,9 +89,13 @@ export class LocalBots {
         r = bot.rand() * this.b.map.lampRadius * 0.6;
       bot.jitter = { x: Math.cos(a) * r, z: Math.sin(a) * r };
       if (!this.bots.length) net.onState((s) => (this.st = s));
-      net.onPState((p) => (bot.ps = p));
+      net.onPState((p) => {
+        bot.ps = p;
+        // Khôi phục máy MC: tiếp seq đã xác nhận, không phát lại hành động cũ.
+        bot.seq = Math.max(bot.seq, p.lastSeq);
+      });
       this.bots.push(bot);
-      net.join(BOT_NAMES[this.bots.length - 1] ?? uid);
+      net.join(this.nameFor(this.bots.length - 1));
     }
   }
 
