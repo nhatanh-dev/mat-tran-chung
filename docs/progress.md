@@ -4,7 +4,7 @@
 |---|---|---|
 | Đặc tả | xong | Bộ khởi tạo: concept, luật, luồng, trường hợp, kiến trúc, giao diện, nội dung, kiểm thử |
 | M0 · Khung dự án | xong (2026-12-05) | Vite + TS strict + ESLint + Prettier + Vitest + Playwright; font đóng gói; nạp balance/questions có zod |
-| M1 · Lõi luật | chưa bắt đầu | |
+| M1 · Lõi luật | xong (2026-12-05) | engine thuần + bot cân bằng; coverage 98,8%; bot đạt mọi mục tiêu |
 | M2 · Bản một máy với bot | chưa bắt đầu | |
 | M3 · Mạng Firebase | chưa bắt đầu | cần `firebaseConfig` từ nhóm |
 | M4 · Màn MC | chưa bắt đầu | |
@@ -21,3 +21,12 @@
 - **Còn lại / để ý:** `test:rules` thêm ở M3; workflow GitHub Pages thêm ở M7.
 - **Người dùng chốt sau M0 (cùng ngày):** S09 đổi `hypothetical: false` (thực tiễn Việt Nam); S11 thêm tiền tố "Giả định: "; test kiểm hai chiều tiền tố ⇔ `hypothetical`. Tên người chơi theo ADR-12 (`normalizeName`, `tests/names.test.ts`, `docs/08` mục 3). Ký tự `→` thay bằng icon SVG ở M2 (ghi ở `docs/06` mục 7).
 - **Quyết định mới:** ADR-9 (`base: './'`), ADR-10 (FontFace `display: block`), ADR-11 (`tsx`), ADR-12 (giới hạn tên).
+
+### 2026-12-05 · M1
+- **Đã làm:** thiết kế và phân tích điểm khó ở `docs/m1-design.md` (Claude); Codex (`gpt-6.2-astra`) triển khai theo đó, Claude rà soát và sửa. `src/engine/`: `questions` (hàng đợi seeded, xáo đáp án), `pillars`, `waves`, `reducer` (máy trạng thái phòng, tạm dừng, hiện diện, hành động có dedupe `seq`, báo động, log), `simulate` (identity, K1, K2), `results` (sao, câu sai nhiều nhất, danh hiệu, tổng kết cá nhân, câu nhận xét), `client` (luật đèn, phím thẻ). `tools/sim` (5 chiến lược, `report.md`).
+- **Kiểm tra:** `npm run check` xanh, 73 test (mọi ID nhóm B, C, D, F; A04–A07, A09, A10, A14–A16; E09; phân vai n = 1…60; F01 trên 20 ván bot; T-MOVE-01), coverage dòng `src/engine` 98,8% (ngưỡng 90% chạy trong `npm run test`). `npm run sim`: 2 250 ván, 0 lỗi, mọi mục tiêu `botTargets` đạt ở N = 20/30/40, report tái lập được.
+- **Chỉnh `balance.json`:** `threadsPerMemberToFill` 14 → 15 (selfish đúng 50% ở N = 20 có 88% ván ≤ 1 sao, cần 90%). Các lần thử trung gian ghi ở `tools/sim/report.md`.
+- **Sửa khi rà soát:** máy MC bỏ hành động đến lúc đang tạm dừng nhưng vẫn tiêu `seq` → mất sợi chỉ của người trả lời ngay trước khi dừng. Nay xử lý tại thời gian game đã đóng băng; khóa thẻ lúc tạm dừng là việc của máy người chơi (test D10 sửa theo).
+- **Cách hiểu đã chốt:** `docs/m1-design.md` mục 5 (F02; xử lý nhiều mốc trong một tick; giao đúng `impactAt` nằm ngoài cửa sổ chi viện; cách tính mục tiêu bot). Người dùng chốt: K2 cao hơn thực tế cũng dùng câu `cf.k2.tie`.
+- **Để ý cho playtest (M7):** selfish đúng 80% vẫn đạt 3 sao ở 42–46% ván và balanced đúng 65% gần như luôn 3 sao, nên thông điệp "đoàn kết mới đủ 3 sao" có thể yếu khi lớp trả lời giỏi. `docs/08` chưa đặt mục tiêu cho selfish đúng 80%; cân nhắc khi chốt balance sau playtest.
+- **Quyết định mới:** ADR-13 (reducer sửa state do bên gọi sở hữu).

@@ -2,6 +2,8 @@ import { z } from 'zod';
 import raw from '../../content/questions.json';
 import { graphemeLength } from './text';
 import { ROLES } from './types';
+import type { Role } from './types';
+import { rngFrom, shuffle } from './rng';
 
 const text = (max: number) =>
   z
@@ -61,3 +63,67 @@ export function parseQuestionBank(data: unknown): QuestionBank {
 }
 
 export const questionBank: QuestionBank = parseQuestionBank(raw);
+
+export type Queue = { order: string[]; wrong: string[]; review: boolean };
+export const queueSeed = (room: string, round: number, uid: string) => `${room}:${round}:${uid}`;
+
+function refill(queue: Queue) {
+  if (!queue.order.length && queue.wrong.length) {
+    queue.order = queue.wrong;
+    queue.wrong = [];
+    queue.review = true;
+  }
+}
+
+export function createQueue(
+  bank: QuestionBank,
+  role: Role,
+  seed: string,
+  answered: Record<string, number> = {},
+): Queue {
+  const random = rngFrom(seed);
+  const pool = (p: Question['pool']) =>
+    shuffle(
+      bank.questions.filter((q) => q.pool === p),
+      random,
+    );
+  const own = pool(role),
+    shared = pool('shared');
+  const queue: Queue = { order: [], wrong: [], review: false };
+  for (let i = 0; i < Math.max(own.length, shared.length); i++) {
+    for (const q of [own[i], shared[i]]) {
+      if (!q || answered[q.id] === 1) continue;
+      (answered[q.id] === 0 ? queue.wrong : queue.order).push(q.id);
+    }
+  }
+  refill(queue);
+  return queue;
+}
+
+export function nextQuestion(queue: Queue, bank: QuestionBank, topic: Question['topic'] | 'mixed' | null) {
+  const find = (id: string) => bank.questions.find((q) => q.id === id);
+  const id = topic && topic !== 'mixed' ? queue.order.find((id) => find(id)?.topic === topic) : undefined;
+  return find(id ?? queue.order[0]!) ?? null;
+}
+
+export function onAnswered(queue: Queue, qid: string, correct: boolean) {
+  const i = queue.order.indexOf(qid);
+  if (i < 0) return;
+  queue.order.splice(i, 1);
+  if (!correct) queue.wrong.push(qid);
+  refill(queue);
+}
+
+export function onClosed(queue: Queue, qid: string) {
+  const i = queue.order.indexOf(qid);
+  if (i >= 0) queue.order.push(...queue.order.splice(i, 1));
+}
+
+export function optionOrder(q: Question, seed: string) {
+  if (q.type === 'truefalse') return [0, 1];
+  if (q.type === 'forces') return [0, 1, 2];
+  return shuffle(
+    q.options.map((_, i) => i),
+    rngFrom(seed + ':' + q.id),
+  );
+}

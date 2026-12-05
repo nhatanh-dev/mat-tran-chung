@@ -67,7 +67,7 @@
     "initial": 10,
     "floor": 10,
     "max": 100,
-    "threadsPerMemberToFill": 14,
+    "threadsPerMemberToFill": 15,
     "minEffectiveMembers": 3,
     "ceilingMargin": 10,
     "pendingMax": 40

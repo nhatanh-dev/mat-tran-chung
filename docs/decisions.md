@@ -21,3 +21,9 @@ Các ADR-1 đến ADR-8 nằm ở `docs/05-architecture.md` mục 1. Quyết đ�
 - **Bối cảnh:** rules kiểm `name.length <= 32` (đơn vị UTF-16), còn luật game là 16 ký tự hiển thị (grapheme). Rules không đếm được grapheme.
 - **Quyết định:** `normalizeName` trong `src/engine/text.ts` (dùng chung): chuẩn hóa NFC, bỏ khoảng trắng hai đầu, cắt ở `roles.nameMaxGraphemes` (16) và không vượt `roles.nameMaxCodeUnits` (32, khóa mới trong `balance.json`, khớp rules). Client gọi khi gõ; host gọi lại khi nhận roster và dùng kết quả. Security Rules giữ `<= 32` làm lưới an toàn. `docs/08` mục 3 sửa cho khớp.
 - **Hệ quả:** tên tiếng Việt 16 ký tự (NFC, mỗi ký tự 1 đơn vị) luôn qua rules; tên toàn emoji ghép có thể bị cắt dưới 16 ký tự để không bị rules từ chối. Nếu đổi 32 ở rules thì đổi cả `nameMaxCodeUnits`.
+
+## ADR-13 · Reducer cập nhật trạng thái do bên gọi sở hữu
+
+- Bối cảnh: máy MC xử lý vị trí liên tục và bộ bot chạy 2.250 ván trên cùng lõi luật.
+- Quyết định: `hostReduce` sửa trực tiếp state của bên gọi và trả các sự kiện mới. Thời gian và cấu hình được truyền vào; engine không đọc đồng hồ hay tài nguyên ngoài.
+- Hệ quả: tránh sao chép toàn bộ ván trên mỗi input. Bên gọi phải tạo state riêng cho từng ván và sao chép khi cần giữ snapshot.
