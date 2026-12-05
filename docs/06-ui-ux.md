@@ -12,7 +12,7 @@
 - **Trụ mặt trận:** cột tròn ghép từ các vòng sợi chỉ xếp chồng (mỗi vòng ≈ 5%), màu vai, đỉnh có huy hiệu vai phát sáng nhẹ. Độ cao 3D tỉ lệ với `h`.
 - **Vạch trần nội lực:** vòng vàng mờ nổi quanh mỗi trụ quốc tế ở độ cao `cap`; khi trụ chạm trần, vòng sáng lên và rung nhẹ.
 - **Sợi chỉ:** dải sáng cong màu vai bay lơ lửng trên tay nhân vật; khi giao, bay thành vòng xoắn vào trụ.
-- **Mây đen (đòn):** khối mây low-poly tím than, có tia sét tím, trôi từ rìa bản đồ tới trụ mục tiêu trong 15 giây cảnh báo.
+- **Mây đen (đòn):** khối mây low-poly tím than, có tia sét tím, trôi từ rìa bản đồ tới trụ mục tiêu trong 20 giây cảnh báo.
 - **Vòng tay:** người trong vòng tự xoay mặt vào trụ, giơ tay nối với người bên cạnh (nếu khoảng cách ≤ 2,2); khi `shield ≥ required`, vòng phát sáng vàng liền mạch.
 - **Nhân vật:** chibi tỉ lệ đầu 1:1,6 thân; đầu khối đa diện, tóc 4 kiểu, 4 tông da ngẫu nhiên; áo màu vai; huy hiệu trên ngực; bảng tên trên đầu. Hoạt ảnh: đứng nhún, chạy vung tay chân, trả lời (giơ tay lên cằm), cầm chỉ, nắm tay, vẫy mừng.
 
@@ -81,7 +81,17 @@ Huy hiệu lớn + tên trụ + một câu nhiệm vụ + 3 biểu tượng lu�
 Khung tối ở nửa dưới màn hình, rộng `clamp(760px, 50vw, 960px)`, nền ~96% đục, câu hỏi và đáp án `text-wrap: balance`: nhãn loại câu nhỏ ("Tình huống", "Khái niệm", "Mốc sự kiện"; câu giả định thêm nhãn "Giả định"), câu hỏi, 2–3 nút đáp án ngang hàng có số phím; nếu đáp án dài nhất > 24 ký tự thì xếp dọc thành các hàng rộng. Câu `forces` hiện 3 nút có biểu tượng lực lượng + tên ngắn (`forceShort`), rê chuột hiện tên đầy đủ. Sau khi chọn: nút đúng xanh, nút sai đỏ, dòng `explain` hiện dưới.
 
 ### 4.5 Báo động
-Viền màn hình tím than mờ nhấp nháy chậm; banner trên: "Đợt {n}: {tên đợt} → trụ {X}" + đồng hồ đếm 15 s + dòng `wave.status` của trụ bị nhắm gần nhất ("Đang bảo vệ: {x} người · Lá chắn {s}/{r} · Cần thêm {k}"). Mũi tên chỉ đường đổi sang tím. Khi đứng trong vòng: chữ "Bạn đang bảo vệ" + nhân vật tự nắm tay.
+Viền màn hình tím than mờ nhấp nháy chậm; banner trên: "Đợt {n}: {tên đợt} → trụ {X}" + đồng hồ đếm 20 s + dòng `wave.status` của trụ bị nhắm gần nhất ("Đang bảo vệ: {x} người · Lá chắn {s}/{r} · Cần thêm {k}"). Mũi tên chỉ đường đổi sang tím. Khi đứng trong vòng: chữ "Bạn đang bảo vệ" + nhân vật tự nắm tay.
+
+### 4.7 Dẫn đường, dự báo, thông báo (sau chơi thử nội bộ 2026-12-05; làm ở M6, ưu tiên cao nhất)
+- **Dẫn đường khi báo động** (laptop): cột sáng tím ở trụ mục tiêu, cao, thấy từ mọi nơi trên bản đồ; khi trụ mục tiêu nằm ngoài khung nhìn: mũi tên ở mép màn hình chỉ về trụ + khoảng cách (`guide.distance`); vệt sáng trên mặt đất từ nhân vật tới vòng; trên bản đồ nhỏ, trụ mục tiêu nhấp nháy tím. Đã đứng trong vòng thì tắt mọi chỉ dẫn trên, chỉ hiện "Bạn đang bảo vệ".
+- **Dự báo mục tiêu:** 20 s trước `warnAt` của đợt nhắm trụ thấp nhất (`target = "lowest"`), mọi laptop và máy chiếu hiện `forecast.lowest` ("Trụ {X} đang thấp nhất · đợt tới sẽ nhắm vào đây") với `X` = trụ thấp nhất hiện tại, cập nhật theo độ cao. Chỉ để hiển thị: mục tiêu thật vẫn chốt tại `warnAt` (`02` mục 4.2).
+- **Trụ quốc tế chạm trần:** máy chiếu hiện `cap.needDanToc` ("Trụ Dân tộc cần lên!"); laptop vai Dân tộc hiện banner cấp Quan trọng cùng chữ.
+- **Thông báo 3 cấp:**
+  - *Khẩn* (bắt đầu báo động, kết quả đòn): chữ lớn giữa màn 1,5 s + âm thanh + viền màn hình nhấp nháy, rồi thu thành banner trên.
+  - *Quan trọng* (trụ mình bị nhắm, chạm trần, dự báo): banner màu + icon, giữ tới khi hết tình huống.
+  - *Gợi ý* (các `hint.*`): thanh dưới, chữ to hơn hiện nay, có icon.
+- **Sợi chỉ:** khi cầm, to gấp khoảng 2 lần hiện nay, lơ lửng trên đầu, phát sáng màu vai, có vệt sáng khi chạy; khi giao, bay xoắn vào trụ + chớp sáng + trụ nảy nhẹ; phải nhìn rõ trên máy chiếu.
 
 ### 4.6 Tổng kết cá nhân
 Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi viện, lần bảo vệ, đúng/tổng); danh sách câu mình sai (câu, đáp án đúng, giải thích), cuộn được.
@@ -91,12 +101,12 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | Pha | Bố cục |
 |---|---|
 | LOBBY | Trái 40%: **link ngắn** (56 px, ví dụ `bit.ly/mattranchung`) + **mã phòng** 120 px; QR nhỏ hơn bên dưới (cho ai muốn quét để lấy link). Laptop thường không quét QR, nên link ngắn và mã là kênh chính. Phải 60%: cảnh 3D quảng trường; dưới là 4 cột tên theo vai (màu + huy hiệu + số người). MC nhập link ngắn một lần trong ô cài đặt, lưu `localStorage`. |
-| RULES | 3 luật lớn kèm hình minh họa; dòng nhỏ "Quy ước mô phỏng: trụ quốc tế cao hơn trụ Dân tộc tối đa 10%."; đếm ngược 3-2-1 toàn màn. |
-| PLAY | Cảnh 3D toàn bản đồ; góc trên trái: đồng hồ 72 px; cạnh phải: 4 thanh trụ lớn có vạch trần và số %; dải sự kiện dưới cùng (tối đa 3 dòng, mỗi dòng ≤ 6 s): "Lan → Á – Phi", "Minh chi viện Đông Dương". Khi báo động: khung tím ở trụ mục tiêu + bảng `wave.status` ("Đang bảo vệ: X người · Lá chắn S/R · Cần thêm K"). |
+| RULES | 3 luật lớn kèm hình minh họa; dòng nhỏ "Quy ước mô phỏng: trụ quốc tế cao hơn trụ Dân tộc tối đa 10%."; đồng hồ gợi ý nhỏ cho MC (`rulesSec`, không tự chuyển); sau khi MC bấm "Bắt đầu": đếm ngược 3-2-1 toàn màn. |
+| PLAY | Cảnh 3D toàn bản đồ; góc trên trái: đồng hồ 72 px; cạnh phải: 4 thanh trụ lớn có vạch trần và số %; dải sự kiện dưới cùng (tối đa 3 dòng, mỗi dòng ≤ 6 s): "Lan → Á – Phi", "Minh chi viện Đông Dương". Khi báo động: khung tím ở trụ mục tiêu + bảng `wave.status` ("Đang bảo vệ: X người · Lá chắn S/R · Cần thêm K"); M6 thêm mũi tên lớn chỉ vào trụ mục tiêu + số người còn thiếu, dự báo mục tiêu và `cap.needDanToc` (mục 4.7). |
 | RESULTS | 4 bước (xem mục 6). |
 | DEBRIEF | 4 dòng chốt bài + 2 câu hỏi thảo luận + số sao nhỏ ở góc. |
 
-## 6. Màn tổng kết (90 s, máy chiếu)
+## 6. Màn tổng kết (máy chiếu; MC bấm "Tiếp" sang từng bước, thời lượng dưới đây là gợi ý, tổng `resultsSec` = 90 s)
 
 | Bước | Thời lượng | Nội dung |
 |---|---|---|
@@ -145,6 +155,9 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `wave.blocked` | Đã chặn đứng đòn đánh! |
 | `wave.hit` | Trụ {X} bị đánh tụt {d}% |
 | `wave.defending` | Bạn đang bảo vệ |
+| `forecast.lowest` | Trụ {X} đang thấp nhất · đợt tới sẽ nhắm vào đây (M6, mục 4.7) |
+| `cap.needDanToc` | Trụ Dân tộc cần lên! (M6, mục 4.7) |
+| `guide.distance` | {d} m (M6, mục 4.7: khoảng cách cạnh mũi tên mép màn hình) |
 | `host.waiting` | Đang chờ máy MC kết nối lại… |
 | `host.hidden` | Tab MC đang bị ẩn: hãy để tab này ở phía trước |
 | `tab.other` | Game đang mở ở tab khác |

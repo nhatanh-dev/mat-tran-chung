@@ -193,7 +193,7 @@ test('E2E-03 người chơi offline 10 s: hành động gửi bù đúng 1 lần
   expect(errors).toEqual([]);
 });
 
-/** Chuẩn bị cửa sổ báo động đợt 1: 2 người cùng đứng trong vòng trụ mục tiêu (đủ minRequired = 2). */
+/** Chuẩn bị cửa sổ báo động đợt 1: 2 người cùng đứng trong vòng trụ mục tiêu (lá chắn 2 ≥ required). */
 async function alarmSetup(browser: Browser, errors: Errors) {
   const { page: host, code } = await openHost(browser, errors);
   const a = await joinPlayer(browser, code, 'Hoa', errors);

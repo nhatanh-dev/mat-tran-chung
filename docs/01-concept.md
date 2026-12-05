@@ -62,9 +62,9 @@ Ba câu luật người chơi cần nhớ:
 | Giai đoạn | Thời gian |
 |---|---|
 | Vào phòng và làm quen điều khiển | 75 giây (MC bấm chuyển khi sẵn sàng) |
-| Chốt luật (gồm đếm ngược 3 giây) | 15 giây |
+| Hiện luật, MC bấm "Bắt đầu" (đếm ngược 3 giây) | ~15 giây (MC quyết) |
 | Chơi (3 đợt báo động) | 210 giây |
-| Tổng kết | 90 giây |
+| Tổng kết (MC bấm qua 4 bước) | ~90 giây |
 | MC tương tác, liên hệ bài học | 60 giây |
 
 ## Kết thúc

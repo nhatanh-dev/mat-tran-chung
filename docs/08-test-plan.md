@@ -81,7 +81,7 @@ Theo `06-ui-ux.md` mục 10, mọi màn ở 4 độ phân giải, 0 lỗi tràn/
 - Ngắt mạng hoàn toàn máy MC sau khi trang đã tải; bật "Chế độ một máy"; chơi trọn 7:30 với 1 người bấm thay lớp. Đạt khi không cần mạng, không lỗi, kết quả hiện đúng.
 
 ## 8. Playtest người thật · Bắt buộc trước bàn giao
-1. **Vòng 1 (≥ 8 người thật + 25 bot loadtest):** nhóm tự chơi 2 ván. Ghi lại: có ai không hiểu phải làm gì sau thẻ vai không; 15 s báo động có kịp không; chữ có đọc được không.
+1. **Vòng 1 (≥ 8 người thật + 25 bot loadtest):** nhóm tự chơi 2 ván. Ghi lại: có ai không hiểu phải làm gì sau thẻ vai không; 20 s báo động có kịp không, có gom được cả lớp không; chữ có đọc được không.
 2. **Vòng 2 (tổng duyệt tại phòng học thật hoặc Wi-Fi trường):** máy chiếu thật, ≥ 15 laptop thật. Chạy đúng kịch bản MC 7:30.
 
 Phiếu hỏi nhanh sau mỗi vòng (1–5 điểm): hiểu luật trong 30 s đầu; điều khiển dễ; báo động kịp chạy; chữ dễ đọc; muốn chơi lại. **Đạt khi** trung bình mỗi mục ≥ 4 và không có lỗi chặn ván.

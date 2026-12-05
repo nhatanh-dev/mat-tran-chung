@@ -11,7 +11,7 @@ import {
 } from '../engine/questions';
 import { rngFrom } from '../engine/rng';
 import type { Role, Vec } from '../engine/types';
-import { distance } from '../engine/waves';
+import { distance, pickGuardTarget } from '../engine/waves';
 import { stateTime } from './hostLoop';
 import type { ClientTransport, PosMsg, PState, PublicState } from './types';
 
@@ -126,17 +126,18 @@ export class LocalBots {
     }
   }
 
+  /** Bot "balanced" (tools/sim): khoảng alarmGuardShare số người ra vòng, chia đều theo required. */
   private assignGuards(st: PublicState) {
     this.waveSeen = st.wave?.index ?? -1;
     for (const bot of this.bots) bot.guard = null;
-    if (!st.wave) return;
-    for (const target of st.wave.targets) {
-      const c = this.b.map.pillars[target];
-      this.bots
-        .filter((x) => !x.guard && x.ps?.role)
-        .sort((x, y) => distance(x.pos, c) - distance(y.pos, c))
-        .slice(0, st.wave.required + 1)
-        .forEach((x) => (x.guard = target));
+    const wave = st.wave;
+    if (!wave) return;
+    const count = new Map<Role, number>(),
+      share = this.b.botTargets.humanModel.alarmGuardShare;
+    for (const bot of this.bots) {
+      if (!bot.ps?.role || bot.rand() >= share) continue;
+      bot.guard = pickGuardTarget(bot.pos, wave.targets, wave.required, count, this.b);
+      count.set(bot.guard, (count.get(bot.guard) ?? 0) + 1);
     }
   }
 
@@ -148,8 +149,8 @@ export class LocalBots {
       bot.queueKey = qkey;
       bot.queue = createQueue(this.bank, role, queueSeed(this.room, st.round, bot.net.uid), ps.answered);
     }
-    if (bot.guard) {
-      bot.card = null;
+    // Đang mở thẻ thì trả lời xong mới đi; cầm chỉ thì chi viện trụ mình bảo vệ (nếu không phải trụ mình).
+    if (bot.guard && !bot.card && !(ps.carrying && bot.guard !== role)) {
       const c = m.pillars[bot.guard],
         d = distance(bot.pos, c),
         r = (m.ringInner + m.ringOuter) / 2;
@@ -161,9 +162,10 @@ export class LocalBots {
     }
     if (ps.carrying) {
       bot.card = null;
-      let to: Role = role;
+      let to: Role = bot.guard ?? role;
       const other = st.wave?.targets.filter((r) => r !== role) ?? [];
-      for (const r of other) if (distance(bot.pos, m.pillars[r]) < distance(bot.pos, m.pillars[to])) to = r;
+      if (!bot.guard)
+        for (const r of other) if (distance(bot.pos, m.pillars[r]) < distance(bot.pos, m.pillars[to])) to = r;
       const c = m.pillars[to];
       if (distance(bot.pos, c) <= m.deliverRadius - 0.3) {
         if (t >= bot.deliverAt) {

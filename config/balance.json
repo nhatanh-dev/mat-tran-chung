@@ -41,18 +41,18 @@
       { "id": "s2", "pool": "shared", "x": -4.95, "z": -4.95 },
       { "id": "s3", "pool": "shared", "x": 4.95,  "z": 4.95 },
       { "id": "s4", "pool": "shared", "x": -4.95, "z": 4.95 },
-      { "id": "dt1", "pool": "dan_toc", "x": 0,    "z": 7.2 },
-      { "id": "dt2", "pool": "dan_toc", "x": 7.2,  "z": 0 },
-      { "id": "dt3", "pool": "dan_toc", "x": -7.2, "z": 0 },
-      { "id": "dd1", "pool": "dong_duong", "x": 0,     "z": -26 },
-      { "id": "dd2", "pool": "dong_duong", "x": 7,     "z": -22 },
-      { "id": "dd3", "pool": "dong_duong", "x": -7,    "z": -22 },
-      { "id": "ap1", "pool": "a_phi", "x": 22.5,  "z": 13 },
-      { "id": "ap2", "pool": "a_phi", "x": 22,    "z": 4 },
-      { "id": "ap3", "pool": "a_phi", "x": 14.5,  "z": 17 },
-      { "id": "tg1", "pool": "the_gioi", "x": -22.5, "z": 13 },
-      { "id": "tg2", "pool": "the_gioi", "x": -22,   "z": 4 },
-      { "id": "tg3", "pool": "the_gioi", "x": -14.5, "z": 17 }
+      { "id": "dt1", "pool": "dan_toc", "x": 10.4, "z": -6.0 },
+      { "id": "dt2", "pool": "dan_toc", "x": 0.0, "z": 12.0 },
+      { "id": "dt3", "pool": "dan_toc", "x": -10.4, "z": -6.0 },
+      { "id": "dd1", "pool": "dong_duong", "x": 10.4, "z": -24.0 },
+      { "id": "dd2", "pool": "dong_duong", "x": -10.4, "z": -24.0 },
+      { "id": "dd3", "pool": "dong_duong", "x": 12.0, "z": -18.0 },
+      { "id": "ap1", "pool": "a_phi", "x": 15.6, "z": 21.0 },
+      { "id": "ap2", "pool": "a_phi", "x": 26.0, "z": 3.0 },
+      { "id": "ap3", "pool": "a_phi", "x": 9.6, "z": 19.4 },
+      { "id": "tg1", "pool": "the_gioi", "x": -26.0, "z": 3.0 },
+      { "id": "tg2", "pool": "the_gioi", "x": -15.6, "z": 21.0 },
+      { "id": "tg3", "pool": "the_gioi", "x": -21.6, "z": -1.4 }
     ],
     "spawnRadiusAroundOwnPillar": 4
   },
@@ -67,7 +67,7 @@
     "initial": 10,
     "floor": 10,
     "max": 100,
-    "threadsPerMemberToFill": 15,
+    "threadsPerMemberToFill": 14,
     "minEffectiveMembers": 3,
     "ceilingMargin": 10,
     "pendingMax": 40
@@ -81,16 +81,17 @@
   },
 
   "waves": [
-    { "id": 1, "name": "Chia để trị",   "warnAt": 40,  "impactAt": 55,  "target": "lowest", "topic": "forces",               "damage": 25, "requiredFrac": 0.25 },
-    { "id": 2, "name": "Gieo thù hằn",  "warnAt": 100, "impactAt": 115, "target": "lowest", "topic": "people_vs_aggressor",  "damage": 25, "requiredFrac": 0.25 },
-    { "id": 3, "name": "Tổng tấn công", "warnAt": 160, "impactAt": 175, "target": "all",    "topic": "mixed",                "damage": 15, "requiredFrac": 0.10 }
+    { "id": 1, "name": "Chia để trị",   "warnAt": 40,  "impactAt": 60,  "target": "lowest", "topic": "forces",               "damage": 25, "requiredFrac": 0.8 },
+    { "id": 2, "name": "Gieo thù hằn",  "warnAt": 100, "impactAt": 120, "target": "lowest", "topic": "people_vs_aggressor",  "damage": 25, "requiredFrac": 0.8 },
+    { "id": 3, "name": "Tổng tấn công", "warnAt": 160, "impactAt": 180, "target": "all",    "topic": "mixed",                "damage": 15, "requiredFrac": 0.2 }
   ],
   "targetTieBreakOrder": ["dong_duong", "a_phi", "the_gioi", "dan_toc"],
 
   "shield": {
     "defenderWeight": 1,
     "supportThreadWeight": 1,
-    "minRequired": 2
+    "minRequired": 1,
+    "maxTotalRequiredFrac": 0.9
   },
 
   "stars": [
@@ -136,6 +137,6 @@
     "balanced_acc80":  { "minStars": 3, "minShare": 0.6 },
     "noDanToc_acc80":  { "maxStars": 1, "minShare": 0.8 },
     "balanced_any":    { "maxZeroStarShare": 0.1 },
-    "humanModel": { "answerSecMin": 4, "answerSecMax": 10, "idleChancePerCycle": 0.1, "idleSec": 3 }
+    "humanModel": { "answerSecMin": 4, "answerSecMax": 10, "idleChancePerCycle": 0.1, "idleSec": 3, "alarmGuardShare": 0.85 }
   }
 }

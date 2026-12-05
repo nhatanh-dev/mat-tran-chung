@@ -91,7 +91,8 @@ Ba đợt theo `balance.waves`. Mỗi đợt có `warnAt` (bắt đầu cảnh b
 - Mục tiêu **cố định** trong suốt cửa sổ cảnh báo, không đổi khi độ cao thay đổi.
 
 ### 4.3 Lá chắn và số người cần
-- `required` (mỗi trụ mục tiêu) `= max(minRequired, ceil(requiredFrac × N_warn))`, với `N_warn` là `N` tại `warnAt`.
+- `required` (mỗi trụ mục tiêu) `= max(minRequired, ceil(requiredFrac × N_warn))`, với `N_warn` là `N` tại `warnAt`. Báo động **gom cả lớp**: `requiredFrac` = 0,8 ở đợt 1–2 (một trụ), 0,2 mỗi trụ ở đợt 3 (bốn trụ); `minRequired` = 1.
+- **Trần tổng:** tổng `required` của mọi trụ mục tiêu trong một đợt ≤ `floor(maxTotalRequiredFrac × N_warn)` (`maxTotalRequiredFrac` = 0,9). Vượt trần thì chia đều: `required = max(1, floor(trần / số trụ mục tiêu))`. Ví dụ: N = 3, đợt 1 → 2; đợt 3 → 1 mỗi trụ. N = 30 → đợt 1: 24; đợt 3: 6 mỗi trụ.
 - Lá chắn của trụ `p` tại thời điểm `impactAt`:
   `shield[p] = defenderWeight × (số người hoạt động đang trong vòng bảo vệ của p, mọi vai) + supportThreadWeight × (số sợi chỉ chi viện giao cho p trong cửa sổ)`.
 - Người đang mở thẻ câu hỏi vẫn được tính nếu đang đứng trong vòng (đèn không nằm trong vòng nên trường hợp này hiếm).
@@ -113,8 +114,8 @@ ghi event impact{wave, p, shield, required, dmg, defenders: [uid...]}
 - `shield ≥ required`: chặn hoàn toàn, hiệu ứng "vòng tay khép kín" vàng. Đây là phần "thưởng" của vòng tay; không có điểm cộng riêng.
 - Trụ bị đánh trúng: hiệu ứng nứt + tụt; **không bao giờ dưới `floor`** (không có "sập").
 
-### 4.6 Kiểm tra 15 giây có đủ để di chuyển
-Theo bản đồ chuẩn: tâm → trụ quốc tế 18 đơn vị (3,0 s), trụ quốc tế → trụ quốc tế khác 31,2 đơn vị (5,2 s), với `speed = 6`. Cửa sổ 15 giây đủ để: trả lời nốt một thẻ (≤ 8 s) rồi chạy xa nhất (5,2 s). Tiêu chí nghiệm thu trong `08-test-plan.md` (T-MOVE-01): bot từ đèn xa nhất tới vòng của trụ xa nhất ≤ 8 s; playtest thật ≥ 80% người được hỏi trả lời "kịp".
+### 4.6 Kiểm tra 20 giây có đủ để di chuyển
+Cửa sổ cảnh báo 20 s (`warnAt` 40/100/160, `impactAt` 60/120/180). Đèn riêng đặt cách tâm trụ mình 12 m (đèn chung giữ trong quảng trường). Theo bản đồ chuẩn: tâm → trụ quốc tế 18 đơn vị (3,0 s), trụ quốc tế → trụ quốc tế khác 31,2 đơn vị (5,2 s), đèn xa nhất → mép ngoài vòng xa nhất 36,5 đơn vị (6,1 s), với `speed = 6`. Cửa sổ 20 giây đủ để: trả lời nốt một thẻ (≤ 10 s) rồi chạy xa nhất (6,1 s). Tiêu chí nghiệm thu trong `08-test-plan.md` (T-MOVE-01): bot từ đèn xa nhất tới vòng của trụ xa nhất ≤ 8 s; playtest thật ≥ 80% người được hỏi trả lời "kịp".
 
 ## 5. Cân bằng theo sĩ số và mất kết nối
 - `delta(q)` dùng `M[q]` **tại thời điểm giao**, có sàn `minEffectiveMembers`: trụ ít người không bị chậm vô lý, trụ nhiều người không đầy quá nhanh.

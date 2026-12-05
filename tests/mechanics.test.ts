@@ -152,9 +152,25 @@ it('D06 lá chắn thừa giữ nguyên độ cao', () => {
   expect(applyImpact(p, [dt], wave, 2, none, { ...support, dan_toc: 10 }, members, b).dan_toc!.dmg).toBe(0);
   expect(p[dt].h).toBe(b.pillars.max);
 });
-it('D07 số người cần có sàn và tránh sai số ceil', () => {
-  expect(requiredFor(6, wave, b)).toBe(b.shield.minRequired);
-  expect(requiredFor(30, { ...wave, requiredFrac: 0.1 + Number.EPSILON }, b)).toBe(3);
+it('D07 số người cần có sàn, có trần 0,9 × N và tránh sai số ceil', () => {
+  const wave3 = b.waves[2]!;
+  expect(requiredFor(6, wave, 1, b)).toBe(5); // ceil(0,8 × 6) = 5 ≤ floor(0,9 × 6) = 5
+  expect(requiredFor(2, wave3, 4, b)).toBe(1); // tối thiểu 1 mỗi trụ dù tổng vượt trần
+  expect(requiredFor(30, { ...wave, requiredFrac: 0.1 + Number.EPSILON }, 1, b)).toBe(3);
+});
+// docs/02 mục 4.3: đợt 1 (0,8; 1 trụ) và đợt 3 (0,2; 4 trụ), trần tổng floor(0,9 × N).
+it.each([
+  [3, 2, 1], // đợt 1: ceil(2,4) = 3 > trần 2 → 2; đợt 3: 4 × 1 > trần 2 → chia đều, tối thiểu 1
+  [5, 4, 1],
+  [20, 16, 4],
+  [30, 24, 6],
+  [40, 32, 8],
+])('D07 required N = %i: đợt 1 = %i, đợt 3 = %i mỗi trụ', (n, w1, w3) => {
+  expect(b.waves[0]!.requiredFrac).toBe(0.8);
+  expect(b.waves[2]!.requiredFrac).toBe(0.2);
+  expect(requiredFor(n, b.waves[0]!, 1, b)).toBe(w1);
+  expect(requiredFor(n, b.waves[2]!, 4, b)).toBe(w3);
+  expect(w1).toBeLessThanOrEqual(Math.floor(0.9 * n));
 });
 it('D08 vòng chồng nhau chọn tâm gần hơn', () => {
   const config = structuredClone(b);

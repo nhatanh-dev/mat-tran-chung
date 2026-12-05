@@ -83,6 +83,7 @@ export const balanceSchema = z
       defenderWeight: sec,
       supportThreadWeight: sec,
       minRequired: z.number().int().positive(),
+      maxTotalRequiredFrac: frac,
     }),
     stars: z
       .array(
@@ -126,6 +127,7 @@ export const balanceSchema = z
         answerSecMax: sec,
         idleChancePerCycle: frac,
         idleSec: sec,
+        alarmGuardShare: frac,
       }),
     }),
   })

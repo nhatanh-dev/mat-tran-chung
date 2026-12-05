@@ -67,7 +67,7 @@ export function simulate(log: readonly GameEvent[], b: Balance, transform: 'iden
       case 'wave_warn': {
         const wave = b.waves.find((w) => w.id === e.wave)!;
         targets = selectTargets(p, wave, b);
-        required = requiredFor(e.N, wave, b);
+        required = requiredFor(e.N, wave, targets.length, b);
         support = byRole(() => 0);
         foreignSeconds.clear();
         break;

@@ -13,14 +13,14 @@ Màn chiếu: link ngắn, mã phòng, quảng trường 3D, tên hiện theo 4 
 
 > "Trò này cả lớp **cùng thắng hoặc cùng chưa đạt**. Có bốn trụ: Dân tộc, Đông Dương, Á – Phi, Thế giới, đúng bốn tầng mặt trận mình vừa học."
 
-MC máy theo dõi số người; khi ~90% lớp đã vào hoặc tới 1:15 → bấm **"Chốt luật"**.
+MC máy theo dõi số người; khi ~90% lớp đã vào hoặc tới 1:15 → bấm **"Hiện luật"**.
 
-## 1:15 – 1:30 · Chốt luật (RULES, 15 s)
-Màn chiếu tự hiện 3 luật. MC đọc nhanh:
+## 1:15 – 1:30 · Luật (RULES, ~15 s, MC quyết)
+Màn chiếu hiện 3 luật (không tự chuyển; góc màn có đồng hồ gợi ý 15 s). MC đọc nhanh:
 
 > "Một: trả lời đúng thì nhận sợi chỉ, mang về trụ mình. Hai: trụ quốc tế chỉ cao hơn trụ Dân tộc tối đa 10%, vì đại đoàn kết dân tộc là cơ sở. Ba: có báo động thì chạy tới trụ bị nhắm, đứng thành vòng tay."
 
-Đếm ngược 3-2-1 tự chạy.
+Đọc xong, MC máy bấm **"Bắt đầu"**: đếm ngược 3-2-1 rồi vào chơi.
 
 ## 1:30 – 5:00 · Chơi (PLAY, 210 s)
 MC không cần nói nhiều; chỉ "bình luận trận đấu" theo màn chiếu:
@@ -28,15 +28,15 @@ MC không cần nói nhiều; chỉ "bình luận trận đấu" theo màn chi�
 | Mốc trong game | Gợi ý MC |
 |---|---|
 | ~0:20 | "Trụ Dân tộc đang thấp, các trụ quốc tế sắp chạm trần rồi!" (nếu đúng) |
-| 0:40 (đợt 1 cảnh báo) | "Báo động! Kẻ thù chia để trị, nhắm vào trụ {X}. Ai ở gần thì chạy tới vòng tay!" |
-| 0:55 | Đọc kết quả: "Chặn được rồi!" hoặc "Trụ {X} bị đánh tụt, vì đứng một mình." |
+| 0:40 (đợt 1 cảnh báo) | "Báo động! Kẻ thù chia để trị, nhắm vào trụ {X}. Cả lớp chạy tới vòng tay!" (cần khoảng 80% lớp) |
+| 1:00 | Đọc kết quả: "Chặn được rồi!" hoặc "Trụ {X} bị đánh tụt, vì đứng một mình." |
 | 1:40 (đợt 2) | "Đợt này kẻ thù gieo thù hằn. Nhớ: nhân dân nước khác không phải kẻ thù." |
 | 2:40 (đợt 3) | "Tổng tấn công cả bốn trụ! Chia nhau ra!" |
 | 3:20 | "Mười giây cuối!" |
 
 MC máy: chỉ bấm "Tạm dừng" khi có sự cố; nếu một trụ báo "không còn người chơi", bấm "Chuyển 1 người".
 
-## 5:00 – 6:30 · Tổng kết (RESULTS, 90 s, tự chạy 4 bước)
+## 5:00 – 6:30 · Tổng kết (RESULTS, ~90 s, MC bấm "Tiếp" qua 4 bước)
 1. **Sao:** "Lớp mình được {n} sao: {thông báo}. Trụ thấp nhất là {X}."
 2. **Phản thực:** chỉ vào biểu đồ.
    > "Đường xám là nếu mỗi trụ chỉ lo phần mình. Đường kia là nếu bỏ bê trụ Dân tộc. Đây là mô phỏng từ chính dữ liệu ván vừa rồi."
@@ -45,6 +45,7 @@ MC máy: chỉ bấm "Tạm dừng" khi có sự cố; nếu một trụ báo "k
 4. **Danh hiệu:** xướng tên Người kiến tạo, Người bảo vệ, Chiến sĩ đoàn kết, mời lớp vỗ tay.
 
 ## 6:30 – 7:30 · Liên hệ bài học (DEBRIEF, 60 s)
+Tới đây sau khi MC máy bấm "Tiếp" ở bước 4 của tổng kết.
 Màn chiếu hiện 4 dòng chốt và 2 câu hỏi. MC hỏi 1–2 bạn:
 
 > "Lúc báo động, vì sao có trụ bị bỏ lại?" → dẫn tới: không đoàn kết thì bị chia để trị, đánh lẻ từng nơi.

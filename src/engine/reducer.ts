@@ -133,9 +133,9 @@ function milestone(s: GameState, b: Balance) {
 function step(s: GameState, t: number, b: Balance) {
   const wave = b.waves[s.waveIndex];
   if (wave && !s.wave && wave.warnAt === t) {
-    const N = total(membersByRole(s)),
-      required = requiredFor(N, wave, b);
-    const targets = selectTargets(s.pillars, wave, b);
+    const N = total(membersByRole(s));
+    const targets = selectTargets(s.pillars, wave, b),
+      required = requiredFor(N, wave, targets.length, b);
     s.wave = { index: s.waveIndex, targets, required, support: byRole(() => 0) };
     record(s, t, {
       type: 'wave_warn',

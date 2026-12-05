@@ -1,6 +1,18 @@
 # Danh sách sửa hình để làm ở M6
 
-Ghi từ review ảnh M2b của người dùng (2026-12-05). Chưa làm ở M2/M3. Mục nào đổi chữ thì thêm vào `strings.vi.ts` và bảng `docs/06` mục 7 khi làm.
+Ghi từ review ảnh M2b và buổi chơi thử nội bộ của người dùng (2026-12-05). Chưa làm ở M2–M4.
+
+## Ưu tiên cao nhất (sau chơi thử nội bộ; spec ở `docs/06` mục 4.7)
+
+A. **Dẫn đường khi báo động:** cột sáng tím ở trụ mục tiêu thấy từ mọi nơi; mũi tên mép màn hình + khoảng cách khi trụ ngoài khung nhìn; vệt sáng trên đất từ nhân vật tới vòng; trụ mục tiêu nhấp nháy tím trên bản đồ nhỏ. Trong vòng thì tắt hết, hiện "Bạn đang bảo vệ". Máy chiếu: mũi tên lớn vào trụ mục tiêu + số người còn thiếu.
+B. **Dự báo mục tiêu:** 20 s trước `warnAt` của đợt `lowest`, hiện "Trụ {X} đang thấp nhất · đợt tới sẽ nhắm vào đây" (chỉ hiển thị).
+C. **Chạm trần:** máy chiếu "Trụ Dân tộc cần lên!"; laptop vai Dân tộc banner Quan trọng.
+D. **Thông báo 3 cấp:** Khẩn (chữ lớn giữa màn 1,5 s + âm thanh + viền nhấp nháy → thu thành banner), Quan trọng (banner màu + icon, giữ tới hết tình huống), Gợi ý (thanh dưới to hơn, có icon).
+E. **Sợi chỉ:** cầm thì to ~2 lần, lơ lửng trên đầu, phát sáng màu vai, vệt sáng khi chạy; giao thì bay xoắn vào trụ + chớp + trụ nảy; rõ trên máy chiếu.
+
+## Sửa hình từ review M2b
+
+Mục nào đổi chữ thì thêm vào `strings.vi.ts` và bảng `docs/06` mục 7 khi làm.
 
 1. **Đèn lồng.** Thân đèn sáng màu kem/vàng ấm (vật liệu tự phát sáng, không ăn bóng), cột sáng ngắn còn khoảng 1/2 và mờ hơn, thêm vòng sáng nhấp nháy dưới chân. Hiện thân đèn tối, nhìn như cái búa hoặc biển báo.
 2. **Thẻ vai.** Thêm nhãn ngắn dưới 3 icon luật: "Trả lời → sợi chỉ", "Trần nội lực", "Vòng tay" (khóa mới trong `strings.vi.ts` + bảng `docs/06` mục 7; `→` hiển thị bằng icon như các chuỗi khác).

@@ -8,8 +8,16 @@ export function selectTargets(p: Pillars, wave: Wave, b: Balance): Role[] {
   if (wave.target === 'all') return [...b.roles.order];
   return [b.targetTieBreakOrder.reduce((best, r) => (p[r].h < p[best].h ? r : best))];
 }
-export const requiredFor = (n: number, wave: Wave, b: Balance) =>
-  Math.max(b.shield.minRequired, Math.ceil(wave.requiredFrac * n - 1e-9));
+/**
+ * Số người cần cho **mỗi** trụ mục tiêu (docs/02 mục 4.3). Tổng của mọi trụ mục tiêu không vượt
+ * floor(maxTotalRequiredFrac × N); vượt thì chia đều trần cho các trụ, tối thiểu 1 mỗi trụ.
+ * −1e-9 / +1e-9: tránh sai số dấu phẩy động (0,1 × 30 = 3,0000000000000004).
+ */
+export function requiredFor(n: number, wave: Wave, targets: number, b: Balance) {
+  const each = Math.max(b.shield.minRequired, Math.ceil(wave.requiredFrac * n - 1e-9));
+  const cap = Math.floor(b.shield.maxTotalRequiredFrac * n + 1e-9);
+  return each * targets <= cap ? each : Math.max(1, Math.floor(cap / targets));
+}
 export const shieldValue = (defenders: number, support: number, b: Balance) =>
   defenders * b.shield.defenderWeight + support * b.shield.supportThreadWeight;
 export function ringOf(pos: Vec | null, b: Balance): Role | null {
@@ -44,4 +52,21 @@ export function applyImpact(
     applyPending(p, r, delta(members[r], b), b);
   }
   return hits;
+}
+
+/**
+ * Bot (không phải luật): trụ mục tiêu để một người ra bảo vệ. Ưu tiên trụ gần nhất còn thiếu
+ * người so với required; đủ cả thì trụ gần nhất.
+ */
+export function pickGuardTarget(
+  pos: Vec,
+  targets: Role[],
+  required: number,
+  assigned: Map<Role, number>,
+  b: Balance,
+) {
+  const near = (list: Role[]) =>
+    list.reduce((a, c) => (distance(pos, b.map.pillars[c]) < distance(pos, b.map.pillars[a]) ? c : a));
+  const open = targets.filter((r) => (assigned.get(r) ?? 0) < required);
+  return near(open.length ? open : targets);
 }

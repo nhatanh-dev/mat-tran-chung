@@ -19,7 +19,7 @@ Mỗi dòng là một yêu cầu phải có **test** (unit, bot hoặc thủ cô
 | A11 | Người tải lại trang trong LOBBY | Giữ tên và vai (cùng uid ẩn danh trong trình duyệt) | thủ công + e2e |
 | A12 | Mở game ở 2 tab cùng trình duyệt | Tab mới thắng; tab cũ hiện "Game đang mở ở tab khác" và ngừng gửi dữ liệu | e2e |
 | A13 | Mở game ở chế độ ẩn danh/trình duyệt khác | Là người chơi mới (uid mới) | thủ công |
-| A14 | Ít hơn `minPlayersToStart` người | Nút "Chốt luật" mờ, tooltip "Cần ít nhất 4 người" | unit |
+| A14 | Ít hơn `minPlayersToStart` người | Nút "Hiện luật" mờ, tooltip "Cần ít nhất 4 người" | unit |
 | A15 | Vào muộn trong PLAY trước `lateJoinCutoffSec` | Gán vai theo thiếu hụt; xuất hiện cạnh trụ; chơi ngay | bot |
 | A16 | Vào muộn sau `lateJoinCutoffSec` | Chế độ xem | bot |
 
@@ -69,7 +69,7 @@ Mỗi dòng là một yêu cầu phải có **test** (unit, bot hoặc thủ cô
 | D04 | Người đứng ở mép vòng (`d` đúng bằng `ringOuter`) | Tính là trong vòng (bao gồm biên) | unit |
 | D05 | Người mất kết nối khi đang đứng trong vòng | Không tính tại `impactAt` | unit |
 | D06 | Lá chắn vượt `required` | Thiệt hại 0; hiệu ứng "vòng tay khép kín"; phần dư không cộng gì | unit |
-| D07 | `N_warn` nhỏ (ví dụ 6) | `required = max(minRequired, ceil(frac × 6))` = 2 | unit |
+| D07 | `N_warn` nhỏ (ví dụ 3, 5, 6) | `required = max(minRequired, ceil(frac × N))`, tổng các trụ ≤ `floor(0,9 × N)`, tối thiểu 1 mỗi trụ (N = 3: đợt 1 = 2, đợt 3 = 1 mỗi trụ; N = 6: đợt 1 = 5) | unit |
 | D08 | Đợt 3: một người đứng giữa hai vòng | Chỉ tính cho một vòng (gần tâm trụ nhất) | unit |
 | D09 | Đòn đánh khi máy MC đang mất kết nối | Đồng hồ game dừng (PAUSED); đòn chỉ xảy ra khi máy MC hoạt động lại và `t` tới `impactAt` | e2e |
 | D10 | MC bấm "Tạm dừng" trong cửa sổ cảnh báo | Mọi mốc dời đúng bằng thời gian dừng; nhân vật đứng yên; thẻ câu hỏi khóa | unit + e2e |

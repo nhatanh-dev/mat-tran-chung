@@ -62,3 +62,8 @@
 - **Để M4 (người dùng chốt):** "Đang gửi…" sau 2 s; tên người khác hiển thị theo tên đã khử trùng.
 - **Lệch docs/05:** ghi trong báo cáo M3 cho người dùng (dạng `state`, chuỗi JSON, `ctrl` để M4, "Đang gửi…").
 - **Quyết định mới:** ADR-17 (lưu dữ liệu), ADR-18 (emulator), ADR-19 (màn vào phòng).
+
+### 2026-12-05 · Điều chỉnh sau chơi thử nội bộ (trước M4)
+- **Luật (người dùng chốt):** báo động gom cả lớp: `requiredFrac` đợt 1–2 = 0,8, đợt 3 = 0,2 mỗi trụ; `minRequired` = 1; trần tổng `floor(maxTotalRequiredFrac × N)` với `maxTotalRequiredFrac` = 0,9, vượt thì chia đều, tối thiểu 1 mỗi trụ (`waves.requiredFor` nhận thêm số trụ mục tiêu). Cửa sổ cảnh báo 20 s (`impactAt` 60/120/180). Đèn riêng cách tâm trụ 12 m (đèn chung giữ trong quảng trường); T-MOVE-01 6,09 s. Test D07 cho N = 3, 5, 20, 30, 40 ở đợt 1 và 3.
+- **Bot:** `balanced`/`noDanToc` (sim) và bot cục bộ `?dev=1`: khoảng 85% ra vòng (`humanModel.alarmGuardShare`), chia theo `required` (`waves.pickGuardTarget`), đang mở thẻ thì trả lời xong mới đi. `npm run sim`: `threadsPerMemberToFill` 15 → 14, mọi `botTargets` đạt, 0 lỗi; nhật ký ở `tools/sim/report.md`.
+- **Docs:** `02` mục 4.3/4.6, `03` (máy trạng thái MC mới: "Hiện luật", "Bắt đầu" + đếm ngược, "Tiếp" từng bước RESULTS; dòng thời gian), `04` D07/A14, `06` (mục 4.7 dẫn đường, dự báo, thông báo 3 cấp, sợi chỉ; 3 chữ mới cho M6), `09`, `01`, `08`; `m6-polish.md` thêm mục ưu tiên cao nhất A–E. Luồng MC mới triển khai ở M4.

@@ -12,7 +12,7 @@ import {
 import { createGame, hostReduce, type GameState } from '../../src/engine/reducer';
 import { rngFrom } from '../../src/engine/rng';
 import type { Action, Role, Vec } from '../../src/engine/types';
-import { distance } from '../../src/engine/waves';
+import { distance, pickGuardTarget } from '../../src/engine/waves';
 
 export const strategies = ['selfish', 'balanced', 'allSupport', 'noDanToc', 'random'] as const;
 export type Strategy = (typeof strategies)[number];
@@ -96,11 +96,12 @@ export function botGame(
       for (const bot of bots) bot.guard = null;
       if (warning) {
         if (strategy === 'balanced' || strategy === 'noDanToc') {
-          for (const r of warning.targets) {
-            const closest = bots
-              .filter((bot) => !bot.guard)
-              .sort((a, c) => distance(a.pos, centers[r]) - distance(c.pos, centers[r]));
-            for (const bot of closest.slice(0, warning.required)) bot.guard = r;
+          // Khoảng alarmGuardShare số người ra vòng, chia theo required (pickGuardTarget).
+          const assigned = new Map<Role, number>();
+          for (const bot of bots) {
+            if (rand() >= model.alarmGuardShare) continue;
+            bot.guard = pickGuardTarget(bot.pos, warning.targets, warning.required, assigned, b);
+            assigned.set(bot.guard, (assigned.get(bot.guard) ?? 0) + 1);
           }
         } else if (strategy !== 'selfish')
           for (const bot of bots) {
@@ -137,14 +138,16 @@ export function botGame(
       )
         delivery = closest;
       if (bot.guard && delivery === bot.role && strategy !== 'allSupport') delivery = null;
-      if (bot.guard && bot.card) {
+      // balanced/noDanToc: đang mở thẻ thì trả lời xong mới ra vòng; chiến lược khác bỏ thẻ ngay.
+      const finishing = !!bot.guard && !!bot.card && (strategy === 'balanced' || strategy === 'noDanToc');
+      if (bot.guard && bot.card && !finishing) {
         onClosed(bot.queue, bot.card.id);
         bot.card = null;
       }
       if (delivery) {
         if (walk(bot, centers[delivery], b.map.deliverRadius, b.movement.speed))
           act = { type: 'deliver', round: s.round, pillar: delivery };
-      } else if (bot.guard) {
+      } else if (bot.guard && !finishing) {
         const c = centers[bot.guard],
           d = distance(bot.pos, c);
         if (d < b.map.ringInner || d > b.map.ringOuter) {
