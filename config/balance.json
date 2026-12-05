@@ -13,7 +13,8 @@
     "lateJoinCutoffSec": 180,
     "emptyPillarWarnSec": 15,
     "tickerLineSec": 6,
-    "endConfirmSec": 3
+    "endConfirmSec": 3,
+    "forecastSec": 20
   },
 
   "roles": {

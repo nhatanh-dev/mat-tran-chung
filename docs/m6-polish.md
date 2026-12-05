@@ -1,5 +1,7 @@
 # Danh sách sửa hình để làm ở M6
 
+> **Trạng thái sau M5-6 (2026-12-05):** đã làm A–E và mục 1–5 (riêng mục 5 chỉ phần viền nhấp nháy + tô trong suốt). **Bỏ** theo người dùng chốt: mây đen (mục 5), mục 6 (atlas bảng tên), mục 7 (4 ô mã phòng, nền 3D màn vào phòng), chi tiết mặt nhân vật.
+
 Ghi từ review ảnh M2b và buổi chơi thử nội bộ của người dùng (2026-12-05). Chưa làm ở M2–M4.
 
 ## Ưu tiên cao nhất (sau chơi thử nội bộ; spec ở `docs/06` mục 4.7)

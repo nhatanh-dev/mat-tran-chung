@@ -41,7 +41,9 @@ MC máy: chỉ bấm "Tạm dừng" khi có sự cố; nếu một trụ báo "k
 2. **Phản thực:** chỉ vào biểu đồ.
    > "Đường xám là nếu mỗi trụ chỉ lo phần mình. Đường kia là nếu bỏ bê trụ Dân tộc. Đây là mô phỏng từ chính dữ liệu ván vừa rồi."
    Đọc câu nhận xét trên màn hình (có thể là đoàn kết tốt hơn, hoặc ngang nhau; nói đúng như màn hình hiện).
-3. **Câu hay sai:** đọc đáp án đúng của 3 câu, giải thích một câu ngắn.
+   Màn chiếu không ghi giả định; MC nói nếu lớp hỏi:
+   > "Mỗi trụ tự lo" = mọi sợi chỉ chi viện và thời gian đứng vòng trụ khác được đổi thành sợi chỉ cho trụ của chính mình. "Bỏ bê trụ Dân tộc" = sợi chỉ của trụ Dân tộc chia lần lượt cho 3 trụ quốc tế. Nếu đường cam thấp: "khi bỏ bê trụ Dân tộc, trần nội lực giữ các trụ quốc tế ở mức thấp."
+3. **Câu hay sai:** màn chiếu chỉ có câu hỏi, tỉ lệ sai, đáp án đúng. MC đọc đáp án đúng và tự giải thích một câu ngắn.
 4. **Danh hiệu:** xướng tên Người kiến tạo, Người bảo vệ, Chiến sĩ đoàn kết, mời lớp vỗ tay.
 
 ## 6:30 – 7:30 · Liên hệ bài học (DEBRIEF, 60 s)
@@ -58,7 +60,7 @@ Chốt: "Ba lực lượng là đoàn kết **với ai**. Bốn tầng là tổ 
 
 | Sự cố | Làm gì |
 |---|---|
-| Nhiều bạn không vào được (Wi-Fi, Firebase) | Chuyển sang tab dự phòng → "Chế độ một máy"; chia lớp theo dãy bàn như màn hình hướng dẫn |
+| Nhiều bạn không vào được (Wi-Fi, Firebase hỏng) | Mở `host.html` (trang đã tải sẵn ở tab dự phòng) → **"Chế độ trình diễn (không mạng)"**: máy chiếu chạy một ván bot, MC bấm nút như thường. Lớp xem ván bot; tới tổng kết MC **hỏi miệng** các câu: "Lúc báo động, trụ nào bị bỏ lại?", "Vì sao trụ quốc tế không vượt được trụ Dân tộc?", rồi đọc đáp án đúng của các câu hay sai trên màn chiếu |
 | Máy MC treo/tải lại | Mở lại `host.html` cùng trình duyệt → "Tiếp tục phòng"; nói lớp "đợi 5 giây" |
 | Một bạn đặt tên không phù hợp | Bấm vào tên → đổi thành "Người chơi n"; hoặc bật "Ẩn tên" |
 | Hết giờ thuyết trình | Bấm "Kết thúc sớm" (2 bước), vào thẳng tổng kết |

@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import type { Balance } from '../../engine/balance';
 import { byRole, cap } from '../../engine/pillars';
 import type { GameState } from '../../engine/reducer';
-import { ROLES, type Role } from '../../engine/types';
+import { ROLES, type Role, type Vec } from '../../engine/types';
 import { ringOf } from '../../engine/waves';
 import type { PosMsg } from '../../net/types';
-import { Crowd, lookFor, NAME_Y, type Body } from '../../render/character';
+import { CARRY_LIFT, Crowd, lookFor, NAME_Y, type Body } from '../../render/character';
 import { segmentHitsPillar } from '../../render/labels';
 import { Nameplates, NAMEPLATE_PX, type PlateItem } from '../../render/nameplates';
 import { Stage } from '../../render/scene';
@@ -150,6 +150,19 @@ export class ProjectorScene {
     this.stage.render(now);
   }
 
+  /** Vị trí trên màn (px trong canvas) của điểm ngay trên đỉnh trụ r; null = sau camera. */
+  screen(r: Role) {
+    const c = this.b.map.pillars[r],
+      v = this.tmp.set(c.x, this.world.pillarTop(r) + 3.2, c.z).project(this.stage.camera);
+    if (v.z > 1) return null;
+    const el = this.stage.canvas;
+    return { x: ((v.x + 1) / 2) * el.clientWidth, y: ((1 - v.y) / 2) * el.clientHeight };
+  }
+
+  fly(from: Vec, to: Role) {
+    this.world.fly(from, to);
+  }
+
   /** Vị trí vòng tay quanh trụ mình, chia đều theo thứ tự vào phòng (cố định trong một lần tụ). */
   private assignSlots(s: GameState) {
     const r0 = (this.b.map.ringInner + this.b.map.ringOuter) / 2;
@@ -182,7 +195,7 @@ export class ProjectorScene {
       const body = bodies[o.idx]!,
         it = this.items[o.idx]!;
       it.x = body.x;
-      it.y = NAME_Y;
+      it.y = NAME_Y + (body.pose === 'carry' ? CARRY_LIFT : 0);
       it.z = body.z;
       it.alive = body.visible && !hide;
       it.prio = body.pose === 'carry' ? 2 : 1;

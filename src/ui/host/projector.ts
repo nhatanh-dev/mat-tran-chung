@@ -5,9 +5,11 @@ import { questionBank } from '../../engine/questions';
 import { gameTime, membersByRole, waveStatus, type GameState } from '../../engine/reducer';
 import { ROLES, type Role } from '../../engine/types';
 import type { HostLoop } from '../../net/hostLoop';
-import { badgeIcon, ruleIcon, setText, starIcon } from '../common/icons';
+import * as sound from '../common/audio';
+import { arrowIcon, badgeIcon, ruleIcon, setText, starIcon } from '../common/icons';
+import { capReached, forecastTarget } from '../common/notices';
 import { t, type StringKey } from '../common/strings.vi';
-import { waveStatusText } from '../common/wave';
+import { WaveMeter } from '../common/wave';
 import { answerText } from '../player/card';
 import { ProjectorScene } from './scene3d';
 
@@ -19,6 +21,7 @@ import { ProjectorScene } from './scene3d';
 const W = 1920,
   H = 1080;
 const LINK_KEY = 'mtc_short_link';
+const URGENT_MS = 1500; // thông báo khẩn giữa màn (docs/06 mục 4.7)
 
 type Results = NonNullable<GameState['results']>;
 export type ProjectorOpts = {
@@ -63,6 +66,13 @@ export class Projector {
   private bar = el('div', 'p-bar', this.frameEl);
   private alert = el('button', 'p-alert', this.frameEl, t('host.hidden'));
   private modal = el('div', 'p-modal', this.frameEl);
+  private urgentEl = el('div', 'p-urgent', this.frameEl);
+  private urgentTimer = 0;
+  // Âm thanh theo diễn biến (docs/06 mục 8).
+  private cdSeen = 0;
+  private waveSeen = -1;
+  private tickSeen = 0;
+  private starsSeen = 0;
   private scene: ProjectorScene | null = null;
   private key = '';
   private refresh: (() => void) | null = null;
@@ -87,6 +97,10 @@ export class Projector {
     }
     this.alert.hidden = true;
     this.modal.hidden = true;
+    this.urgentEl.hidden = true;
+    addEventListener('keydown', (e) => {
+      if ((e.key === 'm' || e.key === 'M') && !(e.target instanceof HTMLInputElement)) sound.setMuted(!sound.isMuted());
+    });
     this.alert.addEventListener('click', () => (this.alert.hidden = true));
     // docs/05 mục 5: tab MC bị ẩn thì setInterval chậm lại → báo trên tiêu đề tab và khi quay lại.
     const title = document.title;
@@ -111,6 +125,7 @@ export class Projector {
     const s = this.s,
       t0 = gameTime(s, this.o.now());
     this.trackLog(s, t0);
+    this.cues(s, t0);
     const key = this.viewKey(s);
     if (key !== this.key) {
       this.key = key;
@@ -244,10 +259,20 @@ export class Projector {
       const members = el('div', 'p-members', col);
       return { pct, fill, capLine, members };
     });
-    const wave = el('div', 'p-wave', v);
+    // Cột giữa trên: bảng báo động (một khối mỗi trụ bị nhắm) + thông báo Quan trọng.
+    const top = el('div', 'p-top', v);
+    const wave = el('div', 'p-wave', top);
     const waveTitle = el('div', 'p-wave-title', wave);
     const waveLeft = el('div', 'p-wave-left', wave);
     const waveRows = el('div', 'p-wave-rows', wave);
+    const meters = byRole(() => new WaveMeter());
+    const notice = el('div', 'p-notice', top);
+    // Mũi tên lớn chỉ vào trụ mục tiêu + số người còn thiếu (docs/06 mục 5).
+    const marks = byRole(() => {
+      const m = el('div', 'p-mark', v);
+      m.append(arrowIcon());
+      return { m, text: el('div', '', m) };
+    });
     const ticker = el('ul', 'p-ticker', v);
     const empty = el('div', 'p-empty', v);
     const emptyText = el('div', '', empty);
@@ -283,11 +308,40 @@ export class Projector {
             : t('wave.banner', { n: s.wave.index + 1, name: w.name, X: roleName(one) }),
         );
         put(waveLeft, String(Math.max(0, Math.ceil(w.impactAt - now))));
-        const rows = waveStatus(s, b)
-          .map((x) => `${roleName(x.target)}: ${waveStatusText(x)}`)
-          .join('\n');
-        put(waveRows, rows);
+        const rows = waveStatus(s, b);
+        waveRows.classList.toggle('many', rows.length > 1);
+        if (waveRows.childElementCount !== rows.length) waveRows.replaceChildren(...rows.map((x) => meters[x.target].root));
+        for (const x of rows) meters[x.target].set(x.target, x);
       }
+      const status = s.wave ? waveStatus(s, b) : [];
+      for (const r of ROLES) {
+        const x = status.find((y) => y.target === r),
+          at = x && x.need > 0 ? this.scene?.screen(r) : null;
+        marks[r].m.hidden = !at;
+        if (!at || !x) continue;
+        // Canvas phủ cả cửa sổ; khung chữ 1920×1080 co theo --k và căn giữa.
+        const k = Math.min(innerWidth / W, innerHeight / H),
+          fx = (at.x - (innerWidth - W * k) / 2) / k,
+          fy = (at.y - (innerHeight - H * k) / 2) / k;
+        // Trụ nằm sau bảng báo động thì bỏ mũi tên (bảng đã có số người còn thiếu).
+        const under =
+          fy - 160 < top.offsetTop + top.offsetHeight &&
+          fx + 180 > top.offsetLeft &&
+          fx - 180 < top.offsetLeft + top.offsetWidth;
+        marks[r].m.hidden = under;
+        marks[r].m.style.transform = `translate(${fx}px, ${fy}px) translate(-50%, -100%)`;
+        put(marks[r].text, t('wave.need', { k: x.need }));
+      }
+      // Quan trọng: dự báo mục tiêu (trước báo động) hoặc "Trụ Dân tộc cần lên!".
+      const f = s.wave ? null : forecastTarget(now, s.pillars, b),
+        capOn = capReached(
+          byRole((r) => s.pillars[r].h),
+          byRole((r) => cap(s.pillars, r, b)),
+        );
+      notice.hidden = !f && !capOn;
+      notice.classList.toggle('forecast', !!f);
+      if (f) put(notice, t('forecast.lowest', { X: roleName(f) }));
+      else if (capOn) put(notice, t('cap.needDanToc'));
       const sig = this.ticker.map((l) => l.text).join('\n');
       if (sig !== tickSig) {
         tickSig = sig;
@@ -333,11 +387,75 @@ export class Projector {
         text = t('ticker.support', { name: name(e.uid), X: roleName(e.pillar) });
       if (e.type === 'move') text = t('ticker.move', { name: name(e.uid), X: roleName(e.to) });
       if (text) this.ticker.push({ text, at });
+      // Hiệu ứng / âm chỉ cho sự kiện vừa xảy ra (không phát lại log cũ khi mở lại trang).
+      if (e.t < now - 1 || s.phase !== 'PLAY') continue;
+      const from = e.type === 'deliver' ? s.players[e.uid]?.pos : null;
+      if (e.type === 'deliver' && e.applied !== 'none' && from) this.scene?.fly(from, e.pillar);
+      if (e.type === 'wave_impact') {
+        const worst = Object.entries(e.hits).sort((x, y) => (y[1]?.dmg ?? 0) - (x[1]?.dmg ?? 0))[0];
+        const d = worst?.[1]?.dmg ?? 0;
+        if (d < 0.5) {
+          this.urgent(t('wave.blocked'), 'good');
+          sound.blocked();
+        } else {
+          this.urgent(t('wave.hit', { X: roleName(worst![0] as Role), d: Math.round(d) }), 'bad');
+          sound.hit();
+        }
+      }
     }
     this.ticker = this.ticker.filter((l) => at - l.at < b.timing.tickerLineSec * 1000).slice(-3);
     if (s.phase !== 'PLAY') return;
     const members = membersByRole(s);
     for (const r of ROLES) this.emptySince[r] = members[r] > 0 ? null : (this.emptySince[r] ?? now);
+  }
+
+  /** Khẩn: chữ lớn giữa màn 1,5 s. */
+  private urgent(text: string, tone: 'enemy' | 'good' | 'bad') {
+    const u = this.urgentEl;
+    setText(u, text);
+    u.className = 'p-urgent ' + tone;
+    u.hidden = false;
+    u.style.animation = 'none';
+    void u.offsetWidth;
+    u.style.animation = '';
+    clearTimeout(this.urgentTimer);
+    this.urgentTimer = window.setTimeout(() => (u.hidden = true), URGENT_MS);
+  }
+
+  /** Nhạc nền, đếm ngược, báo động, tích tắc 5 s cuối, sao tổng kết (docs/06 mục 8). */
+  private cues(s: GameState, now: number) {
+    sound.music((s.phase === 'LOBBY' || s.phase === 'PLAY') && s.pausedAt === null);
+    const cd =
+      s.phase === 'RULES' && s.countdownT !== null
+        ? Math.max(1, Math.ceil(s.countdownT + b.timing.countdownSec - now))
+        : 0;
+    if (cd !== this.cdSeen) {
+      if (cd) sound.countdown(false);
+      else if (this.cdSeen && s.phase === 'PLAY') sound.countdown(true);
+    }
+    this.cdSeen = cd;
+    const w = s.phase === 'PLAY' ? s.wave : null;
+    if (w && w.index !== this.waveSeen) {
+      const cfg = b.waves[w.index]!;
+      if (now - cfg.warnAt < 2) {
+        sound.alarm(true);
+        this.urgent(
+          w.targets.length > 1
+            ? t('wave.bannerAll')
+            : t('wave.banner', { n: w.index + 1, name: cfg.name, X: roleName(w.targets[0]!) }),
+          'enemy',
+        );
+      }
+      this.waveSeen = w.index;
+    }
+    if (!w && s.phase !== 'PLAY') this.waveSeen = -1;
+    const left = w ? Math.ceil(b.waves[w.index]!.impactAt - now) : 0;
+    if (left >= 1 && left <= 5 && left !== this.tickSeen && s.pausedAt === null) sound.tick(left, true);
+    this.tickSeen = left;
+    if (s.phase === 'RESULTS' && s.step === 0 && s.results && this.starsSeen !== s.round) {
+      this.starsSeen = s.round;
+      sound.stars(s.results.real.stars);
+    }
   }
 
   // ---------- RESULTS ----------
@@ -356,21 +474,11 @@ export class Projector {
       );
     } else if (step === 1) {
       const box = el('div', 'p-res p-res1', v);
+      // Bớt chữ (M5-6): tiêu đề, biểu đồ, chú thích + sao, một câu nhận xét; giả định MC nói (docs/09).
       el('h2', '', box, t('cf.title'));
-      el('span', 'p-tag', box, t('cf.sim'));
       this.chart(box, r);
       const k1 = r.comments.k1;
-      el(
-        'p',
-        'p-comment',
-        box,
-        t(k1.key as StringKey, {
-          d: 'd' in k1 ? (k1.d ?? 0) : 0,
-          reason: 'reason' in k1 && k1.reason ? t(k1.reason as StringKey) : '',
-        }),
-      );
-      el('p', 'p-comment', box, t(r.comments.k2.key as StringKey));
-      el('p', 'p-assume', box, t('cf.assume'));
+      el('p', 'p-comment', box, t(k1.key as StringKey, { d: 'd' in k1 ? (k1.d ?? 0) : 0 }));
     } else if (step === 2) {
       const box = el('div', 'p-res p-res2', v);
       el('h2', '', box, t(r.mostWrong.key as StringKey));
@@ -382,7 +490,6 @@ export class Projector {
         el('div', 'p-rate', c, t('wrong.rate', { p: Math.round(row.rate * 100) }));
         el('p', 'p-q', c, q.prompt);
         el('p', 'p-a', c, t('summary.answer', { a: answerText(q) }));
-        el('p', 'p-e', c, q.explain);
       }
     } else {
       const box = el('div', 'p-res p-res3', v);

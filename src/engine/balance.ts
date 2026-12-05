@@ -47,6 +47,7 @@ export const balanceSchema = z
       tickerLineSec: sec,
       /** Kết thúc sớm 2 bước: thời gian chờ bấm lần hai. */
       endConfirmSec: sec,
+      forecastSec: sec,
     }),
     roles: z.object({
       order: z.array(role).length(4),

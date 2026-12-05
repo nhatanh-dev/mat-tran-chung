@@ -8,8 +8,7 @@
 | M2 · Bản một máy với bot | xong (2026-12-05) | `?dev=1`: 1 người + 29 bot qua mạng giả, chơi trọn ván |
 | M3 · Mạng Firebase | xong (2026-12-05) | rules 23/23, E2E-01..07 đạt, smoke test project thật đạt |
 | M4 · Màn MC | xong (2026-12-05) | máy chiếu đủ pha, điều khiển MC, E2E-01..08, kịch bản docs/09 tự động (`test:runbook`) |
-| M5 · Chế độ một máy | chưa bắt đầu | |
-| M6 · Hình ảnh, âm thanh, hiệu năng | chưa bắt đầu | |
+| M5-6 · Dự phòng tối giản + hoàn thiện rút gọn | xong (2026-12-05) | gộp M5 + M6 (người dùng chốt); chế độ trình diễn, âm thanh, bớt chữ, dẫn đường/thông báo, sửa hình |
 | M7 · Kiểm thử thật, bàn giao | chưa bắt đầu | cần nhóm tham gia playtest |
 
 ## Nhật ký
@@ -78,3 +77,12 @@
 - **Test ổn định:** E2E-02 dịch người chơi ra xa trụ trước khi nhận sợi chỉ (điểm xuất hiện có thể nằm trong bán kính giao); E2E-04 so giờ game với snapshot đã được máy chủ xác nhận và với giờ thật kể từ lúc bấm "Tiếp tục phòng" (ADR-23).
 - **Còn lại:** smoke test project thật với script mới (`tools/smoke/real.ts`) chờ người dùng đồng ý chạy. Ghi chú hình ảnh cho M6 ở `docs/m6-polish.md`.
 - **Quyết định mới:** ADR-20..23.
+
+### 2026-12-05 · M5-6 (gộp M5 tối giản + M6 rút gọn, người dùng chốt)
+- **Kế hoạch:** docs/10 gộp M5 + M6 thành M5-6; docs/08 mục 6 (load test) bỏ, thay bằng tổng duyệt mục 8; mục 7 thành "Dự phòng không mạng"; docs/03 mục 6 đánh dấu đã thay.
+- **Dự phòng:** nút "Chế độ trình diễn (không mạng)" trên `host.html` (ADR-25); docs/09 mục Xử lý sự cố + giả định phản thực chuyển sang lời MC.
+- **Âm thanh** (ADR-24): bảng ở docs/06 mục 8.
+- **Bớt chữ:** banner báo động mới (laptop + máy chiếu, ADR-26); RESULTS bước 2 chỉ tiêu đề + biểu đồ + chú thích + sao + một câu `cf.k1.*` (rút còn ≤ 12 chữ); bước 3 bỏ dòng giải thích.
+- **Hình:** dẫn đường khi báo động (cột sáng tím, vệt trên đất, mũi tên mép màn hình + khoảng cách, bản đồ nhỏ nhấp nháy; máy chiếu: mũi tên lớn + "Cần thêm {k} người"), dự báo mục tiêu, "Trụ Dân tộc cần lên!", thông báo 3 cấp, sợi chỉ to + lơ lửng trên đầu + quầng + vệt khi chạy, bay xoắn vào trụ + chớp + trụ nảy, đèn lồng thân kem sáng + cột sáng ngắn + vòng chân nhấp nháy, nhãn dưới 3 icon thẻ vai, màn luật rộng 920 px không rớt dòng, trụ Thế giới bù tự phát sáng, vùng báo động tô trong suốt + viền nhấp nháy.
+- **Bỏ:** atlas bảng tên, chi tiết mặt, 4 ô mã phòng, nền 3D màn vào phòng, mây đen, script load test 40 bot.
+- **Test mới:** `tests/notices.test.ts`, `wave-text.test.ts` viết lại, E2E chế độ trình diễn chặn request ngoài; ảnh `scene-carry`, `scene-alarm-guide`, `projector-alarm-all`.

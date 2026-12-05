@@ -88,3 +88,21 @@ Các ADR-1 đến ADR-8 nằm ở `docs/05-architecture.md` mục 1. Quyết đ�
 - Bối cảnh: E2E-04 cho thấy dựng WebGL (~1 s) sau `recoverFrom` làm giờ game nhảy; dưới tải song song, bản ghi chưa được máy chủ xác nhận bị mất khi tải lại.
 - Quyết định: `host.ts` dựng `Projector` trước `recoverFrom(savedAt)`. Test E2E-04 so với giờ game trong snapshot đã được xác nhận (`RoomHost.acked`), không với giờ đọc lúc trước khi tải lại.
 - Hệ quả: lệch giờ sau khôi phục chỉ còn khoảng thời gian thật mất mạng; test không còn phụ thuộc độ trễ ghi.
+
+## ADR-24 · Âm thanh tổng hợp WebAudio, mở khóa ở thao tác đầu tiên
+
+- Bối cảnh: docs/06 mục 8 cần âm cho máy chiếu và laptop, không tải file ngoài; trình duyệt chặn phát âm trước thao tác của người dùng.
+- Quyết định: `src/ui/common/audio.ts` (port `reference/audio.js`) tạo `AudioContext` ở `pointerdown`/`keydown` đầu tiên (`armAudio`); máy chiếu âm lượng 0,6, laptop 0,3; tắt âm lưu `localStorage` `mtc_mute`, phím M (cả hai) + nút trên HUD laptop. Âm phát theo thay đổi trạng thái (đếm ngược, đợt báo động, giây còn lại, `wave_impact`, bước tổng kết), không phát lại sự kiện cũ khi mở lại trang (lọc theo `t`).
+- Hệ quả: không có âm trước lần bấm đầu tiên (máy chiếu: "Tạo phòng"; laptop: "Vào chơi"). Nhạc nền chỉ ở máy chiếu.
+
+## ADR-25 · Dự phòng không mạng = chế độ trình diễn trong trang
+
+- Bối cảnh: người dùng chốt bỏ chế độ một máy giơ tay (docs/03 mục 6) để tiết kiệm (M5-6).
+- Quyết định: nút "Chế độ trình diễn (không mạng)" ở màn đầu `host.html` gọi thẳng `startLocal(32)` (máy MC + 32 bot trên `Loopback`), **không tải lại trang**: Wi-Fi hỏng sau khi trang đã tải vẫn chạy. Kiểm tra phòng cũ (`RoomHost.resumable`) lỗi mạng thì bỏ qua. E2E chặn mọi request ngoài `localhost`.
+- Hệ quả: lớp chỉ xem ván bot; MC hỏi miệng các câu tổng kết (docs/09).
+
+## ADR-26 · Banner báo động và thông báo dùng chung laptop + máy chiếu
+
+- Bối cảnh: bớt chữ banner báo động; dự báo mục tiêu và "Trụ Dân tộc cần lên!" hiện ở cả hai màn.
+- Quyết định: `src/ui/common/wave.ts` (`WaveMeter`: huy hiệu + "Cần thêm {k} người" + thanh lá chắn + "{x} người đang bảo vệ", CSS ở `base.css`) và `src/ui/common/notices.ts` (`forecastTarget` dùng `selectTargets` của engine, `capReached`). Thời gian dự báo `timing.forecastSec` = 20 trong `balance.json`. Thông báo 3 cấp trên laptop: Khẩn (`hud.urgent`, 1,5 s), Quan trọng (`hud.setImportant`, ưu tiên trụ mình bị nhắm > dự báo > Dân tộc cần lên), Gợi ý (`showHint`, có icon).
+- Hệ quả: máy chiếu ẩn mũi tên của trụ nằm sau bảng báo động (bảng đã có số người còn thiếu).

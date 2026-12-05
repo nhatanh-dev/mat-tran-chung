@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { balance } from '../engine/balance';
 import { rngFrom } from '../engine/rng';
-import { INTERNATIONAL, type Role } from '../engine/types';
+import { INTERNATIONAL, type Role, type Vec } from '../engine/types';
 import { BADGES, type BadgeShape } from '../ui/common/icons';
 import { ENEMY, GOLD, ROLE_COLOR } from './scene';
 
@@ -12,6 +12,10 @@ const RINGS = 100 / RING_PCT;
 const RING_H = PILLAR_HEIGHT / RINGS;
 const PEDESTAL_H = 0.35;
 const SHARED_LAMP = '#FFF1BF';
+// Thân đèn lồng: kem/vàng ấm tự phát sáng, pha nhẹ màu vai (m6-polish mục 1).
+const LAMP_BODY = '#FFE9B0';
+const FLY_SEC = 0.7; // sợi chỉ bay xoắn vào trụ khi giao (docs/06 mục 4.7)
+const FLY_POOL = 8;
 
 const lambert = (color: THREE.ColorRepresentation) =>
   new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -90,9 +94,15 @@ type PillarView = {
   top: THREE.Group;
   cap?: THREE.Mesh;
   alarm: THREE.Mesh;
+  alarmEdge: THREE.Mesh;
+  beam: THREE.Mesh;
   closed: THREE.Mesh;
+  flash: THREE.Sprite;
   h: number;
+  /** Thời điểm (giây) trụ vừa cao lên: trụ nảy + chớp sáng. */
+  bumpAt: number;
 };
+type Fly = { mesh: THREE.Mesh; from: Vec; to: Role; at: number };
 
 /** dùng được · khóa (đếm ngược) · đèn vai khác · tắt (LOBBY, hết câu). */
 export type LampState = 'open' | 'locked' | 'other' | 'off';
@@ -117,6 +127,8 @@ export type WorldView = {
   lamp: (pool: string) => LampState;
   /** Phần thời gian khóa còn lại (0..1). */
   lockLeft: number;
+  /** Cột sáng tím ở trụ mục tiêu (tắt khi người chơi đã đứng trong vòng). Mặc định bật. */
+  beams?: boolean;
 };
 
 export class World {
@@ -126,6 +138,8 @@ export class World {
   private lamps: LampView[] = [];
   private tmp = new THREE.Matrix4();
   private dim = new THREE.Color('#3A3440');
+  private flies: Fly[] = [];
+  private time = 0;
 
   constructor() {
     const m = balance.map;
@@ -163,6 +177,7 @@ export class World {
       }
     }
     for (const r of balance.roles.order) this.buildPillar(r);
+    this.buildFlies();
     this.buildLamps();
     this.buildDecor();
     this.group.add(this.decor);
@@ -227,9 +242,29 @@ export class World {
     // đủ lá chắn thì vàng.
     const edge = new THREE.Mesh(flatRing(m.ringOuter - 0.08, m.ringOuter), glow(color, 0.6));
     edge.position.y = 0.04;
-    const alarm = new THREE.Mesh(flatRing(m.ringInner, m.ringOuter), glow(ENEMY, 0.5));
+    // Vùng báo động: phần tô trong suốt, viền ngoài dày nhấp nháy (m6-polish mục 5).
+    const alarm = new THREE.Mesh(flatRing(m.ringInner, m.ringOuter), glow(ENEMY, 0.18));
     alarm.position.y = 0.035;
     alarm.visible = false;
+    const alarmEdge = new THREE.Mesh(flatRing(m.ringOuter - 0.4, m.ringOuter + 0.1), glow('#9B7BE0', 0.9));
+    alarmEdge.position.y = 0.05;
+    alarmEdge.visible = false;
+    // Cột sáng tím cao ở trụ mục tiêu, thấy từ mọi nơi (docs/06 mục 4.7).
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 1.5, 20, 16, 1, true).translate(0, 10, 0),
+      glow('#8A6AD8', 0.2),
+    );
+    beam.visible = false;
+    const flash = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: halo(),
+        color,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    flash.visible = false;
     const closed = new THREE.Mesh(flatRing(m.ringOuter - 0.35, m.ringOuter + 0.05), glow(GOLD, 0.9));
     closed.position.y = 0.045;
     closed.visible = false;
@@ -239,9 +274,13 @@ export class World {
     );
     pedestal.position.y = PEDESTAL_H / 2;
     // Thân trụ: các vòng sợi chỉ xếp chồng, sắc xen kẽ.
+    // Tự phát sáng nhẹ màu vai: ánh sáng ấm kéo màu xanh Thế giới về xám (m6-polish mục 4),
+    // nên trụ đó bù nhiều hơn để 4 trụ cân nhau.
+    const ringMat = lambert('#ffffff');
+    ringMat.emissive.set(color).multiplyScalar(role === 'the_gioi' ? 0.42 : 0.12);
     const rings = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(R, R, RING_H * 0.84, 14).translate(0, (RING_H * 0.84) / 2, 0),
-      lambert('#ffffff'),
+      ringMat,
       RINGS,
     );
     const light = color.clone().lerp(new THREE.Color('#ffffff'), 0.22);
@@ -254,8 +293,8 @@ export class World {
     badge.position.z = 0.02;
     top.add(disc, rim, badge);
     top.renderOrder = 2;
-    base.add(edge, alarm, closed, pedestal, rings, top);
-    const view: PillarView = { rings, top, alarm, closed, h: -1 };
+    base.add(edge, alarm, alarmEdge, beam, closed, pedestal, rings, top, flash);
+    const view: PillarView = { rings, top, alarm, alarmEdge, beam, closed, flash, h: -1, bumpAt: -9 };
     if (role !== 'dan_toc') {
       // Vạch trần nội lực: vòng vàng mờ ở độ cao cap.
       view.cap = new THREE.Mesh(
@@ -272,20 +311,22 @@ export class World {
   private buildLamps() {
     const r = balance.map.lampRadius;
     const post = new THREE.CylinderGeometry(0.06, 0.09, 1.25, 6).translate(0, 0.625, 0),
-      body = new THREE.CylinderGeometry(0.26, 0.3, 0.5, 6).translate(0, 1.55, 0),
-      roof = new THREE.ConeGeometry(0.4, 0.28, 6).translate(0, 1.94, 0),
+      body = new THREE.CylinderGeometry(0.34, 0.38, 0.62, 6).translate(0, 1.6, 0),
+      // Mái nhỏ hơn thân: nhìn từ trên xuống vẫn thấy thân đèn sáng (không giống cái búa).
+      roof = new THREE.ConeGeometry(0.26, 0.22, 6).translate(0, 2.02, 0),
       foot = new THREE.CylinderGeometry(0.34, 0.34, 0.06, 6).translate(0, 1.28, 0),
-      beam = new THREE.CylinderGeometry(0.32, 0.7, 7, 12, 1, true).translate(0, 5.3, 0),
+      beam = new THREE.CylinderGeometry(0.28, 0.5, 3.4, 12, 1, true).translate(0, 3.6, 0),
       pad = flatRing(r - 0.08, r),
       timer = flatRing(r + 0.08, r + 0.3, 48);
     const wood = lambert('#5E4636'),
       cap = lambert('#3E3038');
     for (const [i, l] of balance.map.lamps.entries()) {
       const shared = l.pool === 'shared',
-        color = new THREE.Color(shared ? SHARED_LAMP : ROLE_COLOR[l.pool as Role]);
+        color = new THREE.Color(shared ? SHARED_LAMP : ROLE_COLOR[l.pool as Role]),
+        bodyColor = new THREE.Color(LAMP_BODY).lerp(color, shared ? 0 : 0.3);
       const g = new THREE.Group();
       g.position.set(l.x, 0, l.z);
-      const bodyMat = glow(color);
+      const bodyMat = glow(bodyColor);
       const haloSprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: halo(),
@@ -317,7 +358,7 @@ export class World {
       this.lamps.push({
         pool: l.pool,
         body: bodyMat,
-        color,
+        color: bodyColor,
         halo: haloSprite,
         beam: beamMesh,
         timer: timerMesh,
@@ -382,12 +423,48 @@ export class World {
     return PEDESTAL_H + (Math.max(0, this.pillars[r].h) / 100) * PILLAR_HEIGHT;
   }
 
+  /** Sợi chỉ bay xoắn từ vị trí giao vào đỉnh trụ (dùng lại một trong FLY_POOL mesh). */
+  fly(from: Vec, to: Role) {
+    const f = this.flies.reduce((a, c) => (c.at < a.at ? c : a));
+    f.from = { x: from.x, z: from.z };
+    f.to = to;
+    f.at = this.time;
+    (f.mesh.material as THREE.MeshBasicMaterial).color.set(ROLE_COLOR[to]);
+  }
+
+  private buildFlies() {
+    const geo = new THREE.TorusGeometry(0.4, 0.09, 6, 18, Math.PI * 1.5);
+    for (let i = 0; i < FLY_POOL; i++) {
+      const mesh = new THREE.Mesh(geo, glow('#ffffff'));
+      mesh.visible = false;
+      this.group.add(mesh);
+      this.flies.push({ mesh, from: { x: 0, z: 0 }, to: 'dan_toc', at: -9 });
+    }
+  }
+
   update(v: WorldView) {
     const { time } = v;
+    this.time = time;
+    for (const f of this.flies) {
+      const k = (time - f.at) / FLY_SEC;
+      f.mesh.visible = k >= 0 && k < 1;
+      if (!f.mesh.visible) continue;
+      const c = balance.map.pillars[f.to],
+        e = k * k * (3 - 2 * k),
+        a = k * Math.PI * 3,
+        r = (1 - e) * 1.6;
+      f.mesh.position.set(
+        f.from.x + (c.x - f.from.x) * e + Math.cos(a) * r,
+        1.6 + (this.pillarTop(f.to) + 0.6 - 1.6) * e + Math.sin(k * Math.PI) * 1.5,
+        f.from.z + (c.z - f.from.z) * e + Math.sin(a) * r,
+      );
+      f.mesh.rotation.set(time * 6, time * 4, 0);
+    }
     for (const r of balance.roles.order) {
       const p = this.pillars[r],
         h = v.heights[r];
       if (h !== p.h) {
+        if (p.h >= 0 && h > p.h) p.bumpAt = time;
         p.h = h;
         const n = h / RING_PCT,
           full = Math.floor(n),
@@ -399,6 +476,15 @@ export class World {
         }
         p.rings.count = Math.min(RINGS, Math.ceil(n));
         p.rings.instanceMatrix.needsUpdate = true;
+      }
+      // Trụ nảy nhẹ + chớp sáng khi vừa cao lên.
+      const bump = time - p.bumpAt;
+      p.rings.scale.set(1, 1 + (bump < 0.4 ? Math.sin((bump / 0.4) * Math.PI) * 0.06 : 0), 1);
+      p.flash.visible = bump < 0.5;
+      if (p.flash.visible) {
+        p.flash.position.y = this.pillarTop(r);
+        p.flash.scale.setScalar(3 + bump * 8);
+        p.flash.material.opacity = 1 - bump / 0.5;
       }
       p.top.position.y = this.pillarTop(r) + 1.4 + Math.sin(time * 1.6) * 0.1;
       p.top.quaternion.copy(v.camera.quaternion);
@@ -412,20 +498,24 @@ export class World {
         p.cap.visible = capH < 100;
       }
       const a = v.alarm[r];
-      p.alarm.visible = !!a && !a.closed;
+      p.alarm.visible = p.alarmEdge.visible = !!a && !a.closed;
+      p.beam.visible = p.alarm.visible && v.beams !== false;
       p.closed.visible = !!a?.closed;
-      (p.alarm.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.25 * (0.5 + 0.5 * Math.sin(time * 4));
+      const pulse = 0.5 + 0.5 * Math.sin(time * 6);
+      (p.alarmEdge.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.65 * pulse;
+      (p.beam.material as THREE.MeshBasicMaterial).opacity = 0.16 + 0.12 * pulse;
     }
     for (const l of this.lamps) {
       const s = v.lamp(l.pool),
         blink = 0.5 + 0.5 * Math.sin(time * 3 + l.phase);
-      const k = s === 'open' ? 0 : s === 'locked' ? 0.55 : s === 'other' ? 0.8 : 0.9;
+      const k = s === 'open' ? 0 : s === 'locked' ? 0.35 : s === 'other' ? 0.55 : 0.6;
       l.body.color.copy(l.color).lerp(this.dim, k);
       l.halo.material.opacity = s === 'open' ? 0.55 + 0.35 * blink : s === 'locked' ? 0.15 : 0;
       l.halo.visible = s === 'open' || s === 'locked';
       l.beam.visible = s === 'open';
-      (l.beam.material as THREE.MeshBasicMaterial).opacity = 0.08 + 0.06 * blink;
-      l.pad.opacity = s === 'open' ? 0.75 : s === 'locked' ? 0.4 : 0.15;
+      (l.beam.material as THREE.MeshBasicMaterial).opacity = 0.05 + 0.04 * blink;
+      // Vòng sáng dưới chân nhấp nháy khi đèn mở.
+      l.pad.opacity = s === 'open' ? 0.5 + 0.45 * blink : s === 'locked' ? 0.4 : 0.15;
       l.timer.visible = s === 'locked' && v.lockLeft > 0;
       if (l.timer.visible) l.timer.geometry.setDrawRange(0, Math.ceil(v.lockLeft * 48) * 6);
     }

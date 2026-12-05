@@ -80,3 +80,60 @@ body:not(.fonts-ready) {
   display: block;
   flex: none;
 }
+
+/* Khối trạng thái trụ bị nhắm (dùng chung với máy chiếu, src/ui/common/wave.ts). */
+.wave-meter {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
+  margin-top: 4px;
+}
+.wave-meter .ico-badge {
+  grid-row: span 3;
+  width: 40px;
+  height: 40px;
+  color: var(--role);
+}
+.wm-main {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.wave-meter.closed .wm-main {
+  color: var(--gold);
+}
+.wm-bar {
+  position: relative;
+  height: 18px;
+  margin: 4px 0 2px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 14%);
+  overflow: hidden;
+}
+.wm-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 9px;
+  background: var(--gold);
+  transition: width 0.3s;
+}
+.wm-bar span {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 18px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+  font-variant-numeric: tabular-nums;
+}
+.wm-small {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+}

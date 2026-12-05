@@ -16,16 +16,18 @@ import { ROLES, type Role, type Vec } from '../../engine/types';
 import { distance, ringOf } from '../../engine/waves';
 import { stateTime } from '../../net/hostLoop';
 import type { ClientTransport, PosMsg, PState, PublicState, Results } from '../../net/types';
-import { Crowd, lookFor, NAME_Y, type Body } from '../../render/character';
-import { GuideArrow, SelfMarker } from '../../render/effects';
+import { CARRY_LIFT, Crowd, lookFor, NAME_Y, type Body } from '../../render/character';
+import { GroundTrail, GuideArrow, SelfMarker } from '../../render/effects';
 import { segmentHitsPillar } from '../../render/labels';
 import { Nameplates, NAMEPLATE_PX, type PlateItem } from '../../render/nameplates';
 import { ENEMY, MAX_AZIMUTH, ROLE_COLOR, Stage } from '../../render/scene';
 import { World, type LampState } from '../../render/world';
+import * as sound from '../common/audio';
+import { capReached, forecastTarget } from '../common/notices';
 import { t, type StringKey } from '../common/strings.vi';
 import { QuestionCard } from './card';
 import { Controls } from './controls';
-import { Hud } from './hud';
+import { Hud, type Important } from './hud';
 import { debrief, noGl, Overlay, roleCard, rulesScreen, summary } from './overlays';
 
 // Thẻ vai 4 s, vào muộn 2 s (docs/03 mục 3); bảng tên cùng vai trong bán kính này được ưu tiên.
@@ -36,6 +38,8 @@ const NEAR_TEAM = 10;
 
 type Other = { idx: number; name: string; role: Role | null; samples: PosMsg[]; seen: number };
 const roleName = (r: Role) => t(`role.${r}` as StringKey);
+/** Tên khác của t() cho chỗ mà `t` là giờ game. */
+const tr = t;
 
 
 /**
@@ -57,6 +61,7 @@ export class PlayerApp {
   private crowd: Crowd | null = null;
   private plates: Nameplates | null = null;
   private arrow: GuideArrow | null = null;
+  private trail: GroundTrail | null = null;
   private marker: SelfMarker | null = null;
   private controls: Controls | null = null;
   private hud: Hud | null = null;
@@ -81,6 +86,12 @@ export class PlayerApp {
   private pillarIn: Role | null = null;
   private toastSeen = -1;
   private impactSeen = -1;
+  // Âm thanh / thông báo khẩn theo thay đổi trạng thái (docs/06 mục 4.7, 8).
+  private phaseSeen = '';
+  private cdSeen = 0;
+  private waveSeen = -1;
+  private tickSeen = 0;
+  private streak = 0;
   private sent = { x: NaN, z: 0, a: -1, at: -Infinity };
   private resumePos: { x: number; z: number; ry: number } | null;
   /** docs/05 mục 7: seq lưu localStorage, vào lại thì tiếp từ max(local, pstate.lastSeq). */
@@ -118,12 +129,14 @@ export class PlayerApp {
       this.crowd = new Crowd(b.roles.maxPlayers);
       this.plates = new Nameplates();
       this.arrow = new GuideArrow();
+      this.trail = new GroundTrail();
       this.marker = new SelfMarker('#ffffff');
       stage.scene.add(
         this.world.group,
         this.crowd.group,
         this.plates.group,
         this.arrow.mesh,
+        this.trail.mesh,
         this.marker.mesh,
       );
       stage.onLowChange = (low) => this.world!.setLow(low);
@@ -146,6 +159,10 @@ export class PlayerApp {
       stage.overview();
     }
     document.body.append(this.card.root);
+    // M: bật/tắt âm (docs/06 mục 9).
+    addEventListener('keydown', (e) => {
+      if ((e.key === 'm' || e.key === 'M') && !(e.target instanceof HTMLInputElement)) this.hud?.toggleMute();
+    });
     this.card.onChoose = (q, pick) => this.answer(q, pick);
     this.card.onClose = (q, answered) => {
       // Đã trả lời: đứng lại trong đèn thì hết khóa sẽ tự mở câu mới. Bấm Esc: phải bước ra rồi vào lại.
@@ -274,7 +291,12 @@ export class PlayerApp {
     this.sendPos(true);
     this.pendingSeq = this.act({ type: 'answer', round: st.round, qid: q.id, choice: pick });
     this.optimistic = correct;
-    if (!correct) this.localLock = this.t + this.b.answers.wrongLockMs / 1000;
+    if (correct) sound.correct();
+    else {
+      sound.wrong();
+      this.streak = 0;
+      this.localLock = this.t + this.b.answers.wrongLockMs / 1000;
+    }
     onAnswered(this.queue, q.id, correct);
   }
 
@@ -301,6 +323,8 @@ export class PlayerApp {
     this.sendPos(true); // máy MC kiểm khoảng cách theo vị trí mới nhất
     this.pendingSeq = this.act({ type: 'deliver', round: st.round, pillar });
     this.optimistic = false;
+    sound.deliver(this.streak++);
+    this.world?.fly(this.me, pillar);
   }
 
   visiblePeople() {
@@ -432,12 +456,19 @@ export class PlayerApp {
           distance(this.me, b.map.pillars[s.target]) < distance(this.me, b.map.pillars[focus.target])
         )
           focus = s;
+    this.cues(st, t);
     if (st.lastImpact && st.lastImpact.wave !== this.impactSeen) {
       if (this.impactSeen !== -1 || phase === 'PLAY') {
         const hits = Object.entries(st.lastImpact.dmg).sort((x, y) => (y[1] ?? 0) - (x[1] ?? 0));
         const [r, d] = hits[0] ?? ['', 0];
-        if (!d || d < 0.5) this.hud?.showHint('wave.blocked');
-        else this.hud?.showHint('wave.hit', { X: roleName(r as Role), d: Math.round(d) });
+        // Kết quả đòn = thông báo Khẩn (docs/06 mục 4.7).
+        if (!d || d < 0.5) {
+          this.hud?.urgent(tr('wave.blocked'), 'good');
+          sound.blocked();
+        } else {
+          this.hud?.urgent(tr('wave.hit', { X: roleName(r as Role), d: Math.round(d) }), 'bad');
+          sound.hit();
+        }
       }
       this.impactSeen = st.lastImpact.wave;
     }
@@ -461,8 +492,14 @@ export class PlayerApp {
           : null,
       );
       hud.setPause(frozen ? 'pause.title' : this.hostAway ? 'host.waiting' : null);
+      hud.setImportant(phase === 'PLAY' ? this.important(st, t, role) : null);
       if (this.stage && now - this.lastMap > 100) {
-        hud.drawMap(this.me, (pool) => this.lampState(pool, t) === 'open');
+        hud.drawMap(
+          this.me,
+          (pool) => this.lampState(pool, t) === 'open',
+          phase === 'PLAY' && wave && !defending ? wave.targets : [],
+          now / 1000,
+        );
         this.lastMap = now;
       }
     }
@@ -503,6 +540,10 @@ export class PlayerApp {
       wave && focus && !defending ? ENEMY : carrying && role ? ROLE_COLOR[role] : '#ffffff',
     );
     this.arrow!.update(this.me, arrowTo, time);
+    // Dẫn đường khi báo động: vệt trên đất + mũi tên mép màn hình; đứng trong vòng thì tắt hết.
+    const guide = this.playing && wave && focus && !defending ? b.map.pillars[focus.target] : null;
+    this.trail!.update(this.me, guide, b.map.ringOuter, time);
+    this.hud?.setEdge(guide ? this.edgeOf(stage, guide) : null);
 
     if (role && !this.overviewCam) {
       stage.azimuth = this.controls!.azimuth;
@@ -519,9 +560,70 @@ export class PlayerApp {
       ),
       lamp: (pool) => this.lampState(pool, t),
       lockLeft: Math.min(1, Math.max(0, (this.lock - t) / (b.answers.wrongLockMs / 1000))),
+      beams: !defending,
     });
     this.layoutPlates(stage);
     stage.render(now);
+  }
+
+  /** Âm thanh + thông báo khẩn theo diễn biến: đếm ngược, bắt đầu PLAY, báo động, tích tắc 5 s cuối. */
+  private cues(st: PublicState, gt: number) {
+    const b = this.b,
+      phase = st.phase;
+    if (this.phaseSeen && phase !== this.phaseSeen && phase === 'PLAY') sound.countdown(true);
+    this.phaseSeen = phase;
+    const cd =
+      phase === 'RULES' && st.countdownT !== null
+        ? Math.max(1, Math.ceil(st.countdownT + b.timing.countdownSec - gt))
+        : 0;
+    if (cd && cd !== this.cdSeen) sound.countdown(false);
+    this.cdSeen = cd;
+    const w = phase === 'PLAY' ? st.wave : null;
+    if (phase !== 'PLAY') this.waveSeen = -1;
+    if (w && w.index !== this.waveSeen) {
+      const cfg = b.waves[w.index]!;
+      // Vào giữa cửa sổ (tải lại trang) thì không báo lại.
+      if (gt - cfg.warnAt < 2) {
+        sound.alarm(false);
+        this.hud?.urgent(
+          w.targets.length > 1
+            ? t('wave.bannerAll')
+            : t('wave.banner', { n: w.index + 1, name: cfg.name, X: roleName(w.targets[0]!) }),
+          'enemy',
+        );
+      }
+      this.waveSeen = w.index;
+    }
+    const left = w ? Math.ceil(b.waves[w.index]!.impactAt - gt) : 0;
+    if (left >= 1 && left <= 5 && left !== this.tickSeen && st.pausedAt === null) sound.tick(left, false);
+    this.tickSeen = left;
+  }
+
+  /** Thông báo Quan trọng (docs/06 mục 4.7): trụ mình bị nhắm > dự báo > Dân tộc cần lên. */
+  private important(st: PublicState, gt: number, role: Role | null): Important {
+    if (!role) return null;
+    if (st.wave?.targets.includes(role)) return { kind: 'mine', text: t('wave.mine') };
+    const f = st.wave ? null : forecastTarget(gt, st.pillars, this.b);
+    if (f) return { kind: 'forecast', text: t('forecast.lowest', { X: roleName(f) }) };
+    if (role === 'dan_toc' && capReached(this.heights, this.caps)) return { kind: 'cap', text: t('cap.needDanToc') };
+    return null;
+  }
+
+  /** Mũi tên mép màn hình khi trụ mục tiêu nằm ngoài khung nhìn (null = đang thấy trụ). */
+  private edgeOf(stage: Stage, to: Vec) {
+    const p = this.tmp.set(to.x, 3, to.z).project(stage.camera),
+      behind = p.z > 1;
+    if (!behind && Math.abs(p.x) < 0.92 && Math.abs(p.y) < 0.92) return null;
+    const w = innerWidth,
+      h = innerHeight,
+      m = 56;
+    let dx = behind ? -p.x : p.x,
+      dy = behind ? p.y : -p.y;
+    if (Math.hypot(dx, dy) < 1e-3) dy = 1;
+    const k = Math.min((w / 2 - m) / Math.max(1e-3, Math.abs(dx) * (w / 2)), (h / 2 - m) / Math.max(1e-3, Math.abs(dy) * (h / 2)));
+    dx *= k * (w / 2);
+    dy *= k * (h / 2);
+    return { x: w / 2 + dx, y: h / 2 + dy, angle: Math.atan2(dy, dx), d: distance(this.me, to) };
   }
 
   /** Vị trí người khác: nội suy giữa hai gói quanh thời điểm (giờ máy chủ − interpolationDelayMs). */
@@ -569,12 +671,19 @@ export class PlayerApp {
       m = this.b.map,
       world = this.world!;
     const hide = !!this.st?.hideNames;
-    items[0] = { x: this.me.x, y: NAME_Y, z: this.me.z, prio: 4, alive: !!this.role && !hide };
+    // Đang cầm sợi chỉ: bảng tên nâng lên trên sợi chỉ lơ lửng.
+    items[0] = {
+      x: this.me.x,
+      y: NAME_Y + (this.me.pose === 'carry' ? CARRY_LIFT : 0),
+      z: this.me.z,
+      prio: 4,
+      alive: !!this.role && !hide,
+    };
     for (const o of this.others.values()) {
       const body = bodies[o.idx]!,
         it = items[o.idx]!;
       it.x = body.x;
-      it.y = NAME_Y;
+      it.y = NAME_Y + (body.pose === 'carry' ? CARRY_LIFT : 0);
       it.z = body.z;
       it.alive = body.visible && !hide;
       it.prio =

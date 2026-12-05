@@ -65,3 +65,31 @@ test('chơi trọn ván một máy: trả lời, giao chỉ, tạm dừng khóa 
   await expect(page.locator('.debrief-lines')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// docs/08 mục 7: dự phòng không mạng = nút "Chế độ trình diễn" trên host.html (ván bot, không Firebase).
+test('chế độ trình diễn chạy không cần mạng: LOBBY → PLAY → RESULTS → DEBRIEF', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [],
+    external: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.route(/^(?!http:\/\/localhost)/, (r) => (external.push(r.request().url()), r.abort()));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/host.html?nogl=1');
+  await page.getByRole('button', { name: 'Chế độ trình diễn (không mạng)' }).click();
+  await page.waitForFunction(() => !!window.__host);
+  await expect(page.locator('.p-count')).toHaveText('32 người');
+  await page.getByRole('button', { name: 'Hiện luật' }).click();
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  await page.evaluate(() => window.__host!.skip!(3.5));
+  await expect.poll(() => page.evaluate(() => window.__host!.phase())).toBe('PLAY');
+  for (let i = 0; i < 11 && (await page.evaluate(() => window.__host!.phase())) === 'PLAY'; i++)
+    await page.evaluate(() => window.__host!.skip!(20));
+  await expect.poll(() => page.evaluate(() => window.__host!.phase())).toBe('RESULTS');
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Tiếp', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__host!.phase())).toBe('DEBRIEF');
+  expect(external).toEqual([]);
+  expect(errors).toEqual([]);
+});

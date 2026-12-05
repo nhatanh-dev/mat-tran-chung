@@ -114,6 +114,8 @@ DEBRIEF: màn "Nhìn lên máy chiếu" + 4 dòng chốt bài
 
 ## 6. Chế độ một máy (dự phòng khi Firebase hoặc Wi-Fi lỗi)
 
+> **Đã thay (M5-6, người dùng chốt 2026-12-05):** không làm chế độ giơ tay/MC nhập số mô tả dưới đây. Dự phòng là nút "Chế độ trình diễn (không mạng)" trên `host.html`: máy chiếu chạy ván bot (`?local=1&bots=32`), MC điều khiển như thường và hỏi lớp miệng các câu tổng kết (`09` mục Xử lý sự cố). Bảng dưới giữ để tham khảo.
+
 Bật bằng nút "Chế độ một máy" trên `host.html`, không cần mạng sau khi trang đã tải.
 
 | Bước | Diễn biến |

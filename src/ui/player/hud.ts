@@ -1,8 +1,9 @@
 import { balance } from '../../engine/balance';
 import type { Role, Vec } from '../../engine/types';
-import { badgeIcon, setText, threadIcon } from '../common/icons';
+import { isMuted, setMuted } from '../common/audio';
+import { arrowIcon, badgeIcon, setText, threadIcon } from '../common/icons';
 import { t, type StringKey } from '../common/strings.vi';
-import { waveStatusText } from '../common/wave';
+import { WaveMeter } from '../common/wave';
 import './player.css';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement) => {
@@ -13,6 +14,11 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?:
 };
 
 const MAP_PX = 168;
+const URGENT_MS = 1500; // docs/06 mục 4.7: thông báo khẩn giữa màn 1,5 s rồi thu lên banner
+const ENEMY_CSS = '#9B7BE0';
+
+/** Thông báo cấp Quan trọng (docs/06 mục 4.7): mine = trụ mình bị nhắm, forecast, cap. */
+export type Important = { kind: 'mine' | 'forecast' | 'cap'; text: string } | null;
 
 /** HUD khi chơi (docs/06 mục 4.3). */
 export class Hud {
@@ -24,11 +30,18 @@ export class Hud {
   private bars = {} as Record<Role, { fill: HTMLElement; cap: HTMLElement }>;
   private map: HTMLCanvasElement;
   private hint: HTMLElement;
+  private hintText: HTMLElement;
   private hintTimer = 0;
   private wave: HTMLElement;
   private waveTitle: HTMLElement;
   private waveCount: HTMLElement;
-  private waveStatus: HTMLElement;
+  private meter = new WaveMeter();
+  private important: HTMLElement;
+  private urgentEl: HTMLElement;
+  private urgentTimer = 0;
+  private edge: HTMLElement;
+  private edgeText: HTMLElement;
+  private mute: HTMLButtonElement;
   private defending: HTMLElement;
   private vignette: HTMLElement;
   private pause: HTMLElement;
@@ -78,16 +91,33 @@ export class Hud {
     }
 
     this.map = el('canvas', 'hud-map', this.root);
+    // Gợi ý (cấp thấp nhất): thanh dưới, có icon.
     this.hint = el('div', 'hud-hint panel-dark', this.root);
+    el('span', 'hud-hint-ico', this.hint).textContent = 'i';
+    this.hintText = el('span', '', this.hint);
     this.hint.hidden = true;
+    this.mute = el('button', 'hud-mute panel-dark', this.root);
+    this.mute.addEventListener('click', () => this.toggleMute());
+    this.syncMute();
 
     // Báo động (docs/06 mục 4.5): viền tím than nhấp nháy, banner dưới đồng hồ.
     this.vignette = el('div', 'alarm-vignette', this.root);
-    this.wave = el('div', 'hud-wave panel-dark', this.root);
+    // Cột giữa trên (dưới đồng hồ): banner báo động, rồi banner Quan trọng.
+    const top = el('div', 'hud-top', this.root);
+    this.wave = el('div', 'hud-wave panel-dark', top);
     const head = el('div', 'hud-wave-head', this.wave);
     this.waveTitle = el('div', 'hud-wave-title', head);
     this.waveCount = el('div', 'hud-wave-count', head);
-    this.waveStatus = el('div', 'hud-wave-status', this.wave);
+    this.wave.append(this.meter.root);
+    this.important = el('div', 'hud-important', top);
+    this.important.hidden = true;
+    this.urgentEl = el('div', 'hud-urgent', this.root);
+    this.urgentEl.hidden = true;
+    // Mũi tên mép màn hình khi trụ mục tiêu nằm ngoài khung nhìn (docs/06 mục 4.7).
+    this.edge = el('div', 'hud-edge', this.root);
+    this.edge.append(arrowIcon());
+    this.edgeText = el('span', '', this.edge);
+    this.edge.hidden = true;
     this.defending = el('div', 'hud-defending', this.root);
     this.defending.textContent = t('wave.defending');
     this.pause = el('div', 'hud-pause panel-dark', this.root);
@@ -116,9 +146,51 @@ export class Hud {
       w.targets.length > 1 ? t('wave.bannerAll') : t('wave.banner', { n: w.n, name: w.name, X }),
     );
     this.waveCount.textContent = String(Math.max(0, Math.ceil(w.left)));
-    const f = w.focus;
-    setText(this.waveStatus, waveStatusText(f));
-    this.waveStatus.classList.toggle('closed', f.need <= 0);
+    this.meter.set(w.focus.target, w.focus);
+  }
+
+  /** Khẩn: chữ lớn giữa màn 1,5 s + viền nhấp nháy, rồi thu lên phía banner (CSS). */
+  urgent(text: string, tone: 'enemy' | 'good' | 'bad') {
+    setText(this.urgentEl, text);
+    this.urgentEl.className = 'hud-urgent ' + tone;
+    this.urgentEl.hidden = false;
+    // Chạy lại hoạt ảnh khi hai thông báo khẩn liền nhau.
+    this.urgentEl.style.animation = 'none';
+    void this.urgentEl.offsetWidth;
+    this.urgentEl.style.animation = '';
+    clearTimeout(this.urgentTimer);
+    this.urgentTimer = window.setTimeout(() => (this.urgentEl.hidden = true), URGENT_MS);
+  }
+
+  /** Quan trọng: banner màu + icon, giữ tới khi hết tình huống (null = ẩn). */
+  setImportant(n: Important) {
+    if (!this.changed('important', n)) return;
+    this.important.hidden = !n;
+    if (!n) return;
+    this.important.className = 'hud-important ' + n.kind;
+    this.important.textContent = '';
+    el('span', 'hud-important-ico', this.important).textContent = '!';
+    setText(el('span', '', this.important), n.text);
+  }
+
+  /** Mũi tên mép màn hình: x, y (px) trên mép, angle (rad, 0 = sang phải), d mét; null = ẩn. */
+  setEdge(e: { x: number; y: number; angle: number; d: number } | null) {
+    this.edge.hidden = !e;
+    if (!e) return;
+    this.edge.style.transform = `translate(${e.x}px, ${e.y}px) translate(-50%, -50%)`;
+    (this.edge.firstElementChild as SVGElement).style.transform = `rotate(${e.angle}rad)`;
+    const d = Math.round(e.d);
+    if (this.changed('edge', d)) this.edgeText.textContent = t('guide.distance', { d });
+  }
+
+  toggleMute() {
+    setMuted(!isMuted());
+    this.syncMute();
+  }
+  private syncMute() {
+    const m = isMuted();
+    this.mute.textContent = t(m ? 'sound.unmute' : 'sound.mute');
+    this.mute.classList.toggle('off', m);
   }
 
   /** Tạm dừng / chờ máy MC (null = ẩn). */
@@ -154,7 +226,7 @@ export class Hud {
 
   /** Gợi ý một dòng, tự ẩn sau 3 s; pin = giữ nguyên (chế độ xem thử). */
   showHint(key: StringKey, params: Record<string, string | number> = {}, pin = false) {
-    setText(this.hint, t(key, params));
+    setText(this.hintText, t(key, params));
     this.hint.hidden = false;
     clearTimeout(this.hintTimer);
     if (!pin) this.hintTimer = window.setTimeout(() => (this.hint.hidden = true), 3000);
@@ -163,8 +235,8 @@ export class Hud {
     this.hint.hidden = true;
   }
 
-  /** Bản đồ nhỏ: chấm mình, trụ, đèn sáng (đèn chung + đèn vai mình). */
-  drawMap(me: Vec, lit: (pool: string) => boolean) {
+  /** Bản đồ nhỏ: chấm mình, trụ, đèn sáng (đèn chung + đèn vai mình); trụ mục tiêu nhấp nháy tím. */
+  drawMap(me: Vec, lit: (pool: string) => boolean, targets: readonly Role[], time: number) {
     const dpr = devicePixelRatio,
       c = this.map,
       px = Math.round(MAP_PX * dpr);
@@ -193,6 +265,13 @@ export class Hud {
       if (r === this.role) {
         g.strokeStyle = '#fff';
         g.lineWidth = 2 * dpr;
+        g.stroke();
+      }
+      if (targets.includes(r) && Math.sin(time * 8) > -0.3) {
+        g.strokeStyle = ENEMY_CSS;
+        g.lineWidth = 3 * dpr;
+        g.beginPath();
+        g.arc(X(p.x), Z(p.z), balance.map.ringOuter * k, 0, Math.PI * 2);
         g.stroke();
       }
     }

@@ -56,7 +56,7 @@
 ## 4. Màn hình người chơi (thiết kế 1366×768, co giãn tới 1920×1080, tối thiểu 1280×720)
 
 ### 4.1 Vào phòng
-Giữa màn: logo chữ "Mặt Trận Chung", ô **Mã phòng** (4 ô số lớn), ô **Tên của bạn**, nút **Vào chơi**. Nền: cảnh 3D quảng trường mờ.
+Giữa màn: logo chữ "Mặt Trận Chung", ô **Mã phòng** (một ô chữ lớn giãn cách), ô **Tên của bạn**, nút **Vào chơi**. Nền tối đơn sắc. (4 ô số và nền 3D đã bỏ ở M5-6, người dùng chốt 2026-12-05.)
 
 ### 4.2 Thẻ vai (4 giây, rồi thu về góc trên trái)
 Huy hiệu lớn + tên trụ + một câu nhiệm vụ + 3 biểu tượng luật:
@@ -81,7 +81,7 @@ Huy hiệu lớn + tên trụ + một câu nhiệm vụ + 3 biểu tượng lu�
 Khung tối ở nửa dưới màn hình, rộng `clamp(760px, 50vw, 960px)`, nền ~96% đục, câu hỏi và đáp án `text-wrap: balance`: nhãn loại câu nhỏ ("Tình huống", "Khái niệm", "Mốc sự kiện"; câu giả định thêm nhãn "Giả định"), câu hỏi, 2–3 nút đáp án ngang hàng có số phím; nếu đáp án dài nhất > 24 ký tự thì xếp dọc thành các hàng rộng. Câu `forces` hiện 3 nút có biểu tượng lực lượng + tên ngắn (`forceShort`), rê chuột hiện tên đầy đủ. Sau khi chọn: nút đúng xanh, nút sai đỏ, dòng `explain` hiện dưới.
 
 ### 4.5 Báo động
-Viền màn hình tím than mờ nhấp nháy chậm; banner trên: "Đợt {n}: {tên đợt} → trụ {X}" + đồng hồ đếm 20 s + dòng `wave.status` của trụ bị nhắm gần nhất ("Đang bảo vệ: {x} người · Lá chắn {s}/{r} · Cần thêm {k}"). Mũi tên chỉ đường đổi sang tím. Khi đứng trong vòng: chữ "Bạn đang bảo vệ" + nhân vật tự nắm tay.
+Viền màn hình tím than mờ nhấp nháy chậm; banner trên: dòng nhỏ "Đợt {n}: {tên đợt} → trụ {X}" + đồng hồ đếm 20 s; dưới là khối trạng thái trụ bị nhắm gần nhất (bớt chữ, M5-6): huy hiệu trụ (thay tên trụ), dòng chính lớn "Cần thêm {k} người" (đủ thì "Vòng tay khép kín!"), thanh tiến độ lá chắn {s}/{r}, dòng nhỏ "{x} người đang bảo vệ". Không rớt dòng ở 1366×768. Mũi tên chỉ đường đổi sang tím. Khi đứng trong vòng: chữ "Bạn đang bảo vệ" + nhân vật tự nắm tay.
 
 ### 4.7 Dẫn đường, dự báo, thông báo (sau chơi thử nội bộ 2026-12-05; làm ở M6, ưu tiên cao nhất)
 - **Dẫn đường khi báo động** (laptop): cột sáng tím ở trụ mục tiêu, cao, thấy từ mọi nơi trên bản đồ; khi trụ mục tiêu nằm ngoài khung nhìn: mũi tên ở mép màn hình chỉ về trụ + khoảng cách (`guide.distance`); vệt sáng trên mặt đất từ nhân vật tới vòng; trên bản đồ nhỏ, trụ mục tiêu nhấp nháy tím. Đã đứng trong vòng thì tắt mọi chỉ dẫn trên, chỉ hiện "Bạn đang bảo vệ".
@@ -102,7 +102,7 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 |---|---|
 | LOBBY | Trái 40%: **link ngắn** (56 px, ví dụ `bit.ly/mattranchung`) + **mã phòng** 120 px; QR nhỏ hơn bên dưới (cho ai muốn quét để lấy link). Laptop thường không quét QR, nên link ngắn và mã là kênh chính. Phải 60%: cảnh 3D quảng trường; dưới là 4 cột tên theo vai (màu + huy hiệu + số người). MC nhập link ngắn một lần trong ô cài đặt, lưu `localStorage`. |
 | RULES | 3 luật lớn kèm hình minh họa; dòng nhỏ "Quy ước mô phỏng: trụ quốc tế cao hơn trụ Dân tộc tối đa 10%."; đồng hồ gợi ý nhỏ cho MC (`rulesSec`, không tự chuyển); sau khi MC bấm "Bắt đầu": đếm ngược 3-2-1 toàn màn. |
-| PLAY | Cảnh 3D toàn bản đồ; góc trên trái: đồng hồ 72 px; cạnh phải: 4 thanh trụ lớn có vạch trần và số %; dải sự kiện dưới cùng (tối đa 3 dòng, mỗi dòng ≤ 6 s): "Lan → Á – Phi", "Minh chi viện Đông Dương". Khi báo động: khung tím ở trụ mục tiêu + bảng `wave.status` ("Đang bảo vệ: X người · Lá chắn S/R · Cần thêm K"); M6 thêm mũi tên lớn chỉ vào trụ mục tiêu + số người còn thiếu, dự báo mục tiêu và `cap.needDanToc` (mục 4.7). |
+| PLAY | Cảnh 3D toàn bản đồ; góc trên trái: đồng hồ 72 px; cạnh phải: 4 thanh trụ lớn có vạch trần và số %; dải sự kiện dưới cùng (tối đa 3 dòng, mỗi dòng ≤ 6 s): "Lan → Á – Phi", "Minh chi viện Đông Dương". Khi báo động: khung tím, cột sáng tím ở trụ mục tiêu + bảng báo động (mỗi trụ bị nhắm một khối như laptop mục 4.5; đợt 3 xếp 2×2) + mũi tên lớn trên trụ mục tiêu kèm "Cần thêm {k} người"; dự báo mục tiêu và `cap.needDanToc` hiện thành banner dưới bảng báo động (mục 4.7). Bắt đầu báo động và kết quả đòn: chữ lớn giữa màn 1,5 s. |
 | RESULTS | 4 bước (xem mục 6). |
 | DEBRIEF | 4 dòng chốt bài + 2 câu hỏi thảo luận + số sao nhỏ ở góc. |
 
@@ -111,8 +111,8 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | Bước | Thời lượng | Nội dung |
 |---|---|---|
 | 1 | 0–20 s | Mọi nhân vật chạy về nắm tay quanh 4 trụ; số sao + câu thông báo + trụ thấp nhất và độ cao |
-| 2 | 20–45 s | Biểu đồ phản thực 3 đường (Thực tế / Mỗi trụ tự lo / Bỏ bê trụ Dân tộc) + câu nhận xét + dòng giả định thu gọn ("Giả định: …") + nhãn "Mô phỏng" |
-| 3 | 45–70 s | 3 câu cả lớp sai nhiều nhất: câu, tỉ lệ sai, đáp án đúng, giải thích |
+| 2 | 20–45 s | Tiêu đề + biểu đồ phản thực 3 đường (Thực tế / Mỗi trụ tự lo / Bỏ bê trụ Dân tộc) + chú thích 3 đường kèm sao + **một** câu nhận xét `cf.k1.*` (≤ 12 chữ). Giả định và nhận xét về trụ Dân tộc do MC nói (`09`) |
+| 3 | 45–70 s | 3 câu cả lớp sai nhiều nhất: câu, tỉ lệ sai, đáp án đúng (MC tự giải thích) |
 | 4 | 70–90 s | 3 danh hiệu, mỗi danh hiệu một thẻ: tên người, vai, một dòng lý do |
 
 ## 7. Bảng chữ (copy) chuẩn
@@ -150,14 +150,20 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `hint.review` | Ôn lại câu bạn từng sai |
 | `wave.banner` | Đợt {n}: {name} → trụ {X} |
 | `wave.bannerAll` | Đợt 3: Tổng tấn công → cả 4 trụ |
-| `wave.status` | Đang bảo vệ: {x} người · Lá chắn {s}/{r} · Cần thêm {k} (`x` = số người đang trong vòng, docs/02 mục 4) |
+| `wave.need` | Cần thêm {k} người (dòng chính banner báo động) |
+| `wave.shield` | {s}/{r} (chữ trên thanh lá chắn) |
+| `wave.guarding` | {x} người đang bảo vệ (`x` = số người đang trong vòng, docs/02 mục 4) |
+| `wave.mine` | Trụ của bạn đang bị nhắm! (thông báo Quan trọng) |
 | `wave.closed` | Vòng tay khép kín! |
 | `wave.blocked` | Đã chặn đứng đòn đánh! |
 | `wave.hit` | Trụ {X} bị đánh tụt {d}% |
 | `wave.defending` | Bạn đang bảo vệ |
-| `forecast.lowest` | Trụ {X} đang thấp nhất · đợt tới sẽ nhắm vào đây (M6, mục 4.7) |
-| `cap.needDanToc` | Trụ Dân tộc cần lên! (M6, mục 4.7) |
-| `guide.distance` | {d} m (M6, mục 4.7: khoảng cách cạnh mũi tên mép màn hình) |
+| `forecast.lowest` | Trụ {X} đang thấp nhất · đợt tới sẽ nhắm vào đây (mục 4.7; `timing.forecastSec` trước `warnAt`) |
+| `cap.needDanToc` | Trụ Dân tộc cần lên! (mục 4.7) |
+| `guide.distance` | {d} m (mục 4.7: khoảng cách cạnh mũi tên mép màn hình) |
+| `rules.icon.1` / `.2` / `.3` | Trả lời → sợi chỉ / Trần nội lực / Vòng tay (nhãn dưới 3 icon thẻ vai) |
+| `sound.mute` / `sound.unmute` | Tắt âm (M) / Bật âm (M) |
+| `mc.showcase` | Chế độ trình diễn (không mạng) |
 | `host.waiting` | Đang chờ máy MC kết nối lại… |
 | `host.hidden` | Tab MC đang bị ẩn: hãy để tab này ở phía trước |
 | `tab.other` | Game đang mở ở tab khác |
@@ -197,13 +203,13 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `cf.sim` | Mô phỏng từ dữ liệu ván này |
 | `wrong.title` | Câu cả lớp hay sai |
 | `wrong.none` | Không có câu nào bị sai nhiều. Tuyệt! |
-| `cf.k1.better` | Nhờ chi viện, mặt trận cao hơn {d} điểm so với khi mỗi trụ tự lo. |
-| `cf.k1.tie` | Ván này chi viện và tự lo cho kết quả gần như nhau: {reason} |
-| `cf.k1.worse` | Ván này chi viện chưa hiệu quả: nhiều sợi chỉ chi viện tới khi lá chắn đã đủ hoặc đến muộn. |
-| `cf.k2.better` | Khi bỏ bê trụ Dân tộc, trần nội lực giữ các trụ quốc tế ở mức thấp. |
-| `cf.k2.tie` | Ván này trụ Dân tộc chưa phải điểm nghẽn. |
-| `cf.reason.blocked` | các đợt đều chặn được |
-| `cf.reason.fewDefenders` | ít người ra bảo vệ |
+| `cf.k1.better` | Nhờ chi viện, mặt trận cao hơn {d} điểm. |
+| `cf.k1.tie` | Ván này chi viện và tự lo gần như ngang nhau. |
+| `cf.k1.worse` | Ván này chi viện đến muộn hoặc thừa lá chắn. |
+| `cf.k2.better` | Khi bỏ bê trụ Dân tộc, trần nội lực giữ các trụ quốc tế ở mức thấp. (không chiếu; MC nói, `09`) |
+| `cf.k2.tie` | Ván này trụ Dân tộc chưa phải điểm nghẽn. (không chiếu) |
+| `cf.reason.blocked` | các đợt đều chặn được (engine vẫn trả về, không chiếu) |
+| `cf.reason.fewDefenders` | ít người ra bảo vệ (engine vẫn trả về, không chiếu) |
 | `end.early` | Kết thúc sớm |
 | `summary.builds` | Sợi chỉ xây |
 | `summary.supports` | Sợi chỉ chi viện |
@@ -236,19 +242,21 @@ Mọi chữ hiển thị nằm trong `src/ui/common/strings.vi.ts`; không viế
 **Ký tự `→` và `≠`** (`→` trong `rules.1`, `rules.3`, `wave.banner`, `wave.bannerAll`; `≠` trong `debrief.4`) không có trong Be Vietnam Pro. Từ M2, giao diện hiển thị chúng bằng **icon SVG** (mũi tên, dấu khác) cùng màu chữ, cao bằng chữ (không để trình duyệt rơi về font hệ thống); chuỗi trong `strings.vi.ts` giữ nguyên ký tự làm điểm đánh dấu chỗ đặt icon.
 
 ## 8. Âm thanh
-Tổng hợp bằng WebAudio (xem `reference/audio.js`), không file âm thanh ngoài.
+Tổng hợp bằng WebAudio (`src/ui/common/audio.ts`, dựa trên `reference/audio.js`), không file âm thanh ngoài. Trình duyệt mở khóa âm ở lần bấm đầu tiên (máy chiếu: nút MC đầu tiên; laptop: "Vào chơi").
 
-| Sự kiện | Âm |
-|---|---|
-| Bắt đầu PLAY, đòn đánh | trống |
-| Trả lời đúng | chuông ngắn |
-| Trả lời sai | âm trầm ngắn |
-| Giao sợi chỉ | chuông cao dần theo số sợi liên tiếp |
-| Cảnh báo | tiếng ầm nhỏ lặp mỗi 3 s |
-| Vòng tay khép kín | hợp âm sáng |
-| Kết thúc | fanfare (3★/2★) hoặc giai điệu nhẹ (1★/0★) |
+| Sự kiện | Máy chiếu (bật mặc định, ~60%) | Laptop (bật sẵn ~30%, nút tắt + phím M) |
+|---|---|---|
+| LOBBY, PLAY | nhạc nền nhẹ lặp (dừng khi tạm dừng) | — |
+| Đếm ngược 3-2-1 | bíp + trống mỗi số, tiếng cao + trống khi vào PLAY | như máy chiếu |
+| Báo động bắt đầu | còi 2 nhịp + trống dồn mạnh | còi ngắn + trống nhẹ |
+| 5 s cuối cửa sổ cảnh báo | tích tắc dồn dần | tích tắc nhỏ |
+| Chặn được | hợp âm sáng | hợp âm sáng |
+| Bị đánh trúng | nổ trầm + nứt | nổ trầm + nứt |
+| Trả lời đúng / sai | — | chuông ngắn / âm trầm ngắn |
+| Giao sợi chỉ | — | chuông cao dần theo số lần giao liên tiếp (trả lời sai thì về đầu) |
+| Tổng kết bước 1 | mỗi sao một tiếng, cuối là fanfare (≥ 2★) hoặc giai điệu nhẹ | — |
 
-Máy chiếu bật âm mặc định; laptop người chơi mặc định **tắt**, có nút bật.
+Trạng thái tắt âm lưu `localStorage` (`mtc_mute`).
 
 ## 9. Điều khiển
 - WASD / phím mũi tên để chạy; **bấm chuột trái lên mặt đất** để tự đi tới; giữ chuột phải kéo để xoay camera ±30°.

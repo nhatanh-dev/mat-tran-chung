@@ -62,7 +62,9 @@ Dùng Firebase Emulator hoặc một project thử riêng.
 ## 5. Kiểm tra giao diện · Bắt buộc
 Theo `06-ui-ux.md` mục 10, mọi màn ở 4 độ phân giải, 0 lỗi tràn/đè. Lưu ảnh vào `tests/visual/__screens__/` để nhóm xem.
 
-## 6. Load test 30–40 kết nối thật (`tools/loadtest`) · Bắt buộc
+## 6. Load test 30–40 kết nối thật (`tools/loadtest`) · **Bỏ** (người dùng chốt 2026-12-05)
+Không viết script 40 bot. Tải thật được kiểm ở tổng duyệt (mục 8, vòng 2) với ≥ 15 laptop thật; ghi lại độ trễ cảm nhận, fps máy chiếu, lỗi console. Bảng dưới giữ làm tham khảo khi tổng duyệt.
+
 - Node script tạo 40 client Firebase độc lập (mỗi client một app instance + anonymous auth riêng), mô phỏng di chuyển 6 Hz và hành động như bot `balanced`, chạy trọn 1 ván với một host thật mở trên trình duyệt.
 - Đo và ghi report:
 
@@ -77,11 +79,11 @@ Theo `06-ui-ux.md` mục 10, mọi màn ở 4 độ phân giải, 0 lỗi tràn/
 
 - Thêm một lượt với 40 client trong đó 5 client ngắt/nối lại ngẫu nhiên mỗi 30 s.
 
-## 7. Dự phòng một máy · Bắt buộc
-- Ngắt mạng hoàn toàn máy MC sau khi trang đã tải; bật "Chế độ một máy"; chơi trọn 7:30 với 1 người bấm thay lớp. Đạt khi không cần mạng, không lỗi, kết quả hiện đúng.
+## 7. Dự phòng không mạng · Bắt buộc
+- Ngắt mạng hoàn toàn máy MC sau khi trang `host.html` đã tải; bấm "Chế độ trình diễn (không mạng)"; MC chạy trọn LOBBY → DEBRIEF với ván bot. Đạt khi không cần mạng, không lỗi console, tổng kết hiện đúng. Kiểm tự động: `tests/e2e/play.spec.ts` (chế độ trình diễn chặn mọi request ra ngoài).
 
 ## 8. Playtest người thật · Bắt buộc trước bàn giao
-1. **Vòng 1 (≥ 8 người thật + 25 bot loadtest):** nhóm tự chơi 2 ván. Ghi lại: có ai không hiểu phải làm gì sau thẻ vai không; 20 s báo động có kịp không, có gom được cả lớp không; chữ có đọc được không.
+1. **Vòng 1 (≥ 8 người thật, có thể thêm bot Node `tools/loadtest/clients.ts`):** nhóm tự chơi 2 ván. Ghi lại: có ai không hiểu phải làm gì sau thẻ vai không; 20 s báo động có kịp không, có gom được cả lớp không; chữ có đọc được không.
 2. **Vòng 2 (tổng duyệt tại phòng học thật hoặc Wi-Fi trường):** máy chiếu thật, ≥ 15 laptop thật. Chạy đúng kịch bản MC 7:30.
 
 Phiếu hỏi nhanh sau mỗi vòng (1–5 điểm): hiểu luật trong 30 s đầu; điều khiển dễ; báo động kịp chạy; chữ dễ đọc; muốn chơi lại. **Đạt khi** trung bình mỗi mục ≥ 4 và không có lỗi chặn ván.
@@ -90,5 +92,5 @@ Phiếu hỏi nhanh sau mỗi vòng (1–5 điểm): hiểu luật trong 30 s đ
 - [ ] Mở link GitHub Pages trên Wi-Fi của phòng học, vào được Firebase (thử 1 phòng).
 - [ ] Máy chiếu: Chrome/Edge mới, tắt chế độ tiết kiệm pin, tab MC ở phía trước, âm lượng bật.
 - [ ] Link ngắn (ví dụ bit.ly) trỏ đúng GitHub Pages; chữ link và mã phòng đọc được từ cuối lớp.
-- [ ] Mở sẵn tab "Chế độ một máy" dự phòng.
+- [ ] Mở sẵn tab `host.html` dự phòng (nút "Chế độ trình diễn (không mạng)").
 - [ ] Kiểm `config/balance.json` là bản đã chốt sau playtest.

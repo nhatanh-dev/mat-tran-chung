@@ -6,8 +6,12 @@ import { existsSync, readdirSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 
 const exe = process.platform === 'win32' ? 'java.exe' : 'java';
-const hasJava = (dir?: string) =>
-  spawnSync(dir ? join(dir, exe) : 'java', ['-version'], { stdio: 'ignore' }).status === 0;
+/** Có java phiên bản ≥ 21 (máy có thể có cả JDK cũ trong PATH). */
+const hasJava = (dir?: string) => {
+  const r = spawnSync(dir ? join(dir, exe) : 'java', ['-version'], { encoding: 'utf8' });
+  const v = /version "(\d+)/.exec(`${r.stderr ?? ''}${r.stdout ?? ''}`);
+  return r.status === 0 && !!v && Number(v[1]) >= 21;
+};
 
 function javaBin(): string | null {
   if (hasJava()) return null; // có sẵn trong PATH

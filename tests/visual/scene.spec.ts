@@ -15,6 +15,11 @@ const by = (score: (q: Q) => number) => [...shared].sort((a, b) => score(b) - sc
 const LONGEST_PROMPT = by((q) => q.prompt.length);
 const LONGEST_OPTION = by((q) => Math.max(...(q.options ?? ['']).map((o) => o.length)));
 const FORCES = by((q) => (q.type === 'forces' ? q.prompt.length : 0));
+const PILLARS = (
+  JSON.parse(readFileSync('config/balance.json', 'utf8')) as { map: { pillars: Record<string, { x: number; z: number }> } }
+).map.pillars;
+// Đứng ngoài trụ Á – Phi, xa trụ bị nhắm: thấy dẫn đường (vệt, mũi tên mép màn hình, cột sáng).
+const FAR = { x: String(PILLARS.a_phi!.x), z: String(PILLARS.a_phi!.z + 9) };
 
 type Api = NonNullable<Window['__mtc']>;
 /** Mỗi view: tham số URL + bước dựng cảnh chạy trong trang (tua giờ máy chủ bằng skip). */
@@ -37,6 +42,15 @@ const VIEWS: [string, string, (api: Api, arg: Record<string, string>) => void, R
   ],
   ['card-forces', 'auto=0', (m, a) => (m.command('startRules'), m.command('startPlay'), m.skip(20), m.openCard(a.q!)), { q: FORCES }],
   ['alarm', 'auto=0', (m) => (m.command('startRules'), m.command('startPlay'), m.skip(3 + 40.1))],
+  [
+    'alarm-guide',
+    'auto=0',
+    // Dời sau một khung hình: khung đầu của PLAY đặt lại vị trí xuất phát.
+    (m, a) => (m.command('startRules'), m.command('startPlay'), m.skip(3 + 40.1), setTimeout(() => m.teleport(+a.x!, +a.z!), 200)),
+    FAR,
+  ],
+  // Đang cầm sợi chỉ (sợi chỉ lơ lửng trên đầu, docs/06 mục 4.7).
+  ['carry', 'auto=0', (m, a) => (m.command('startRules'), m.command('startPlay'), m.skip(20), m.answer(a.q!, true)), { q: FORCES }],
   ['pause', 'auto=0', (m) => (m.command('startRules'), m.command('startPlay'), m.skip(30), m.pause())],
   [
     'summary',
@@ -62,7 +76,8 @@ const HUD = [
   '.hud-bars',
   '.hud-map',
   '.hud-hint',
-  '.hud-wave',
+  '.hud-top',
+  '.hud-mute',
   '.hud-defending',
   '.card',
 ];
@@ -134,8 +149,8 @@ for (const [name, query, setup, arg] of VIEWS)
       await page.waitForFunction(() => window.__mtc?.ready && window.__mtc.role());
       await page.waitForTimeout(name === 'role' ? 1200 : 4800); // thẻ vai 4 s
       await page.evaluate(`(${setup.toString()})(window.__mtc, ${JSON.stringify(arg ?? {})})`);
-      // Báo động: chụp ngay đầu cửa sổ cảnh báo (bot tới vòng rất nhanh).
-      await page.waitForTimeout(name === 'role' ? 0 : name === 'alarm' ? 150 : 1500);
+      // Báo động: chụp sau thông báo khẩn 1,5 s (banner + dẫn đường).
+      await page.waitForTimeout(name === 'role' ? 0 : name.startsWith('alarm') ? 1700 : 1500);
       await check(page, name, width, height);
       await page.screenshot({ path: `tests/visual/__screens__/scene-${name}-${width}x${height}.png` });
       expect(external).toEqual([]);

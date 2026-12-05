@@ -32,17 +32,15 @@ Làm **tuần tự** từng mốc. Mỗi mốc kết thúc bằng: chạy `npm r
 - Điều khiển MC: chốt luật, tạm dừng/tiếp tục, ẩn tên, đổi tên, kết thúc sớm 2 bước, chuyển 1 người, cảnh báo tab ẩn.
 - **Xong khi:** E2E-08 đạt; chạy trọn kịch bản `09-mc-runbook.md` với 4 player + bot.
 
-## M5 · Chế độ một máy (dự phòng)
-- Theo `03-flows-and-states.md` mục 6, dùng `loopback` + engine.
-- **Xong khi:** mục 7 của `08-test-plan.md` đạt (không mạng).
-
-## M6 · Hoàn thiện hình ảnh, âm thanh, hiệu năng
-- Hiệu ứng sợi chỉ, mây đen, nứt, vòng tay khép kín, pháo sáng kết thúc; âm thanh theo `06` mục 8.
-- Chế độ nhẹ tự động; ngân sách hiệu năng `05` mục 8.
-- Màn không WebGL (chế độ thẻ, E12).
-- **Xong khi:** fps đạt ngưỡng trên laptop GPU tích hợp; kiểm tra giao diện bắt buộc đạt.
+## M5-6 · Dự phòng tối giản + hoàn thiện rút gọn (gộp M5 và M6 để tiết kiệm, người dùng chốt 2026-12-05)
+- **Dự phòng (M5 tối giản):** không làm chế độ giơ tay / MC nhập số (`03` mục 6). Dự phòng = chế độ trình diễn `host.html?local=1&bots=32` (máy MC + bot trên mạng giả, không cần mạng), mở bằng nút "Chế độ trình diễn (không mạng)" ở màn đầu `host.html`. `09` mục Xử lý sự cố: Wi-Fi hỏng thì chiếu ván bot, hỏi lớp miệng các câu tổng kết.
+- **Âm thanh** (WebAudio, không file ngoài) theo `06` mục 8.
+- **Bớt chữ:** banner báo động (máy chiếu + laptop) "Cần thêm {k} người" + thanh lá chắn + "{x} người đang bảo vệ"; RESULTS bước 2 chỉ còn tiêu đề, biểu đồ, chú thích 3 đường + sao, một câu nhận xét ≤ 12 chữ (giả định chuyển vào `09` cho MC nói); RESULTS bước 3 bỏ dòng giải thích.
+- **Hình ảnh** (từ `docs/m6-polish.md`, chỉ các mục sau): dẫn đường khi báo động, dự báo mục tiêu, "Trụ Dân tộc cần lên!", thông báo 3 cấp, sợi chỉ rõ hơn (A–E); đèn lồng sáng + cột sáng ngắn (1), nhãn icon thẻ vai (2), màn luật không rớt dòng (3), màu trụ Thế giới (4), viền vùng báo động nhấp nháy (5).
+- **Bỏ:** tối ưu bảng tên (atlas), chi tiết mặt nhân vật, ô mã phòng 4 ô, nền 3D màn vào phòng, mây đen, load test script 40 bot (thay bằng tổng duyệt thật, `08` mục 8).
+- **Xong khi:** `npm run check`, `test:e2e`, `test:visual` xanh (chạy đủ một lần ở cuối mốc); ảnh 1366×768 các màn đã sửa.
 
 ## M7 · Kiểm thử thật và bàn giao
-- Load test 40 kết nối (`08` mục 6), playtest vòng 1 và 2 (`08` mục 8), chốt `balance.json`.
+- Playtest vòng 1 và 2 (`08` mục 8, vòng 2 là tổng duyệt thay load test), chốt `balance.json`.
 - Deploy GitHub Pages; viết `docs/test-report.md` (kết quả mọi mục bắt buộc, ảnh chụp, số đo).
 - **Xong khi:** mọi mục "Bắt buộc" của `08` đạt và được ghi trong report.

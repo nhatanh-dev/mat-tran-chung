@@ -45,7 +45,11 @@ export function roleCard(panel: HTMLElement, role: Role) {
   el('h2', '', panel, roleName(role));
   el('p', '', panel, t(`mission.${role}` as StringKey));
   const row = el('div', 'rule-row', panel);
-  for (let i = 0; i < 3; i++) row.append(ruleIcon(i));
+  (['rules.icon.1', 'rules.icon.2', 'rules.icon.3'] as const).forEach((k, i) => {
+    const cell = el('div', 'rule-cell', row);
+    cell.append(ruleIcon(i));
+    el('span', '', cell, t(k));
+  });
 }
 
 /** Màn luật trong RULES (cùng nội dung máy chiếu) + đếm ngược 3-2-1. */
@@ -54,6 +58,7 @@ export function rulesScreen(panel: HTMLElement, countdown: number | null) {
     el('div', 'countdown', panel, String(countdown));
     return;
   }
+  panel.classList.add('rules-panel');
   const list = el('ul', 'rules-list', panel);
   (['rules.1', 'rules.2', 'rules.3'] as const).forEach((k, i) => {
     const li = el('li', '', list);

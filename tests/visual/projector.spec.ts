@@ -21,6 +21,7 @@ const VIEWS: [string, (m: Api, n: number) => void, number?][] = [
   ['rules', (m) => m.startRules()],
   ['play', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 30))],
   ['alarm', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 45))],
+  ['alarm-all', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 165))],
   ['results-1', toResults, 0],
   ['results-2', toResults, 1],
   ['results-3', toResults, 2],
@@ -28,7 +29,7 @@ const VIEWS: [string, (m: Api, n: number) => void, number?][] = [
   ['debrief', toResults, 4],
 ];
 // Khối không được đè nhau và phải nằm trong màn.
-const BOXES = ['.p-bar', '.p-clock', '.p-bars', '.p-wave', '.p-ticker', '.p-empty', '.p-res', '.p-suggest'];
+const BOXES = ['.p-bar', '.p-clock', '.p-bars', '.p-top', '.p-ticker', '.p-empty', '.p-res', '.p-suggest'];
 
 async function check(page: Page, width: number, height: number) {
   const overflow = await page.evaluate(() =>

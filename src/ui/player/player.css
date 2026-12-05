@@ -178,12 +178,27 @@
   left: 50%;
   bottom: 28px;
   transform: translateX(-50%);
-  padding: 10px 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px 10px 12px;
   border-radius: 999px;
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 600;
   line-height: 1.3;
   white-space: nowrap;
+}
+.hud-hint-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #241f2e;
+  font-size: 16px;
+  font-weight: 800;
 }
 
 /* Thẻ câu hỏi: khung tối nửa dưới màn hình. */
@@ -336,12 +351,18 @@
   }
 }
 
-.hud-wave {
+.hud-top {
   position: absolute;
   top: 76px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(600px, calc(100vw - 600px));
+  width: min(560px, calc(100vw - 620px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hud-wave {
   padding: 10px 18px 12px;
   border: 2px solid #7b62b8;
   background: rgb(36 26 60 / 94%);
@@ -355,9 +376,14 @@
 
 .hud-wave-title {
   flex: 1;
-  font-size: 18px;
-  font-weight: 800;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
   line-height: 1.3;
+  color: #d9ccf5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hud-wave-count {
@@ -371,16 +397,116 @@
   color: var(--gold);
 }
 
-.hud-wave-status {
-  margin-top: 4px;
-  font-size: 16px;
-  font-weight: 600;
+/* Thông báo Quan trọng: banner màu + icon, giữ tới hết tình huống. */
+.hud-important {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 800;
   line-height: 1.3;
-  color: var(--text);
+  color: #241f2e;
+  background: var(--gold);
+}
+.hud-important.mine,
+.hud-important.forecast {
+  background: #7b62b8;
+  color: #fff;
+}
+.hud-important-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 25%);
+  font-size: 15px;
 }
 
-.hud-wave-status.closed {
+/* Thông báo Khẩn: chữ lớn giữa màn 1,5 s rồi thu lên phía banner. */
+.hud-urgent {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  max-width: 80vw;
+  padding: 14px 32px;
+  border-radius: 18px;
+  background: rgb(36 26 60 / 92%);
+  border: 3px solid #9b7be0;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  animation: urgent 1.5s ease-in forwards;
+}
+.hud-urgent.good {
+  border-color: var(--gold);
   color: var(--gold);
+}
+.hud-urgent.bad {
+  border-color: var(--bad);
+}
+@keyframes urgent {
+  0% {
+    transform: translate(-50%, -50%) scale(0.7);
+    opacity: 0;
+  }
+  12%,
+  70% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, calc(-50% - 26vh)) scale(0.45);
+    opacity: 0;
+  }
+}
+
+/* Mũi tên mép màn hình chỉ trụ mục tiêu + khoảng cách. */
+.hud-edge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgb(36 26 60 / 88%);
+  border: 2px solid #9b7be0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.hud-edge .ico-arrow {
+  width: 34px;
+  height: 34px;
+  color: #c9b4ff;
+}
+
+/* Nút tắt âm (phím M), góc dưới trái. */
+.hud-mute {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.hud-mute.off {
+  color: var(--bad);
 }
 
 .hud-defending {
@@ -479,6 +605,28 @@
   justify-content: center;
   gap: 28px;
   margin-top: 6px;
+}
+.rule-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.rule-cell .ico-arrow {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+}
+/* Màn luật: đủ rộng để mỗi luật nằm trên một dòng ở 1366×768. */
+.overlay-panel.rules-panel {
+  width: min(920px, 100%);
+}
+.rules-panel .rules-list li {
+  white-space: nowrap;
 }
 
 .ico-rule {

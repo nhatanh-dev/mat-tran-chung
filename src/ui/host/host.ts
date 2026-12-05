@@ -17,9 +17,12 @@ import './host.css';
  * ?dev=1: chế độ thử (docs/03 mục 2), "Hiện luật" không cần đủ người.
  * ?nogl=1: không dựng cảnh 3D (E2E).
  * ?local=1&bots=N: xem thử không cần Firebase (máy MC + N bot trên mạng giả), để chụp ảnh duyệt.
+ * Nút "Chế độ trình diễn (không mạng)" mở đúng chế độ đó với SHOWCASE_BOTS bot, ngay trong trang
+ * (không tải lại: Wi-Fi hỏng vẫn chạy được), dự phòng thay chế độ một máy (docs/10 M5-6).
  */
 
 const STEP_MS = 50; // 20 Hz, docs/05 mục 5
+const SHOWCASE_BOTS = 32;
 const qs = new URLSearchParams(location.search);
 const DEV = qs.get('dev') === '1';
 const GL = qs.get('nogl') !== '1';
@@ -46,13 +49,18 @@ export async function startHost() {
   const title = document.createElement('h1');
   title.className = 'title';
   title.textContent = t('join.title');
+  const showcase = button(t('mc.showcase'), () => startLocal(SHOWCASE_BOTS));
+  showcase.classList.add('ghost');
   main.append(
     title,
     button(t('mc.create'), () => void open(null)),
+    showcase,
   );
   // Chỉ kết nối Firebase khi có phòng cũ để hỏi, hoặc khi MC bấm nút.
-  const resumable = await RoomHost.resumable(connect);
-  if (resumable) main.append(button(t('mc.resumeRoom', { code: resumable }), () => void open(resumable)));
+  // Mất mạng thì bỏ qua: nút trình diễn vẫn dùng được.
+  const resumable = await RoomHost.resumable(connect).catch(() => null);
+  if (resumable)
+    main.insertBefore(button(t('mc.resumeRoom', { code: resumable }), () => void open(resumable)), showcase);
 
   async function open(code: string | null) {
     const fb = await connect();
@@ -101,7 +109,7 @@ export async function startHost() {
 }
 
 /** Xem thử máy chiếu không cần mạng: bot chơi qua mạng giả (ảnh duyệt, kiểm giao diện). */
-function startLocal() {
+function startLocal(n = Number(qs.get('bots') ?? 30)) {
   document.querySelector('main')?.remove();
   const net = new Loopback(),
     loop = new HostLoop(net.host, ctx, '1234'),
@@ -112,7 +120,7 @@ function startLocal() {
       '1234',
       Number(qs.get('acc') ?? 0.75),
     );
-  bots.add(Number(qs.get('bots') ?? 30));
+  bots.add(n);
   const run = () => {
     loop.step();
     bots.step(STEP_MS / 1000);

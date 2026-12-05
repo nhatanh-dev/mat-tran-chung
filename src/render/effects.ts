@@ -63,3 +63,34 @@ export class SelfMarker {
     this.mat.opacity = 0.75 + 0.2 * Math.sin(time * 4);
   }
 }
+
+/** Vệt sáng tím trên mặt đất từ nhân vật tới vòng tay trụ bị nhắm (docs/06 mục 4.7). */
+export class GroundTrail {
+  readonly mesh: THREE.Mesh;
+  private mat = new THREE.MeshBasicMaterial({
+    color: '#9B7BE0',
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+  });
+
+  constructor() {
+    // Dải dài 1 m theo +z cục bộ, co giãn theo khoảng cách.
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), this.mat);
+    this.mesh.renderOrder = 3;
+  }
+
+  /** stop = khoảng cách tới tâm trụ mà vệt dừng (mép ngoài vòng tay). */
+  update(from: Vec, to: Vec | null, stop: number, time: number) {
+    const dx = to ? to.x - from.x : 0,
+      dz = to ? to.z - from.z : 0,
+      d = Math.hypot(dx, dz),
+      len = d - stop - 1.2;
+    this.mesh.visible = !!to && len > 0.5;
+    if (!this.mesh.visible) return;
+    this.mesh.position.set(from.x + (dx / d) * 1.2, 0.04, from.z + (dz / d) * 1.2);
+    this.mesh.rotation.y = Math.atan2(dx, dz);
+    this.mesh.scale.set(1, 1, len);
+    this.mat.opacity = 0.35 + 0.2 * Math.sin(time * 5);
+  }
+}

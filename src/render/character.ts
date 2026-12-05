@@ -21,6 +21,8 @@ const LEG = 0.36,
   HEAD_R = 0.27,
   HEAD_Y = TORSO + HEAD_R + 0.01;
 export const NAME_Y = LEG + HEAD_Y + HEAD_R + 0.3;
+/** Độ nâng bảng tên khi đang cầm sợi chỉ (sợi chỉ lơ lửng trên đầu). */
+export const CARRY_LIFT = 0.95;
 
 const flat = (g: THREE.BufferGeometry) => (g.index ? g.toNonIndexed() : g);
 const merge = (...gs: THREE.BufferGeometry[]) => {
@@ -83,6 +85,14 @@ export class Crowd {
   constructor(readonly capacity: number) {
     const solid = new THREE.MeshLambertMaterial({ flatShading: true });
     const bright = new THREE.MeshBasicMaterial();
+    // Quầng sáng và vệt sáng của sợi chỉ, màu theo instanceColor (màu vai). Trộn thường, không cộng
+    // sáng: trên nền cát sáng, cộng sáng làm màu vai ngả trắng.
+    const glowMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.38,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
     const shadow = new THREE.MeshBasicMaterial({
       color: '#000',
       transparent: true,
@@ -107,7 +117,10 @@ export class Crowd {
         solid,
         1,
       ],
-      ['thread', new THREE.TorusGeometry(0.2, 0.045, 5, 16, Math.PI * 1.5).rotateX(Math.PI / 2), bright, 1],
+      // Sợi chỉ đang cầm (docs/06 mục 4.7): to gấp đôi, lơ lửng trên đầu, quầng sáng, vệt khi chạy.
+      ['thread', new THREE.TorusGeometry(0.4, 0.09, 6, 20, Math.PI * 1.5).rotateX(Math.PI / 2), bright, 1],
+      ['threadGlow', new THREE.IcosahedronGeometry(0.62, 1), glowMat, 1],
+      ['trail', new THREE.PlaneGeometry(0.42, 1.8).rotateX(-Math.PI / 2).translate(0, 0, -1.05), glowMat, 1],
     ];
     hairGeometries().forEach((g, i) => parts.push(['hair' + i, g, solid, 1]));
     for (const r of ROLES)
@@ -157,6 +170,8 @@ export class Crowd {
     m.head!.setColorAt(i, c.set(SKINS[look.skin]!));
     m.eyes!.setColorAt(i, c.set('#2A2230'));
     m.thread!.setColorAt(i, c.set(ROLE_COLOR[look.role]).offsetHSL(0, 0.05, 0.12));
+    m.threadGlow!.setColorAt(i, c.set(ROLE_COLOR[look.role]));
+    m.trail!.setColorAt(i, c.set(ROLE_COLOR[look.role]));
     for (let h = 0; h < 4; h++) m['hair' + h]!.setColorAt(i, c.set(HAIR_COLORS[look.hairColor]!));
     for (const r of ROLES) m['badge_' + r]!.setColorAt(i, c.set(GOLD));
     for (const mesh of Object.values(m)) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -221,8 +236,9 @@ export class Crowd {
         lx = -0.35;
         lz = 0.25;
       } else if (b.pose === 'carry') {
-        lx = rx = -1.15;
-        lz = rz = -0.18;
+        // Hai tay giơ lên đỡ sợi chỉ trên đầu.
+        lx = rx = -2.75;
+        lz = rz = 0.05;
       } else if (b.pose === 'hold') {
         lx = rx = -0.25;
         lz = rz = 1.15;
@@ -247,9 +263,13 @@ export class Crowd {
       for (const r of ROLES)
         if (r === look.role) this.set('badge_' + r, i, this.torso, 0, 0, 0);
         else m['badge_' + r]!.setMatrixAt(i, ZERO);
-      if (b.pose === 'carry')
-        this.set('thread', i, this.torso, 0, 0.47 + Math.sin(t * 4) * 0.04, 0.36, 0, 0, t * 2);
-      else m.thread!.setMatrixAt(i, ZERO);
+      if (b.pose === 'carry') {
+        const y = HEAD_Y + HEAD_R + 0.62 + Math.sin(t * 4) * 0.06;
+        this.set('thread', i, this.torso, 0, y, 0, 0, 0, t * 2);
+        this.set('threadGlow', i, this.torso, 0, y, 0);
+        if (b.moving) this.set('trail', i, this.root, 0, LEG + y, 0);
+        else m.trail!.setMatrixAt(i, ZERO);
+      } else for (const k of ['thread', 'threadGlow', 'trail']) m[k]!.setMatrixAt(i, ZERO);
     }
     for (const mesh of Object.values(this.meshes)) mesh.instanceMatrix.needsUpdate = true;
   }
