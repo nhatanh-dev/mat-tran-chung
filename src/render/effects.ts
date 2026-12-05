@@ -41,3 +41,25 @@ export class GuideArrow {
     this.mesh.rotation.y = Math.atan2(dx, dz);
   }
 }
+
+/** Vòng sáng dưới chân nhân vật của chính mình. */
+export class SelfMarker {
+  readonly mesh: THREE.Mesh;
+  private mat: THREE.MeshBasicMaterial;
+
+  constructor(color: THREE.ColorRepresentation) {
+    this.mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false });
+    this.mesh = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.68, 32).rotateX(-Math.PI / 2), this.mat);
+    this.mesh.renderOrder = 4;
+  }
+
+  setColor(color: THREE.ColorRepresentation) {
+    this.mat.color.set(color);
+  }
+
+  update(x: number, z: number, time: number) {
+    this.mesh.position.set(x, 0.06, z);
+    this.mesh.scale.setScalar(1 + 0.06 * Math.sin(time * 4));
+    this.mat.opacity = 0.75 + 0.2 * Math.sin(time * 4);
+  }
+}

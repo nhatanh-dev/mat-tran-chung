@@ -5,7 +5,7 @@
 | Đặc tả | xong | Bộ khởi tạo: concept, luật, luồng, trường hợp, kiến trúc, giao diện, nội dung, kiểm thử |
 | M0 · Khung dự án | xong (2026-12-05) | Vite + TS strict + ESLint + Prettier + Vitest + Playwright; font đóng gói; nạp balance/questions có zod |
 | M1 · Lõi luật | xong (2026-12-05) | engine thuần + bot cân bằng; coverage 98,8%; bot đạt mọi mục tiêu |
-| M2 · Bản một máy với bot | đang làm: M2a xong (2026-12-05), chờ duyệt hình | M2a: cảnh, nhân vật, điều khiển, HUD, thẻ câu hỏi, `?dev=1`; M2b: vòng chơi đầy đủ |
+| M2 · Bản một máy với bot | xong (2026-12-05), chờ duyệt hình M2b | `?dev=1`: 1 người + 29 bot qua mạng giả, chơi trọn ván |
 | M3 · Mạng Firebase | chưa bắt đầu | cần `firebaseConfig` từ nhóm |
 | M4 · Màn MC | chưa bắt đầu | |
 | M5 · Chế độ một máy | chưa bắt đầu | |
@@ -39,3 +39,13 @@
 - **Kiểm tra:** `npm run check` xanh (engine không đổi); `npm run test:visual` 32/32 (thêm `tests/visual/scene.spec.ts`: 6 màn × 4 độ phân giải, dò tràn chữ, dò HUD/thẻ đè nhau hoặc ra ngoài màn, câu hỏi ≤ 3 dòng, nút ≥ 64 px, không lỗi console, không tải ngoài). `npm run perf` (Iris Xe, dpr 1,25, bỏ vsync): 1366×768 thường 419 fps / nhẹ 598; 1920×1080 thường 225 / nhẹ 329; toàn cảnh 1920×1080 thường 204 / nhẹ 332. 546 tam giác mỗi nhân vật.
 - **Chi tiết nhỏ tự chọn:** góc trên trái HUD hiện tên trụ (đậm) + tên người chơi (nhỏ); gợi ý ẩn khi thẻ câu hỏi mở (cùng vùng giữa dưới); bảng tên cao 22 px, chữ 14 px; chữ mới (tên trụ, câu nhiệm vụ, nhãn thẻ, Đúng/Sai) lấy nguyên văn từ `docs/01`, `docs/06` mục 4.2/4.4, `docs/07` và thêm vào bảng `docs/06` mục 7.
 - **Quyết định mới:** ADR-14 (render).
+- **Người dùng duyệt M2a (cùng ngày):** phong cách đạt; 10 điểm sửa hình làm trong M2b.
+
+### 2026-12-05 · M2b
+- **Sửa theo duyệt M2a (ghi ở `docs/06` mục 2.1, 4.3, 4.4):** nhân vật mình có vòng sáng chân + bảng tên viền màu vai vẽ trên cùng; đèn thành đèn lồng có quầng + cột sáng với 4 trạng thái (dùng được, khóa + vòng đếm ngược, vai khác, tắt), đèn chung vàng trắng; bảng tên xếp tránh chồng theo ưu tiên, ẩn khi bị trụ che (`src/render/labels.ts`); thẻ câu hỏi rộng `clamp(760px, 50vw, 960px)`, nền 96%, `text-wrap: balance`, xếp dọc khi đáp án dài nhất > 24 ký tự; huy hiệu đỉnh trụ billboard; icon ống chỉ (viền / tô màu vai + phát sáng); lối đi viền tối, mảng nền khác màu, camera toàn cảnh kéo gần; vòng tay viền mảnh, báo động có vành khuyên tím than nhấp nháy; mũi tên trắng / màu vai / tím than; miệng nhân vật.
+- **Vòng chơi:** `src/net/` (`types` interface mạng, `loopback` mạng giả, `hostLoop` vòng máy MC 20 Hz, `localBots` bot là client thật); `src/ui/player/app.ts` (máy người chơi, ADR-16), `overlays.ts` (thẻ vai, màn luật + đếm ngược, tổng kết cá nhân, debrief, chế độ thẻ), `dev.ts` (thay `devPreview.ts`). Gợi ý ngữ cảnh (đèn, khóa, toast từ máy MC, ôn câu sai, kết quả đòn đánh), banner báo động + viền màn hình + "Bạn đang bảo vệ" + tư thế nắm tay, tạm dừng/mất máy MC khóa thẻ và đứng yên (D10), người vào muộn xem toàn cảnh, chế độ thẻ khi không có WebGL hoặc `?nogl=1` (E12). Ký tự `≠` thay bằng icon như `→`.
+- **Xem:** `npm run dev` → `http://localhost:5173/?dev=1` (tự bắt đầu sau thẻ vai; `auto=0` để tự điều khiển qua `window.__mtc`, `bots=`, `acc=`, `nogl=1`, `low=1`).
+- **Kiểm tra:** `npm run check` xanh (84 test, thêm `tests/loopback.test.ts`, `tests/labels.test.ts`); `npm run test:e2e` (`tests/e2e/play.spec.ts`: trọn ván LOBBY → DEBRIEF, trả lời, giao chỉ, D10, không lỗi console); `npm run test:visual` 52/52 (11 màn × 4 độ phân giải). `npm run perf` (Iris Xe, dpr 1,25, bỏ vsync, giữa ván 30 người): 1366×768 chơi 130 / nhẹ 154, toàn cảnh 174 / 150; 1920×1080 chơi 106 / nhẹ 115, toàn cảnh 91 / 106. Giảm so với M2a (cảnh tĩnh hơn) do ~100 draw call; nút thắt là GPU (30 bảng tên riêng texture, quầng đèn cộng sáng), để tối ưu ở M6 (gộp atlas bảng tên).
+- **Chi tiết nhỏ tự chọn:** thẻ vai 4 s (vào muộn 2 s) rồi thu về góc; "Đúng!" hiện 0,6 s; khi báo động mũi tên chỉ trụ bị nhắm gần nhất; banner dùng trạng thái của trụ bị nhắm gần nhất; gợi ý đòn đánh lấy trụ bị tụt nhiều nhất; ưu tiên bảng tên "cùng vai gần" = trong 10 m; bot dừng quanh đèn với độ lệch riêng để không chồng hình; mây đen và vết nứt để M6.
+- **Quyết định mới:** ADR-15 (`r` trong gói vị trí), ADR-16 (máy người chơi).
+- **Còn lại cho M3:** nối `ClientTransport`/`HostTransport` với Firebase, Security Rules cho `r`.

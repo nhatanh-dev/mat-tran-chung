@@ -72,12 +72,32 @@ export const arrowIcon = () =>
     'ico-arrow',
   );
 
+// Dấu ≠ (U+2260 không có trong Be Vietnam Pro), cùng cỡ với icon mũi tên.
+export const neqIcon = () =>
+  svg(
+    '0 0 24 24',
+    '<path d="M5 9h14M5 15h14M15.5 4.5 8.5 19.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+    'ico-arrow',
+  );
+
+// Ống chỉ: viền khi tay không, tô màu vai khi đang cầm (CSS điều khiển fill/stroke).
 export const threadIcon = () =>
   svg(
     '0 0 24 24',
-    '<path d="M3 17c3-11 15-11 18 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M6.5 17.5c2-6 9-6 11 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>',
+    '<g stroke-width="2" stroke-linejoin="round"><rect class="spool-end" x="4" y="2.5" width="16" height="4" rx="1.5"/><rect class="spool-end" x="4" y="17.5" width="16" height="4" rx="1.5"/><rect class="spool-body" x="6.5" y="6.5" width="11" height="11"/></g><path class="spool-line" d="M6.5 9.5l11 2.5M6.5 13l11 2.5" fill="none" stroke-width="1.6"/>',
     'ico-thread',
   );
+
+export const starIcon = (cls = 'ico-star') =>
+  svg('-1.1 -1.1 2.2 2.2', `<path fill="currentColor" d="${pathOf(BADGES.dan_toc.outer)}"/>`, cls);
+
+// 3 biểu tượng luật trên thẻ vai (docs/06 mục 4.2): đèn → sợi chỉ, trần nội lực, vòng tay.
+const RULE_ICONS = [
+  '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 4h8l1 3v8l-1 3H8l-1-3V7z"/><path d="M12 1v3M10 21h4"/></g><circle cx="12" cy="11" r="2.5" fill="currentColor"/>',
+  '<g fill="currentColor"><rect x="3" y="12" width="5" height="10" rx="1"/><rect x="10" y="6" width="5" height="16" rx="1"/><rect x="17" y="12" width="5" height="10" rx="1"/></g><path d="M1.5 9h22" stroke="#FFC94D" stroke-width="2" stroke-dasharray="3 2"/>',
+  '<g fill="currentColor"><circle cx="12" cy="4" r="2.4"/><circle cx="20" cy="12" r="2.4"/><circle cx="12" cy="20" r="2.4"/><circle cx="4" cy="12" r="2.4"/></g><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="10" y="9" width="4" height="6" rx="1" fill="currentColor"/>',
+];
+export const ruleIcon = (i: number) => svg('0 0 24 24', RULE_ICONS[i] ?? '', 'ico-rule');
 
 const gearPath = (() => {
   const pts: Pt[] = [];
@@ -110,8 +130,7 @@ export const forceIcon = (name: string) => svg('0 0 24 24', FORCE_ICONS[name] ??
 /** Gán chữ, thay mỗi ký tự → bằng icon SVG cùng màu chữ. */
 export function setText(el: Element, text: string): void {
   el.textContent = '';
-  text.split('→').forEach((part, i) => {
-    if (i) el.append(arrowIcon());
-    el.append(part);
-  });
+  // → và ≠ không có trong font: thay bằng icon SVG (docs/06 mục 7).
+  for (const part of text.split(/([→≠])/))
+    el.append(part === '→' ? arrowIcon() : part === '≠' ? neqIcon() : part);
 }

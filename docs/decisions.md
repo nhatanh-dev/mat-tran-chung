@@ -33,3 +33,15 @@ Các ADR-1 đến ADR-8 nằm ở `docs/05-architecture.md` mục 1. Quyết đ�
 - Bối cảnh: 30–40 nhân vật chibi hoạt ảnh trên laptop GPU tích hợp; docs/05 mục 8 yêu cầu ≤ 600 tam giác mỗi nhân vật và dùng chung geometry/material.
 - Quyết định: `three` 0.187. Mỗi bộ phận (chân, mình, tay, bàn tay, đầu, mắt, 4 kiểu tóc, 4 huy hiệu, sợi chỉ, bóng) là một `InstancedMesh` dùng chung cho mọi nhân vật; màu vai/da/tóc qua `instanceColor`; hoạt ảnh tính ma trận bộ phận mỗi khung hình bằng ma trận tạm dùng lại (không skeleton, không tạo object trong vòng lặp). Bảng tên là sprite `sizeAttenuation: false` (cao 22 px cố định), texture canvas cache theo tên. Huy hiệu vai định nghĩa một lần bằng đa giác (`ui/common/icons.ts`) cho cả SVG trên HUD và hình 3D. Chế độ nhẹ = `lowModeDpr` + ẩn cây đá trang trí; tự bật khi fps < `lowFpsThreshold` suốt `lowFpsWindowSec`.
 - Hệ quả: khoảng 20 draw call cho cả đám đông, 546 tam giác mỗi nhân vật. Kích thước hình (trụ 100% cao 7 m, nhân vật cao ~1,4 m) là hằng số trong `render/`, không phải số luật nên không nằm trong `balance.json`. Three.js chỉ nạp khi vào cảnh (import động), bundle cảnh ≈ 189 KB gzip.
+
+## ADR-15 · Gói vị trí mang thêm vai (`r`)
+
+- Bối cảnh: máy người chơi phải tô màu áo theo vai cho người khác, nhưng `docs/05` không có nhánh công khai nào cho biết vai từng người (`pstate/{uid}` chỉ chủ nhân đọc được).
+- Quyết định: thêm trường tùy chọn `r` (mã vai) vào `pos/{uid}`. Chỉ dùng để hiển thị; máy MC không đọc, vai thật vẫn do máy MC gán trong `pstate`. `docs/05` mục 3 cập nhật.
+- Hệ quả: thêm khoảng 15 byte mỗi gói vị trí. Người sửa code để gửi sai `r` chỉ đổi màu áo của mình trên máy người khác, không đổi điểm. Security Rules ở M3 phải cho phép trường này (chỉ nhận 4 mã vai).
+
+## ADR-16 · Máy người chơi: `PlayerApp` không phụ thuộc kiểu mạng, hiển thị lạc quan, kích hoạt theo cạnh
+
+- Bối cảnh: M2 chạy với mạng giả trong bộ nhớ, M3 thay bằng Firebase; độ trễ mạng không được làm thẻ câu hỏi hay sợi chỉ "giật".
+- Quyết định: `src/ui/player/app.ts` chỉ biết interface `ClientTransport` (`src/net/types.ts`); `Loopback` và (M3) Firebase cùng cài. Trạng thái cầm chỉ hiển thị lạc quan tới khi `pstate.lastSeq` bắt kịp `seq` đã gửi, rồi theo máy MC. Đèn và giao sợi chỉ kích hoạt khi **bước vào** vùng (không lặp mỗi khung hình); đứng lại trong đèn sau khi trả lời thì hết khóa sẽ tự mở câu mới, còn bấm Esc thì phải bước ra rồi vào lại. Gửi vị trí ngay trước mỗi hành động để máy MC kiểm khoảng cách đúng. Người khác được nội suy giữa hai gói ở thời điểm `serverNow − interpolationDelayMs`. Bot cục bộ (`src/net/localBots.ts`) là client thật của mạng giả, chỉ thấy những gì máy người chơi thấy.
+- Hệ quả: `?dev=1` chạy trọn ván 1 người + 29 bot trên một trang; `window.__mtc` (chỉ ở `?dev=1`) cho test tua giờ máy chủ, mở thẻ, dịch chuyển. Thứ tự nhận vị trí và hành động ở máy MC giữ đúng docs/05 mục 5 (vị trí trước, rồi hành động theo `(uid, seq)`).

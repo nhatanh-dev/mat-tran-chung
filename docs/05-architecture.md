@@ -62,7 +62,7 @@ Gốc: `/rooms/{code}` (`code` = 4 chữ số). Ai đã đăng nhập ẩn danh 
 |---|---|---|---|
 | `meta` | MC (tạo một lần) | `{hostUid, createdAt, version}` | 1 lần |
 | `roster/{uid}` | chính người chơi | `{name, joinedAt, session}` | khi vào / đổi tab |
-| `pos/{uid}` | chính người chơi | `{x, z, ry, a, ts}`: tọa độ làm tròn `posQuantize`, góc quay, `a` = hoạt ảnh (0 đứng, 1 chạy, 2 trả lời, 3 cầm chỉ), `ts` = giờ máy chủ | ≤ `posHz` khi có di chuyển, 1/`heartbeatSec` khi đứng yên |
+| `pos/{uid}` | chính người chơi | `{x, z, ry, a, ts, r?}`: tọa độ làm tròn `posQuantize`, góc quay, `a` = hoạt ảnh (0 đứng, 1 chạy, 2 trả lời, 3 cầm chỉ), `ts` = giờ máy chủ, `r` = vai (chỉ để máy khác tô màu áo; máy MC không tin trường này, ADR-15) | ≤ `posHz` khi có di chuyển, 1/`heartbeatSec` khi đứng yên |
 | `actions/{uid}/{seq}` | chính người chơi, **chỉ tạo mới** | `{type: "answer"|"deliver"|"close_card", round, qid?, choice?, pillar?, x, z, ts}`. `seq` là số nguyên tăng dần, **khóa viết đủ 9 chữ số có số 0 đứng đầu** (`000000042`) để sắp xếp đúng. `seq` tăng xuyên suốt các ván; máy MC bỏ hành động có `round` khác ván hiện tại | theo hành động |
 | `pstate/{uid}` | MC | `{role, carrying, answered: {qid: 0|1}, lockUntil, lastSeq, toast?, removed?}` | khi đổi |
 | `state` | MC | trạng thái công khai (bảng dưới) | `stateHz` |

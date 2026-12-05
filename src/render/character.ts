@@ -94,6 +94,8 @@ export class Crowd {
         merge(
           new THREE.BoxGeometry(0.06, 0.085, 0.03).translate(0.095, 0.0, HEAD_R - 0.015),
           new THREE.BoxGeometry(0.06, 0.085, 0.03).translate(-0.095, 0.0, HEAD_R - 0.015),
+          // Miệng nhỏ.
+          new THREE.BoxGeometry(0.08, 0.022, 0.03).translate(0, -0.11, HEAD_R - 0.035),
         ),
         solid,
         1,
@@ -128,6 +130,15 @@ export class Crowd {
     this.looks.push(look);
     this.bodies.push(body);
     this.phase.push(i * 1.37);
+    for (const mesh of Object.values(this.meshes))
+      mesh.count = (this.looks.length * mesh.instanceMatrix.count) / this.capacity;
+    this.setLook(i, look);
+    return i;
+  }
+
+  /** Đổi vai/da/tóc (vd. phân vai lại ở ván mới). */
+  setLook(i: number, look: Look) {
+    this.looks[i] = look;
     const c = new THREE.Color(),
       m = this.meshes;
     m.torso!.setColorAt(i, c.set(ROLE_COLOR[look.role]));
@@ -141,12 +152,7 @@ export class Crowd {
     m.thread!.setColorAt(i, c.set(ROLE_COLOR[look.role]).offsetHSL(0, 0.05, 0.12));
     for (let h = 0; h < 4; h++) m['hair' + h]!.setColorAt(i, c.set(HAIR_COLORS[look.hairColor]!));
     for (const r of ROLES) m['badge_' + r]!.setColorAt(i, c.set(GOLD));
-    for (const [name, mesh] of Object.entries(m)) {
-      mesh.count = (this.looks.length * mesh.instanceMatrix.count) / this.capacity;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      void name;
-    }
-    return i;
+    for (const mesh of Object.values(m)) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
 
   private set(

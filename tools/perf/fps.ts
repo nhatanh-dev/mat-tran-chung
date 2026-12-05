@@ -1,4 +1,4 @@
-// Đo fps cảnh xem thử trên GPU thật của máy này, bỏ giới hạn vsync để thấy dư địa.
+// Đo fps bản chơi một máy (?dev=1, 29 bot) trên GPU thật của máy này, bỏ giới hạn vsync để thấy dư địa.
 // Cần `npm run dev` đang chạy ở cổng 5173. Dùng: npm run perf
 import { chromium } from '@playwright/test';
 
@@ -23,9 +23,16 @@ for (const [w, h] of [
       // tsx (esbuild keepNames) chèn __name vào hàm gửi sang trang.
       await ctx.addInitScript({ content: 'window.__name = (f) => f;' });
       const page = await ctx.newPage();
-      await page.goto(`http://localhost:5173/?dev=1&view=${view}&low=${low}`);
-      await page.waitForFunction(() => window.__mtc?.ready);
-      await page.waitForTimeout(3000);
+      await page.goto(`http://localhost:5173/?dev=1&auto=0&low=${low}`);
+      await page.waitForFunction(() => window.__mtc?.ready && window.__mtc.role());
+      // Giữa ván, 30 người đang chạy (M2b: vòng chơi thật với bot).
+      await page.evaluate((v) => {
+        const m = window.__mtc!;
+        m.command('startRules');
+        m.skip(40);
+        m.overview(v === 'overview');
+      }, view);
+      await page.waitForTimeout(4500);
       const r = await page.evaluate(
         () =>
           new Promise<{ fps: number; p95: number; gpu: string; low: boolean }>((done) => {

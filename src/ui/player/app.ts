@@ -1,0 +1,652 @@
+import * as THREE from 'three';
+import type { Balance } from '../../engine/balance';
+import { lampCheck, spawnPoint } from '../../engine/client';
+import {
+  createQueue,
+  nextQuestion,
+  onAnswered,
+  onClosed,
+  queueSeed,
+  type Question,
+  type QuestionBank,
+  type Queue,
+} from '../../engine/questions';
+import { byRole } from '../../engine/pillars';
+import { rngFrom } from '../../engine/rng';
+import { ROLES, type Role, type Vec } from '../../engine/types';
+import { distance, ringOf } from '../../engine/waves';
+import { stateTime } from '../../net/hostLoop';
+import type { ClientTransport, PosMsg, PState, PublicState, Results } from '../../net/types';
+import { Crowd, NAME_Y, type Body, type Look } from '../../render/character';
+import { GuideArrow, SelfMarker } from '../../render/effects';
+import { segmentHitsPillar } from '../../render/labels';
+import { Nameplates, NAMEPLATE_PX, type PlateItem } from '../../render/nameplates';
+import { ENEMY, MAX_AZIMUTH, ROLE_COLOR, Stage } from '../../render/scene';
+import { World, type LampState } from '../../render/world';
+import { t, type StringKey } from '../common/strings.vi';
+import { QuestionCard } from './card';
+import { Controls } from './controls';
+import { Hud } from './hud';
+import { debrief, noGl, Overlay, roleCard, rulesScreen, summary } from './overlays';
+
+// Thẻ vai 4 s, vào muộn 2 s (docs/03 mục 3); bảng tên cùng vai trong bán kính này được ưu tiên.
+const ROLE_CARD_MS = 4000;
+const ROLE_CARD_LATE_MS = 2000;
+const NEAR_TEAM = 10;
+
+type Other = { idx: number; name: string; role: Role | null; samples: PosMsg[]; seen: number };
+const roleName = (r: Role) => t(`role.${r}` as StringKey);
+
+function lookFor(uid: string, role: Role): Look {
+  const r = rngFrom('look:' + uid);
+  return { role, skin: Math.floor(r() * 4), hair: Math.floor(r() * 4), hairColor: Math.floor(r() * 4) };
+}
+
+/**
+ * Máy người chơi (docs/03 mục 3): chỉ hiển thị và gửi ý định; điểm, trụ, lá chắn do máy MC quyết.
+ * Không phụ thuộc kiểu mạng (loopback ở M2, Firebase ở M3). gl = false → chế độ thẻ (E12).
+ */
+export class PlayerApp {
+  readonly stage: Stage | null = null;
+  readonly me: Body = { x: 0, z: 0, ry: 0, moving: false, pose: 'none', visible: true };
+  readonly card = new QuestionCard();
+  st: PublicState | null = null;
+  /** Giữ camera toàn cảnh (xem thử, ảnh duyệt). */
+  overviewCam = false;
+  ps: PState | null = null;
+  private results: Results | null = null;
+  private heights = byRole(() => 0);
+  private caps = byRole(() => 100);
+  private world: World | null = null;
+  private crowd: Crowd | null = null;
+  private plates: Nameplates | null = null;
+  private arrow: GuideArrow | null = null;
+  private marker: SelfMarker | null = null;
+  private controls: Controls | null = null;
+  private hud: Hud | null = null;
+  private main = new Overlay('overlay-main');
+  private roleOverlay = new Overlay('overlay-role');
+  private others = new Map<string, Other>();
+  private plateItems: PlateItem[] = [];
+  private role: Role | null = null;
+  private roleCardUntil = 0;
+  private queue: Queue | null = null;
+  private queueKey = '';
+  private reviewShown = false;
+  private spawned = '';
+  private seq = 0;
+  private pendingSeq = 0;
+  private optimistic = false;
+  private localLock = 0;
+  private lampIn: string | null = null;
+  private lampResult = '';
+  private pillarIn: Role | null = null;
+  private toastSeen = -1;
+  private impactSeen = -1;
+  private sent = { x: NaN, z: 0, a: -1, at: -Infinity };
+  private last = 0;
+  private lastMap = 0;
+  private tmp = new THREE.Vector3();
+
+  constructor(
+    readonly net: ClientTransport,
+    private b: Balance,
+    private bank: QuestionBank,
+    private room: string,
+    private name: string,
+    gl: boolean,
+  ) {
+    if (gl) {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.className = 'game-canvas';
+        document.body.prepend(canvas);
+        this.stage = new Stage(canvas, true);
+      } catch {
+        document.querySelector('.game-canvas')?.remove();
+        this.stage = null;
+      }
+    }
+    const stage = this.stage;
+    if (stage) {
+      this.world = new World();
+      this.crowd = new Crowd(b.roles.maxPlayers);
+      this.plates = new Nameplates();
+      this.arrow = new GuideArrow();
+      this.marker = new SelfMarker('#ffffff');
+      stage.scene.add(
+        this.world.group,
+        this.crowd.group,
+        this.plates.group,
+        this.arrow.mesh,
+        this.marker.mesh,
+      );
+      stage.onLowChange = (low) => this.world!.setLow(low);
+      this.crowd.add(lookFor(net.uid, 'dan_toc'), this.me);
+      this.plates.add(name, '#ffffff');
+      this.plateItems.push({ x: 0, y: 0, z: 0, prio: 4, alive: true });
+      const ray = new THREE.Raycaster(),
+        ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+        hit = new THREE.Vector3(),
+        ndc = new THREE.Vector2();
+      this.controls = new Controls(
+        stage.canvas,
+        (cx, cy) => {
+          ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
+          ray.setFromCamera(ndc, stage.camera);
+          return ray.ray.intersectPlane(ground, hit) ? { x: hit.x, z: hit.z } : null;
+        },
+        MAX_AZIMUTH,
+      );
+      stage.overview();
+    }
+    document.body.append(this.card.root);
+    this.card.onChoose = (q, pick) => this.answer(q, pick);
+    this.card.onClose = (q, answered) => {
+      // Đã trả lời: đứng lại trong đèn thì hết khóa sẽ tự mở câu mới. Bấm Esc: phải bước ra rồi vào lại.
+      if (answered) this.lampResult = 'locked';
+      if (!answered && this.queue) onClosed(this.queue, q.id);
+      if (!answered) this.act({ type: 'close_card', round: this.st?.round ?? 0 });
+    };
+    net.onState((s) => {
+      this.st = s;
+      this.heights = byRole((r) => s.pillars[r].h);
+      this.caps = byRole((r) => s.pillars[r].cap);
+    });
+    net.onPState((p) => this.onPState(p));
+    net.onResults((r) => (this.results = r));
+    net.onPos((uid, pos, nm) => this.onPos(uid, pos, nm));
+    net.join(name);
+    requestAnimationFrame((n) => this.frame(n));
+  }
+
+  /** Thời gian game (giây) theo giờ máy chủ. */
+  get t() {
+    return this.st ? stateTime(this.st, this.net.serverNow()) : 0;
+  }
+  get carrying() {
+    return this.ps ? (this.pendingSeq > this.ps.lastSeq ? this.optimistic : this.ps.carrying) : false;
+  }
+  private get lock() {
+    return Math.max(this.ps?.lockUntil ?? 0, this.localLock);
+  }
+  private get playing() {
+    return this.st?.phase === 'PLAY' && !this.frozen && !!this.role;
+  }
+  /** Tạm dừng hoặc mất máy MC: nhân vật đứng yên, thẻ khóa (D10, E03). */
+  private get frozen() {
+    const st = this.st;
+    return (
+      !!st &&
+      (st.pausedAt !== null || this.net.serverNow() - st.hostBeat > this.b.network.hostStaleSec * 1000)
+    );
+  }
+
+  private onPState(p: PState) {
+    const first = !this.ps;
+    this.ps = p;
+    if (first) this.toastSeen = p.toast?.n ?? 0;
+    else if (p.toast && p.toast.n !== this.toastSeen) {
+      this.toastSeen = p.toast.n;
+      this.hud?.showHint(p.toast.key);
+    }
+    if (p.role && p.role !== this.role) this.setRole(p.role, p.name);
+  }
+
+  private setRole(role: Role, name: string) {
+    this.role = role;
+    this.name = name;
+    this.hud?.root.remove();
+    this.hud = new Hud(role, name);
+    this.hud.setMapVisible(!!this.stage);
+    document.body.append(this.hud.root);
+    this.crowd?.setLook(0, lookFor(this.net.uid, role));
+    this.plates?.rename(0, name, ROLE_COLOR[role]);
+    this.marker?.setColor(ROLE_COLOR[role]);
+    const late = this.st?.phase === 'PLAY';
+    this.roleCardUntil = performance.now() + (late ? ROLE_CARD_LATE_MS : ROLE_CARD_MS);
+    this.roleOverlay.root.classList.remove('leaving');
+    this.roleOverlay.show('role:' + role, (panel) => {
+      panel.classList.add('role-card');
+      roleCard(panel, role);
+    });
+  }
+
+  private onPos(uid: string, pos: PosMsg, name: string) {
+    let o = this.others.get(uid);
+    if (!o) {
+      if (!this.crowd || this.crowd.looks.length >= this.crowd.capacity) return;
+      const body: Body = { x: pos.x, z: pos.z, ry: pos.ry, moving: false, pose: 'none', visible: true };
+      o = {
+        idx: this.crowd.add(lookFor(uid, pos.r ?? 'dan_toc'), body),
+        name,
+        role: pos.r ?? null,
+        samples: [],
+        seen: 0,
+      };
+      this.plates!.add(name);
+      this.plateItems.push({ x: 0, y: 0, z: 0, prio: 1, alive: true });
+      this.others.set(uid, o);
+    }
+    const last = o.samples[o.samples.length - 1];
+    if (last && pos.ts <= last.ts) return; // E10: bỏ bản cũ
+    o.samples.push(pos);
+    if (o.samples.length > 8) o.samples.shift();
+    o.seen = performance.now();
+    if (name && name !== o.name) {
+      o.name = name;
+      this.plates!.rename(o.idx, name);
+    }
+    if (pos.r && pos.r !== o.role) {
+      o.role = pos.r;
+      this.crowd!.setLook(o.idx, lookFor(uid, pos.r));
+    }
+  }
+
+  private act(a: Parameters<ClientTransport['sendAction']>[1]) {
+    this.net.sendAction(++this.seq, a);
+    return this.seq;
+  }
+
+  private answer(q: Question, pick: number) {
+    const st = this.st;
+    if (!st || !this.queue) return;
+    const correct = pick === q.answer;
+    this.sendPos(true);
+    this.pendingSeq = this.act({ type: 'answer', round: st.round, qid: q.id, choice: pick });
+    this.optimistic = correct;
+    if (!correct) this.localLock = this.t + this.b.answers.wrongLockMs / 1000;
+    onAnswered(this.queue, q.id, correct);
+  }
+
+  /** Mở câu kế tiếp (chung cho đèn và chế độ thẻ). */
+  openCard(force?: Question) {
+    const st = this.st;
+    if (!st) return;
+    this.sync(st);
+    if (!this.queue) return;
+    const pref = st.wave && this.b.answers.warningTopicPreference ? this.b.waves[st.wave.index]!.topic : null;
+    const q = force ?? nextQuestion(this.queue, this.bank, pref);
+    if (!q) return;
+    if (this.queue.review && !this.reviewShown) {
+      this.reviewShown = true;
+      this.hud?.showHint('hint.review');
+    }
+    this.hud?.hideHint();
+    this.card.show(q, queueSeed(this.room, st.round, this.net.uid));
+  }
+
+  private deliver(pillar: Role) {
+    const st = this.st;
+    if (!st) return;
+    this.sendPos(true); // máy MC kiểm khoảng cách theo vị trí mới nhất
+    this.pendingSeq = this.act({ type: 'deliver', round: st.round, pillar });
+    this.optimistic = false;
+  }
+
+  visiblePeople() {
+    return this.crowd?.bodies.filter((b) => b.visible).length ?? 0;
+  }
+
+  teleport(x: number, z: number) {
+    Object.assign(this.me, { x, z });
+    this.sendPos(true);
+  }
+
+  private sendPos(force = false) {
+    const n = this.b.network,
+      now = this.net.serverNow(),
+      a: PosMsg['a'] = this.card.open ? 2 : this.carrying ? 3 : this.me.moving ? 1 : 0;
+    const moved = Math.hypot(this.me.x - this.sent.x, this.me.z - this.sent.z);
+    const due = now - this.sent.at >= 1000 / n.posHz && (moved >= n.posMinMove || a !== this.sent.a);
+    if (!force && !due && now - this.sent.at < n.heartbeatSec * 1000) return;
+    const q = (v: number) => Math.round(v / n.posQuantize) * n.posQuantize;
+    this.net.sendPos({
+      x: q(this.me.x),
+      z: q(this.me.z),
+      ry: this.me.ry,
+      a,
+      ts: now,
+      ...(this.role ? { r: this.role } : {}),
+    });
+    this.sent = { x: this.me.x, z: this.me.z, a, at: now };
+  }
+
+  private lampState(pool: string, t: number): LampState {
+    const role = this.role;
+    if (!this.playing || !role || !this.queue?.order.length) return 'off';
+    if (pool !== 'shared' && pool !== role) return 'other';
+    return this.carrying || this.lock > t ? 'locked' : 'open';
+  }
+
+  /** Sinh lại vị trí ở đầu LOBBY/PLAY mỗi ván và dựng hàng đợi câu hỏi theo (ván, vai). */
+  private sync(st: PublicState) {
+    const role = this.role,
+      ps = this.ps;
+    // docs/03 mục 2
+    const key = `${st.round}:${st.phase === 'LOBBY' ? 'L' : 'P'}`;
+    if (role && this.spawned !== key && (st.phase === 'LOBBY' || st.phase === 'PLAY')) {
+      this.spawned = key;
+      Object.assign(this.me, spawnPoint(role, this.net.uid, st.round, this.b));
+      this.card.close(false);
+      this.lampIn = null;
+      this.pillarIn = null;
+      this.stage?.follow(this.me, 1);
+    }
+    const qkey = `${st.round}:${role}`;
+    if (role && ps && this.queueKey !== qkey) {
+      this.queueKey = qkey;
+      this.queue = createQueue(this.bank, role, queueSeed(this.room, st.round, this.net.uid), ps.answered);
+      this.reviewShown = false;
+      this.localLock = 0;
+    }
+  }
+
+  private frame(now: number) {
+    requestAnimationFrame((n) => this.frame(n));
+    const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
+    this.last = now;
+    const st = this.st,
+      role = this.role,
+      b = this.b;
+    if (!st) return;
+    const t = this.t,
+      frozen = this.frozen,
+      phase = st.phase;
+
+    this.sync(st);
+    if (phase !== 'PLAY' && this.card.open) this.card.close(false);
+    this.card.setLocked(frozen);
+
+    // Di chuyển.
+    const canMove = !!role && !frozen && !this.card.open && (phase === 'LOBBY' || phase === 'PLAY');
+    if (this.controls) {
+      this.controls.enabled = canMove;
+      this.me.moving = canMove && this.controls.step(this.me, dt);
+    }
+    if (role) this.sendPos();
+
+    // Đèn: kích hoạt khi bước vào; đang đứng trong đèn mà hết khóa thì mở luôn câu mới.
+    const carrying = this.carrying;
+    if (this.stage && this.playing && this.queue) {
+      const lamp = b.map.lamps.find((l) => distance(this.me, l) <= b.map.lampRadius) ?? null;
+      if (!lamp) this.lampIn = null;
+      else if (!this.card.open) {
+        const res = lampCheck(
+          { role, carrying, lockUntil: this.lock, allDone: !this.queue.order.length },
+          lamp,
+          t,
+        );
+        const entered = this.lampIn !== lamp.id;
+        if (entered || (res === 'open' && this.lampResult === 'locked')) {
+          this.lampIn = lamp.id;
+          this.lampResult = res;
+          if (res === 'open') this.openCard();
+          else if (res === 'otherLamp')
+            this.hud?.showHint('hint.otherLamp', { X: roleName(lamp.pool as Role) });
+          else if (res === 'locked') this.hud?.showHint('hint.locked', { s: Math.ceil(this.lock - t) });
+          else this.hud?.showHint(res === 'carryFirst' ? 'hint.carryFirst' : 'hint.allDone');
+        }
+      }
+      // Giao sợi chỉ: khi bước vào vùng giao của một trụ.
+      const near = ROLES.find((r) => distance(this.me, b.map.pillars[r]) <= b.map.deliverRadius) ?? null;
+      if (near !== this.pillarIn) {
+        this.pillarIn = near;
+        if (near && carrying) this.deliver(near);
+      }
+    }
+
+    // Báo động.
+    const wave = st.wave,
+      myRing = wave && role ? ringOf(this.me, b) : null,
+      defending = !!myRing && !!wave?.targets.includes(myRing);
+    let focus: NonNullable<PublicState['wave']>['status'][number] | null = null;
+    if (wave)
+      for (const s of wave.status)
+        if (
+          !focus ||
+          distance(this.me, b.map.pillars[s.target]) < distance(this.me, b.map.pillars[focus.target])
+        )
+          focus = s;
+    if (st.lastImpact && st.lastImpact.wave !== this.impactSeen) {
+      if (this.impactSeen !== -1 || phase === 'PLAY') {
+        const hits = Object.entries(st.lastImpact.dmg).sort((x, y) => (y[1] ?? 0) - (x[1] ?? 0));
+        const [r, d] = hits[0] ?? ['', 0];
+        if (!d || d < 0.5) this.hud?.showHint('wave.blocked');
+        else this.hud?.showHint('wave.hit', { X: roleName(r as Role), d: Math.round(d) });
+      }
+      this.impactSeen = st.lastImpact.wave;
+    }
+
+    // HUD.
+    const hud = this.hud;
+    if (hud) {
+      hud.setCarrying(carrying);
+      hud.setClock(phase === 'PLAY' ? b.timing.playSec - t : b.timing.playSec);
+      hud.setPillars(this.heights, this.caps);
+      hud.setWave(
+        wave && focus && phase === 'PLAY'
+          ? {
+              n: wave.index + 1,
+              name: b.waves[wave.index]!.name,
+              targets: wave.targets,
+              left: b.waves[wave.index]!.impactAt - t,
+              focus: {
+                target: focus.target,
+                shield: focus.shield,
+                required: wave.required,
+                need: focus.need,
+              },
+              defending,
+            }
+          : null,
+      );
+      hud.setPause(
+        phase !== 'PLAY' && phase !== 'RULES'
+          ? null
+          : st.pausedAt !== null && st.pauseReason === 'mc'
+            ? 'pause.title'
+            : frozen
+              ? 'host.waiting'
+              : null,
+      );
+      if (this.stage && now - this.lastMap > 100) {
+        hud.drawMap(this.me, (pool) => this.lampState(pool, t) === 'open');
+        this.lastMap = now;
+      }
+    }
+    this.overlays(now, phase, t);
+
+    // Cảnh 3D.
+    const stage = this.stage;
+    if (!stage || !this.world || !this.crowd || !this.plates) return;
+    const time = now / 1000,
+      celebrate = phase === 'RESULTS' || phase === 'DEBRIEF';
+    this.me.visible = !!role;
+    this.me.pose = this.card.open
+      ? 'answer'
+      : carrying
+        ? 'carry'
+        : celebrate
+          ? 'wave'
+          : defending && !this.me.moving
+            ? 'hold'
+            : 'none';
+    this.interpolate(now, celebrate);
+    this.crowd.update(time);
+    this.marker!.mesh.visible = !!role;
+    this.marker!.update(this.me.x, this.me.z, time);
+
+    const lamp0 = b.map.lamps
+      .filter((l) => this.lampState(l.pool, t) === 'open')
+      .reduce<Vec | null>((a, l) => (!a || distance(this.me, l) < distance(this.me, a) ? l : a), null);
+    const arrowTo =
+      !this.playing || this.card.open
+        ? null
+        : wave && focus && !defending
+          ? b.map.pillars[focus.target]
+          : carrying && role
+            ? b.map.pillars[role]
+            : lamp0;
+    this.arrow!.setColor(
+      wave && focus && !defending ? ENEMY : carrying && role ? ROLE_COLOR[role] : '#ffffff',
+    );
+    this.arrow!.update(this.me, arrowTo, time);
+
+    if (role && !this.overviewCam) {
+      stage.azimuth = this.controls!.azimuth;
+      stage.follow(this.me, 1 - Math.exp(-dt * 8));
+    } else stage.overview();
+
+    this.world.update({
+      heights: this.heights,
+      caps: this.caps,
+      time,
+      camera: stage.camera,
+      alarm: Object.fromEntries(
+        (phase === 'PLAY' && wave?.status ? wave.status : []).map((s) => [s.target, { closed: s.need <= 0 }]),
+      ),
+      lamp: (pool) => this.lampState(pool, t),
+      lockLeft: Math.min(1, Math.max(0, (this.lock - t) / (b.answers.wrongLockMs / 1000))),
+    });
+    this.layoutPlates(stage);
+    stage.render(now);
+  }
+
+  /** Vị trí người khác: nội suy giữa hai gói quanh thời điểm (giờ máy chủ − interpolationDelayMs). */
+  private interpolate(now: number, celebrate: boolean) {
+    const rt = this.net.serverNow() - this.b.network.interpolationDelayMs,
+      stale = this.b.network.playerStaleSec * 1000,
+      st = this.st!;
+    for (const o of this.others.values()) {
+      const body = this.crowd!.bodies[o.idx]!,
+        s = o.samples;
+      body.visible = !!o.role && now - o.seen < stale;
+      if (!s.length) continue;
+      let i = s.length - 1;
+      while (i > 0 && s[i]!.ts > rt) i--;
+      const a = s[i]!,
+        n = s[i + 1];
+      const k = n ? Math.min(1, Math.max(0, (rt - a.ts) / (n.ts - a.ts || 1))) : 1;
+      const to = n ?? a;
+      const x = a.x + (to.x - a.x) * k,
+        z = a.z + (to.z - a.z) * k;
+      body.moving = Math.hypot(x - body.x, z - body.z) > 1e-3 || to.a === 1;
+      body.x = x;
+      body.z = z;
+      let dr = to.ry - a.ry;
+      dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+      body.ry = a.ry + dr * k;
+      const ring = st.wave ? ringOf(body, this.b) : null;
+      body.pose =
+        to.a === 2
+          ? 'answer'
+          : to.a === 3
+            ? 'carry'
+            : celebrate
+              ? 'wave'
+              : ring && st.wave?.targets.includes(ring) && !body.moving
+                ? 'hold'
+                : 'none';
+    }
+  }
+
+  /** Bảng tên: mình > cùng vai ở gần > đang cầm chỉ > còn lại; bảng bị trụ che thì ẩn. */
+  private layoutPlates(stage: Stage) {
+    const items = this.plateItems,
+      bodies = this.crowd!.bodies,
+      m = this.b.map,
+      world = this.world!;
+    items[0] = { x: this.me.x, y: NAME_Y, z: this.me.z, prio: 4, alive: !!this.role };
+    for (const o of this.others.values()) {
+      const body = bodies[o.idx]!,
+        it = items[o.idx]!;
+      it.x = body.x;
+      it.y = NAME_Y;
+      it.z = body.z;
+      it.alive = body.visible;
+      it.prio =
+        o.role && o.role === this.role && distance(body, this.me) < NEAR_TEAM
+          ? 3
+          : body.pose === 'carry'
+            ? 2
+            : 1;
+    }
+    const cam = stage.camera.position;
+    this.plates!.layout(
+      stage.camera,
+      stage.canvas.clientWidth,
+      stage.canvas.clientHeight,
+      stage.spriteScale(NAMEPLATE_PX),
+      items,
+      (p) =>
+        ROLES.some((r) =>
+          segmentHitsPillar(cam, this.tmp.copy(p), m.pillars[r], m.pillarBodyRadius, world.pillarTop(r)),
+        ),
+    );
+  }
+
+  private overlays(now: number, phase: PublicState['phase'], t: number) {
+    const b = this.b,
+      role = this.role;
+    // Thẻ vai: hiện rồi thu về góc (huy hiệu HUD).
+    if (this.roleCardUntil && now > this.roleCardUntil) {
+      this.roleCardUntil = 0;
+      this.roleOverlay.root.classList.add('leaving');
+      window.setTimeout(() => {
+        if (!this.roleCardUntil) this.roleOverlay.hide();
+      }, 600);
+    }
+    if ((phase === 'RESULTS' || phase === 'DEBRIEF') && this.roleCardUntil) this.roleCardUntil = now;
+
+    if (phase === 'RESULTS' && this.results) {
+      const r = this.results;
+      this.main.show('results:' + this.st!.round, (p) => {
+        p.classList.add('summary');
+        summary(p, r, this.net.uid);
+      });
+    } else if (phase === 'DEBRIEF') this.main.show('debrief', (p) => debrief(p));
+    else if (phase === 'RULES') {
+      const left = b.timing.rulesSec - t,
+        cd = left <= b.timing.countdownSec ? Math.max(1, Math.ceil(left)) : null;
+      this.main.show('rules:' + cd, (p) => rulesScreen(p, cd));
+    } else if (!role && phase === 'PLAY') this.main.show('late', (p) => lateWatch(p));
+    else if (!this.stage && role && phase === 'PLAY') this.noGlPanel(t);
+    else this.main.hide();
+    this.main.root.classList.toggle('watch', !role && phase === 'PLAY');
+    this.main.root.classList.toggle('plain', !this.stage && phase === 'PLAY');
+    if (this.hud) this.hud.root.hidden = phase === 'RESULTS' || phase === 'DEBRIEF';
+  }
+
+  /** Chế độ thẻ (E12): đèn thành nút, giao sợi chỉ bằng nút (vị trí ảo đặt cạnh trụ). */
+  private noGlPanel(t: number) {
+    const role = this.role!,
+      st = this.st!,
+      carrying = this.carrying,
+      frozen = this.frozen,
+      lampOk = !frozen && !carrying && !this.card.open && this.lock <= t && !!this.queue?.order.length;
+    const targets = [role, ...(st.wave?.targets.filter((r) => r !== role) ?? [])];
+    const key = `nogl:${lampOk}:${carrying && !frozen}:${targets.join()}`;
+    this.main.show(key, (p) =>
+      noGl(p, [
+        { key: 'nogl.lamp', enabled: lampOk, run: () => this.openCard() },
+        ...targets.map((r) => ({
+          key: 'nogl.deliver' as StringKey,
+          params: { X: roleName(r) },
+          enabled: carrying && !frozen,
+          run: () => {
+            const c = this.b.map.pillars[r];
+            Object.assign(this.me, { x: c.x, z: c.z + this.b.map.deliverRadius / 2 });
+            this.deliver(r);
+          },
+        })),
+      ]),
+    );
+  }
+}
+
+function lateWatch(panel: HTMLElement) {
+  const p = document.createElement('p');
+  p.textContent = t('late.watch');
+  panel.append(p);
+}

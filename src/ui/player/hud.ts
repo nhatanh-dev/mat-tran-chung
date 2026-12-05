@@ -22,6 +22,21 @@ export class Hud {
   private map: HTMLCanvasElement;
   private hint: HTMLElement;
   private hintTimer = 0;
+  private wave: HTMLElement;
+  private waveTitle: HTMLElement;
+  private waveCount: HTMLElement;
+  private waveStatus: HTMLElement;
+  private defending: HTMLElement;
+  private vignette: HTMLElement;
+  private pause: HTMLElement;
+  // Giá trị đã vẽ: HUD được gọi mỗi khung hình, chỉ ghi DOM khi đổi (tránh tính lại style/layout).
+  private memo = new Map<string, string>();
+  private changed(k: string, v: unknown) {
+    const s = JSON.stringify(v);
+    if (this.memo.get(k) === s) return false;
+    this.memo.set(k, s);
+    return true;
+  }
 
   constructor(
     private role: Role,
@@ -50,18 +65,76 @@ export class Hud {
     this.map = el('canvas', 'hud-map', this.root);
     this.hint = el('div', 'hud-hint panel-dark', this.root);
     this.hint.hidden = true;
+
+    // Báo động (docs/06 mục 4.5): viền tím than nhấp nháy, banner dưới đồng hồ.
+    this.vignette = el('div', 'alarm-vignette', this.root);
+    this.wave = el('div', 'hud-wave panel-dark', this.root);
+    const head = el('div', 'hud-wave-head', this.wave);
+    this.waveTitle = el('div', 'hud-wave-title', head);
+    this.waveCount = el('div', 'hud-wave-count', head);
+    this.waveStatus = el('div', 'hud-wave-status', this.wave);
+    this.defending = el('div', 'hud-defending', this.root);
+    this.defending.textContent = t('wave.defending');
+    this.pause = el('div', 'hud-pause panel-dark', this.root);
+    this.setWave(null);
+    this.setPause(null);
+  }
+
+  /** null = không báo động. focus = trụ người chơi nên tới (trụ gần nhất trong mục tiêu). */
+  setWave(
+    w: {
+      n: number;
+      name: string;
+      targets: Role[];
+      left: number;
+      focus: { target: Role; shield: number; required: number; need: number };
+      defending: boolean;
+    } | null,
+  ) {
+    if (!this.changed('wave', w && { ...w, left: Math.max(0, Math.ceil(w.left)) })) return;
+    this.wave.hidden = this.vignette.hidden = !w;
+    this.defending.hidden = !w?.defending;
+    if (!w) return;
+    const X = t(`role.${w.targets[0]!}` as StringKey);
+    setText(
+      this.waveTitle,
+      w.targets.length > 1 ? t('wave.bannerAll') : t('wave.banner', { n: w.n, name: w.name, X }),
+    );
+    this.waveCount.textContent = String(Math.max(0, Math.ceil(w.left)));
+    const f = w.focus;
+    setText(
+      this.waveStatus,
+      f.need <= 0
+        ? t('wave.closed')
+        : t('wave.status', { x: t(`role.${f.target}` as StringKey), s: f.shield, r: f.required, k: f.need }),
+    );
+    this.waveStatus.classList.toggle('closed', f.need <= 0);
+  }
+
+  /** Tạm dừng / chờ máy MC (null = ẩn). */
+  setPause(key: StringKey | null) {
+    if (!this.changed('pause', key)) return;
+    this.pause.hidden = !key;
+    if (key) this.pause.textContent = t(key);
+  }
+
+  setMapVisible(v: boolean) {
+    this.map.hidden = !v;
   }
 
   setCarrying(on: boolean) {
+    if (!this.changed('carry', on)) return;
     this.thread.classList.toggle('on', on);
   }
 
   setClock(sec: number) {
     const s = Math.max(0, Math.ceil(sec));
+    if (!this.changed('clock', s)) return;
     this.clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
 
   setPillars(h: Record<Role, number>, caps: Record<Role, number>) {
+    if (!this.changed('pillars', [h, caps])) return;
     for (const r of balance.roles.order) {
       this.bars[r].fill.style.height = `${h[r]}%`;
       this.bars[r].cap.style.bottom = `${caps[r]}%`;

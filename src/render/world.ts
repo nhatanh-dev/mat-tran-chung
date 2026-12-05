@@ -3,7 +3,7 @@ import { balance } from '../engine/balance';
 import { rngFrom } from '../engine/rng';
 import { INTERNATIONAL, type Role } from '../engine/types';
 import { BADGES, type BadgeShape } from '../ui/common/icons';
-import { GOLD, ROLE_COLOR } from './scene';
+import { ENEMY, GOLD, ROLE_COLOR } from './scene';
 
 // Kích thước hình ảnh (không phải số luật): trụ 100% cao 7 m, mỗi vòng sợi chỉ = 5%.
 export const PILLAR_HEIGHT = 7;
@@ -11,16 +11,45 @@ const RING_PCT = 5;
 const RINGS = 100 / RING_PCT;
 const RING_H = PILLAR_HEIGHT / RINGS;
 const PEDESTAL_H = 0.35;
+const SHARED_LAMP = '#FFF1BF';
 
 const lambert = (color: THREE.ColorRepresentation) =>
   new THREE.MeshLambertMaterial({ color, flatShading: true });
 const glow = (color: THREE.ColorRepresentation, opacity = 1) =>
   new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity === 1 });
+const additive = (color: THREE.ColorRepresentation, opacity: number) =>
+  new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+const flatRing = (r0: number, r1: number, seg = 64) =>
+  new THREE.RingGeometry(r0, r1, seg).rotateX(-Math.PI / 2);
 
 export function badgeGeometry(shape: BadgeShape): THREE.ShapeGeometry {
   const s = new THREE.Shape(shape.outer.map(([x, y]) => new THREE.Vector2(x, y)));
   s.holes = shape.holes.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
   return new THREE.ShapeGeometry(s);
+}
+
+/** Texture quầng sáng tròn mờ dần (vẽ một lần). */
+let haloTex: THREE.CanvasTexture | null = null;
+function halo() {
+  if (haloTex) return haloTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!,
+    grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  haloTex = new THREE.CanvasTexture(c);
+  return haloTex;
 }
 
 /** Lớp gạch tròn của quảng trường: các vòng gạch đồng tâm, hai sắc xen kẽ. */
@@ -60,49 +89,131 @@ type PillarView = {
   rings: THREE.InstancedMesh;
   top: THREE.Group;
   cap?: THREE.Mesh;
+  alarm: THREE.Mesh;
+  closed: THREE.Mesh;
   h: number;
-  capH: number;
+};
+
+/** dùng được · khóa (đếm ngược) · đèn vai khác · tắt (LOBBY, hết câu). */
+export type LampState = 'open' | 'locked' | 'other' | 'off';
+type LampView = {
+  pool: string;
+  body: THREE.MeshBasicMaterial;
+  color: THREE.Color;
+  halo: THREE.Sprite;
+  beam: THREE.Mesh;
+  timer: THREE.Mesh;
+  pad: THREE.MeshBasicMaterial;
+  phase: number;
+};
+
+export type WorldView = {
+  heights: Record<Role, number>;
+  caps: Record<Role, number>;
+  time: number;
+  camera: THREE.Camera;
+  /** Trụ đang bị nhắm và đã khép kín (shield ≥ required) hay chưa. */
+  alarm: Partial<Record<Role, { closed: boolean }>>;
+  lamp: (pool: string) => LampState;
+  /** Phần thời gian khóa còn lại (0..1). */
+  lockLeft: number;
 };
 
 export class World {
   readonly group = new THREE.Group();
   private decor = new THREE.Group();
   private pillars = {} as Record<Role, PillarView>;
-  private lampOrbs: THREE.Mesh[] = [];
+  private lamps: LampView[] = [];
   private tmp = new THREE.Matrix4();
+  private dim = new THREE.Color('#3A3440');
 
   constructor() {
     const m = balance.map;
-    // Nền cát ấm + vữa dưới quảng trường + lối đi tới 3 trụ quốc tế.
+    // Nền cát ấm, vài mảng đất/cỏ khô khác màu, vữa dưới quảng trường, lối đi tương phản.
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2),
-      lambert('#E4C892'),
+      lambert('#DFC08A'),
     );
+    this.group.add(ground, this.patches());
     const grout = new THREE.Mesh(
-      new THREE.CircleGeometry(m.plazaRadius + 0.25, 48).rotateX(-Math.PI / 2),
-      lambert('#B99A6E'),
+      new THREE.CircleGeometry(m.plazaRadius + 0.3, 48).rotateX(-Math.PI / 2),
+      lambert('#A98A5E'),
     );
-    grout.position.y = 0.01;
+    grout.position.y = 0.02;
     const plaza = new THREE.Mesh(
       plazaGeometry(m.plazaRadius),
       new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
     );
-    plaza.position.y = 0.02;
-    this.group.add(ground, grout, plaza);
-    const roadMat = lambert('#EAD4A8');
+    plaza.position.y = 0.03;
+    this.group.add(grout, plaza);
+    const edgeMat = lambert('#A98A5E'),
+      roadMat = lambert('#F4E6C6');
     for (const r of INTERNATIONAL) {
       const c = m.pillars[r],
         d = Math.hypot(c.x, c.z),
         len = d - m.plazaRadius;
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(3.2, len).rotateX(-Math.PI / 2), roadMat);
-      road.position.set((c.x / d) * (m.plazaRadius + len / 2), 0.015, (c.z / d) * (m.plazaRadius + len / 2));
-      road.rotation.y = Math.atan2(c.x, c.z);
-      this.group.add(road);
+      for (const [w, mat, y] of [
+        [3.7, edgeMat, 0.015],
+        [3.1, roadMat, 0.022],
+      ] as const) {
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(w, len).rotateX(-Math.PI / 2), mat);
+        road.position.set((c.x / d) * (m.plazaRadius + len / 2), y, (c.z / d) * (m.plazaRadius + len / 2));
+        road.rotation.y = Math.atan2(c.x, c.z);
+        this.group.add(road);
+      }
     }
     for (const r of balance.roles.order) this.buildPillar(r);
     this.buildLamps();
     this.buildDecor();
     this.group.add(this.decor);
+  }
+
+  /** Mảng nền đa giác thấp, tránh lối đi và vùng vòng tay. */
+  private patches() {
+    const rand = rngFrom('patches'),
+      m = balance.map,
+      pos: number[] = [],
+      col: number[] = [];
+    const colors = ['#D2AF74', '#CDBE7C', '#C7B276', '#D8B983'].map((c) => new THREE.Color(c));
+    let placed = 0;
+    for (let tries = 0; placed < 14 && tries < 400; tries++) {
+      const a = rand() * Math.PI * 2,
+        r = m.plazaRadius + 3 + rand() * (m.boundsRadius - m.plazaRadius - 2),
+        x = Math.cos(a) * r,
+        z = Math.sin(a) * r,
+        size = 2.2 + rand() * 2.8;
+      const nearPillar = Object.values(m.pillars).some(
+        (p) => Math.hypot(p.x - x, p.z - z) < m.ringOuter + size,
+      );
+      const nearRoad = INTERNATIONAL.some((k) => {
+        const p = m.pillars[k],
+          d = Math.hypot(p.x, p.z),
+          along = (x * p.x + z * p.z) / d;
+        return along > 0 && along < d && Math.abs((x * p.z - z * p.x) / d) < size + 2;
+      });
+      if (nearPillar || nearRoad) continue;
+      placed++;
+      const n = 7,
+        c = colors[placed % colors.length]!;
+      const pts = Array.from({ length: n }, (_, i) => {
+        const t = (i / n) * Math.PI * 2,
+          k = size * (0.65 + rand() * 0.45);
+        return [x + Math.cos(t) * k, z + Math.sin(t) * k];
+      });
+      for (let i = 0; i < n; i++) {
+        const [x1, z1] = pts[i]!,
+          [x2, z2] = pts[(i + 1) % n]!;
+        pos.push(x, 0, z, x2!, 0, z2!, x1!, 0, z1!);
+        for (let v = 0; v < 3; v++) col.push(c.r, c.g, c.b);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    mesh.position.y = 0.008;
+    return mesh;
   }
 
   private buildPillar(role: Role) {
@@ -112,17 +223,16 @@ export class World {
       color = new THREE.Color(ROLE_COLOR[role]);
     const base = new THREE.Group();
     base.position.set(c.x, 0, c.z);
-    // Vùng vòng tay trên mặt đất (ringInner..ringOuter).
-    const zone = new THREE.Mesh(
-      new THREE.RingGeometry(m.ringInner, m.ringOuter, 48).rotateX(-Math.PI / 2),
-      glow(color, 0.13),
-    );
-    zone.position.y = 0.03;
-    const edge = new THREE.Mesh(
-      new THREE.RingGeometry(m.ringOuter - 0.09, m.ringOuter, 64).rotateX(-Math.PI / 2),
-      glow(color, 0.4),
-    );
-    edge.position.y = 0.035;
+    // Vòng bảo vệ: bình thường chỉ viền mảnh; báo động tô vành khuyên tím than nhấp nháy;
+    // đủ lá chắn thì vàng.
+    const edge = new THREE.Mesh(flatRing(m.ringOuter - 0.08, m.ringOuter), glow(color, 0.6));
+    edge.position.y = 0.04;
+    const alarm = new THREE.Mesh(flatRing(m.ringInner, m.ringOuter), glow(ENEMY, 0.5));
+    alarm.position.y = 0.035;
+    alarm.visible = false;
+    const closed = new THREE.Mesh(flatRing(m.ringOuter - 0.35, m.ringOuter + 0.05), glow(GOLD, 0.9));
+    closed.position.y = 0.045;
+    closed.visible = false;
     const pedestal = new THREE.Mesh(
       new THREE.CylinderGeometry(R + 0.35, R + 0.55, PEDESTAL_H, 14),
       lambert('#A89A88'),
@@ -136,18 +246,16 @@ export class World {
     );
     const light = color.clone().lerp(new THREE.Color('#ffffff'), 0.22);
     for (let i = 0; i < RINGS; i++) rings.setColorAt(i, i % 2 ? light : color);
-    // Huy hiệu vai trên đỉnh, phát sáng nhẹ.
+    // Huy hiệu vai lơ lửng trên đỉnh, luôn quay về camera.
     const top = new THREE.Group();
-    const halo = new THREE.Mesh(new THREE.CircleGeometry(1.05, 20), glow(color, 0.85));
-    const badge = new THREE.Mesh(badgeGeometry(BADGES[role]).scale(0.78, 0.78, 1), glow('#FFF6DD'));
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(1.0, 24), glow(color));
+    const rim = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.12, 24), glow('#FFF6DD'));
+    const badge = new THREE.Mesh(badgeGeometry(BADGES[role]).scale(0.72, 0.72, 1), glow('#FFF6DD'));
     badge.position.z = 0.02;
-    const back = badge.clone();
-    back.rotation.y = Math.PI;
-    back.position.z = -0.02;
-    halo.material.side = THREE.DoubleSide;
-    top.add(halo, badge, back);
-    base.add(zone, edge, pedestal, rings, top);
-    const view: PillarView = { rings, top, h: -1, capH: -1 };
+    top.add(disc, rim, badge);
+    top.renderOrder = 2;
+    base.add(edge, alarm, closed, pedestal, rings, top);
+    const view: PillarView = { rings, top, alarm, closed, h: -1 };
     if (role !== 'dan_toc') {
       // Vạch trần nội lực: vòng vàng mờ ở độ cao cap.
       view.cap = new THREE.Mesh(
@@ -160,29 +268,62 @@ export class World {
     this.group.add(base);
   }
 
+  /** Đèn lồng câu hỏi: thân phát sáng, quầng sáng, cột sáng mờ, vòng đếm ngược khi khóa. */
   private buildLamps() {
-    const pole = new THREE.CylinderGeometry(0.07, 0.1, 1.5, 6).translate(0, 0.75, 0),
-      orb = new THREE.IcosahedronGeometry(0.3, 0),
-      pad = new THREE.RingGeometry(balance.map.lampRadius - 0.07, balance.map.lampRadius, 32).rotateX(
-        -Math.PI / 2,
-      );
-    const poleMat = lambert('#6B5442'),
-      mats = new Map<string, THREE.Material>();
-    const matFor = (pool: string, opacity = 1) => {
-      const key = pool + opacity;
-      if (!mats.has(key))
-        mats.set(key, glow(pool === 'shared' ? '#FFE7A3' : ROLE_COLOR[pool as Role], opacity));
-      return mats.get(key)!;
-    };
-    for (const l of balance.map.lamps) {
+    const r = balance.map.lampRadius;
+    const post = new THREE.CylinderGeometry(0.06, 0.09, 1.25, 6).translate(0, 0.625, 0),
+      body = new THREE.CylinderGeometry(0.26, 0.3, 0.5, 6).translate(0, 1.55, 0),
+      roof = new THREE.ConeGeometry(0.4, 0.28, 6).translate(0, 1.94, 0),
+      foot = new THREE.CylinderGeometry(0.34, 0.34, 0.06, 6).translate(0, 1.28, 0),
+      beam = new THREE.CylinderGeometry(0.32, 0.7, 7, 12, 1, true).translate(0, 5.3, 0),
+      pad = flatRing(r - 0.08, r),
+      timer = flatRing(r + 0.08, r + 0.3, 48);
+    const wood = lambert('#5E4636'),
+      cap = lambert('#3E3038');
+    for (const [i, l] of balance.map.lamps.entries()) {
+      const shared = l.pool === 'shared',
+        color = new THREE.Color(shared ? SHARED_LAMP : ROLE_COLOR[l.pool as Role]);
       const g = new THREE.Group();
       g.position.set(l.x, 0, l.z);
-      const o = new THREE.Mesh(orb, matFor(l.pool));
-      o.position.y = 1.75;
-      const p = new THREE.Mesh(pad, matFor(l.pool, 0.55));
-      p.position.y = 0.04;
-      g.add(new THREE.Mesh(pole, poleMat), o, p);
-      this.lampOrbs.push(o);
+      const bodyMat = glow(color);
+      const haloSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: halo(),
+          color,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      haloSprite.position.y = 1.55;
+      haloSprite.scale.setScalar(shared ? 2.6 : 2);
+      const beamMesh = new THREE.Mesh(beam, additive(color, 0.12));
+      const padMat = glow(color, 0.6);
+      const timerMesh = new THREE.Mesh(timer, glow('#FFFFFF', 0.85));
+      timerMesh.position.y = 0.05;
+      timerMesh.visible = false;
+      const p = new THREE.Mesh(pad, padMat);
+      p.position.y = 0.045;
+      g.add(
+        new THREE.Mesh(post, wood),
+        new THREE.Mesh(foot, cap),
+        new THREE.Mesh(body, bodyMat),
+        new THREE.Mesh(roof, cap),
+        haloSprite,
+        beamMesh,
+        p,
+        timerMesh,
+      );
+      this.lamps.push({
+        pool: l.pool,
+        body: bodyMat,
+        color,
+        halo: haloSprite,
+        beam: beamMesh,
+        timer: timerMesh,
+        pad: padMat,
+        phase: i * 0.7,
+      });
       this.group.add(g);
     }
   }
@@ -207,10 +348,10 @@ export class World {
     const m = new THREE.Matrix4(),
       q = new THREE.Quaternion(),
       e = new THREE.Euler();
-    const put = (mesh: THREE.InstancedMesh, i: number, r0: number, r1: number, s: number) => {
+    const put = (mesh: THREE.InstancedMesh, i: number, r0: number, r1: number) => {
       const a = rand() * Math.PI * 2,
         r = r0 + rand() * (r1 - r0),
-        k = s * (0.75 + rand() * 0.6);
+        k = 0.75 + rand() * 0.6;
       m.compose(
         new THREE.Vector3(r * Math.cos(a), 0, r * Math.sin(a)),
         q.setFromEuler(e.set(0, rand() * 6.28, 0)),
@@ -219,14 +360,14 @@ export class World {
       mesh.setMatrixAt(i, m);
     };
     for (let i = 0; i < 70; i++) {
-      put(trunks, i, edge + 2, edge + 16, 1);
+      put(trunks, i, edge + 2, edge + 16);
       const mm = new THREE.Matrix4();
       trunks.getMatrixAt(i, mm);
       crowns.setMatrixAt(i, mm);
       crowns.setColorAt(i, greens[i % greens.length]!);
     }
     for (let i = 0; i < 36; i++) {
-      put(rocks, i, edge + 1, edge + 12, 1);
+      put(rocks, i, edge + 1, edge + 12);
       rocks.setColorAt(i, greys[i % greys.length]!);
     }
     this.decor.add(trunks, crowns, rocks);
@@ -236,39 +377,57 @@ export class World {
     this.decor.visible = !low;
   }
 
-  /** Cập nhật độ cao trụ (%), trần cap (%) và hiệu ứng nhẹ theo thời gian (giây). */
-  update(heights: Record<Role, number>, caps: Record<Role, number>, time: number) {
+  /** Tâm và bán kính thân trụ hiện tại (để ẩn bảng tên bị trụ che). */
+  pillarTop(r: Role) {
+    return PEDESTAL_H + (Math.max(0, this.pillars[r].h) / 100) * PILLAR_HEIGHT;
+  }
+
+  update(v: WorldView) {
+    const { time } = v;
     for (const r of balance.roles.order) {
-      const v = this.pillars[r],
-        h = heights[r];
-      if (h !== v.h) {
-        v.h = h;
+      const p = this.pillars[r],
+        h = v.heights[r];
+      if (h !== p.h) {
+        p.h = h;
         const n = h / RING_PCT,
           full = Math.floor(n),
           frac = n - full;
         for (let i = 0; i < RINGS; i++) {
           const k = i < full ? 1 : i === full ? frac : 0;
           this.tmp.makeScale(1, k, 1).setPosition(0, PEDESTAL_H + i * RING_H, 0);
-          v.rings.setMatrixAt(i, this.tmp);
+          p.rings.setMatrixAt(i, this.tmp);
         }
-        v.rings.count = Math.min(RINGS, Math.ceil(n));
-        v.rings.instanceMatrix.needsUpdate = true;
+        p.rings.count = Math.min(RINGS, Math.ceil(n));
+        p.rings.instanceMatrix.needsUpdate = true;
       }
-      v.top.position.y = PEDESTAL_H + (h / 100) * PILLAR_HEIGHT + 1.1 + Math.sin(time * 1.6) * 0.08;
-      v.top.rotation.y = time * 0.6;
-      if (v.cap) {
-        const capH = caps[r],
+      p.top.position.y = this.pillarTop(r) + 1.4 + Math.sin(time * 1.6) * 0.1;
+      p.top.quaternion.copy(v.camera.quaternion);
+      if (p.cap) {
+        const capH = v.caps[r],
           atCap = h >= capH - 1e-6 && capH < 100;
-        v.cap.position.y = PEDESTAL_H + (capH / 100) * PILLAR_HEIGHT;
-        const mat = v.cap.material as THREE.MeshBasicMaterial;
+        p.cap.position.y = PEDESTAL_H + (capH / 100) * PILLAR_HEIGHT;
+        const mat = p.cap.material as THREE.MeshBasicMaterial;
         mat.opacity = atCap ? 0.85 + 0.15 * Math.sin(time * 6) : 0.55;
-        v.cap.scale.setScalar(atCap ? 1 + 0.03 * Math.sin(time * 14) : 1);
-        v.cap.visible = capH < 100;
+        p.cap.scale.setScalar(atCap ? 1 + 0.03 * Math.sin(time * 14) : 1);
+        p.cap.visible = capH < 100;
       }
+      const a = v.alarm[r];
+      p.alarm.visible = !!a && !a.closed;
+      p.closed.visible = !!a?.closed;
+      (p.alarm.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.25 * (0.5 + 0.5 * Math.sin(time * 4));
     }
-    for (const [i, o] of this.lampOrbs.entries()) {
-      o.position.y = 1.75 + Math.sin(time * 2 + i) * 0.06;
-      o.rotation.y = time * 0.8 + i;
+    for (const l of this.lamps) {
+      const s = v.lamp(l.pool),
+        blink = 0.5 + 0.5 * Math.sin(time * 3 + l.phase);
+      const k = s === 'open' ? 0 : s === 'locked' ? 0.55 : s === 'other' ? 0.8 : 0.9;
+      l.body.color.copy(l.color).lerp(this.dim, k);
+      l.halo.material.opacity = s === 'open' ? 0.55 + 0.35 * blink : s === 'locked' ? 0.15 : 0;
+      l.halo.visible = s === 'open' || s === 'locked';
+      l.beam.visible = s === 'open';
+      (l.beam.material as THREE.MeshBasicMaterial).opacity = 0.08 + 0.06 * blink;
+      l.pad.opacity = s === 'open' ? 0.75 : s === 'locked' ? 0.4 : 0.15;
+      l.timer.visible = s === 'locked' && v.lockLeft > 0;
+      if (l.timer.visible) l.timer.geometry.setDrawRange(0, Math.ceil(v.lockLeft * 48) * 6);
     }
   }
 }

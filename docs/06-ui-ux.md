@@ -16,6 +16,15 @@
 - **Vòng tay:** người trong vòng tự xoay mặt vào trụ, giơ tay nối với người bên cạnh (nếu khoảng cách ≤ 2,2); khi `shield ≥ required`, vòng phát sáng vàng liền mạch.
 - **Nhân vật:** chibi tỉ lệ đầu 1:1,6 thân; đầu khối đa diện, tóc 4 kiểu, 4 tông da ngẫu nhiên; áo màu vai; huy hiệu trên ngực; bảng tên trên đầu. Hoạt ảnh: đứng nhún, chạy vung tay chân, trả lời (giơ tay lên cằm), cầm chỉ, nắm tay, vẫy mừng.
 
+### 2.1 Chỉnh sửa sau duyệt M2a (áp dụng từ M2b)
+- **Nhân vật của mình:** vòng sáng màu vai dưới chân (nhịp nhẹ); bảng tên viền màu vai, luôn vẽ trên mọi thứ (không bị che, không bị ẩn khi xếp bảng tên).
+- **Bảng tên:** xếp trong không gian màn hình để không chồng nhau, ưu tiên: mình > cùng vai trong bán kính 10 > đang cầm chỉ > còn lại (cùng mức thì gần camera trước); bảng bị thân trụ che thì ẩn.
+- **Đèn câu hỏi = đèn lồng** (cột, thân phát sáng, mái) có quầng sáng và cột sáng mờ. Trạng thái: *dùng được* (sáng, nhấp nháy nhẹ, có cột sáng); *khóa* (mờ, vòng đếm ngược thời gian khóa quanh chân đèn; cũng dùng khi đang cầm chỉ, không có vòng); *đèn vai khác* (mờ hẳn); *tắt* (LOBBY, RULES, tạm dừng, đã trả lời hết). Đèn chung màu vàng trắng `#FFF1BF`.
+- **Huy hiệu đỉnh trụ:** đĩa tròn billboard luôn quay về camera, lơ lửng trên đỉnh trụ.
+- **Vòng tay:** bình thường chỉ viền mảnh màu vai; khi báo động, trụ bị nhắm có vành khuyên tím than nhấp nháy (vùng `ringInner`–`ringOuter`); khép kín thì vành vàng.
+- **Bản đồ:** lối đi sáng có viền tối để tách khỏi nền; vài mảng nền khác màu; **camera toàn cảnh** (người xem muộn, ảnh duyệt) kéo gần để 4 trụ chiếm phần lớn khung.
+- **Mặt nhân vật:** thêm miệng nhỏ.
+
 ## 3. Màu và chữ
 
 | Token | Giá trị | Dùng cho |
@@ -65,10 +74,11 @@ Huy hiệu lớn + tên trụ + một câu nhiệm vụ + 3 biểu tượng lu�
 - **Góc trên phải:** 4 thanh trụ nhỏ (màu vai, vạch trần vàng), trụ của mình có viền trắng.
 - **Góc dưới phải:** bản đồ nhỏ tròn (chấm mình, trụ, đèn sáng).
 - **Gợi ý ngữ cảnh** (một dòng, giữa dưới, tự ẩn 3 s): xem bảng copy mục 7.
-- **Mũi tên chỉ hướng** dưới chân nhân vật: tới đèn gần nhất khi tay không; tới trụ mình khi đang cầm chỉ; tới trụ bị nhắm khi có báo động.
+- **Mũi tên chỉ hướng** dưới chân nhân vật: tới đèn gần nhất khi tay không; tới trụ mình khi đang cầm chỉ; tới trụ bị nhắm khi có báo động. Màu: trắng (tới đèn), màu vai (cầm chỉ), tím than (báo động).
+- **Biểu tượng "đang cầm sợi chỉ"** là ống chỉ: chỉ viền khi tay không; tô màu vai và phát sáng khi đang cầm.
 
 ### 4.4 Thẻ câu hỏi
-Khung tối ở nửa dưới màn hình, rộng 760 px: nhãn loại câu nhỏ ("Tình huống", "Khái niệm", "Mốc sự kiện"; câu giả định thêm nhãn "Giả định"), câu hỏi, 2–3 nút đáp án ngang hàng có số phím. Câu `forces` hiện 3 nút có biểu tượng lực lượng + tên ngắn (`forceShort`), rê chuột hiện tên đầy đủ. Sau khi chọn: nút đúng xanh, nút sai đỏ, dòng `explain` hiện dưới.
+Khung tối ở nửa dưới màn hình, rộng `clamp(760px, 50vw, 960px)`, nền ~96% đục, câu hỏi và đáp án `text-wrap: balance`: nhãn loại câu nhỏ ("Tình huống", "Khái niệm", "Mốc sự kiện"; câu giả định thêm nhãn "Giả định"), câu hỏi, 2–3 nút đáp án ngang hàng có số phím; nếu đáp án dài nhất > 24 ký tự thì xếp dọc thành các hàng rộng. Câu `forces` hiện 3 nút có biểu tượng lực lượng + tên ngắn (`forceShort`), rê chuột hiện tên đầy đủ. Sau khi chọn: nút đúng xanh, nút sai đỏ, dòng `explain` hiện dưới.
 
 ### 4.5 Báo động
 Viền màn hình tím than mờ nhấp nháy chậm; banner trên: "Đợt {n}: {tên đợt} → trụ {X}" + đồng hồ đếm 15 s + "Đang bảo vệ {X} · cần thêm {K}". Mũi tên chỉ đường đổi sang tím. Khi đứng trong vòng: chữ "Bạn đang bảo vệ" + nhân vật tự nắm tay.
@@ -112,6 +122,7 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `card.kind.{kind}` | Tình huống · Khái niệm · Mốc sự kiện |
 | `card.hypothetical` | Giả định |
 | `card.true` / `card.false` | Đúng / Sai |
+| `card.correct` | Đúng! |
 | `rules.1` | Trả lời đúng → nhận sợi chỉ, mang về trụ của bạn |
 | `rules.2` | Trụ quốc tế chỉ cao hơn trụ Dân tộc tối đa 10% |
 | `rules.3` | Có báo động → chạy tới trụ bị nhắm, đứng thành vòng tay |
@@ -149,6 +160,27 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `cf.sim` | Mô phỏng từ dữ liệu ván này |
 | `wrong.title` | Câu cả lớp hay sai |
 | `wrong.none` | Không có câu nào bị sai nhiều. Tuyệt! |
+| `cf.k1.better` | Nhờ chi viện, mặt trận cao hơn {d} điểm so với khi mỗi trụ tự lo. |
+| `cf.k1.tie` | Ván này chi viện và tự lo cho kết quả gần như nhau: {reason} |
+| `cf.k1.worse` | Ván này chi viện chưa hiệu quả: nhiều sợi chỉ chi viện tới khi lá chắn đã đủ hoặc đến muộn. |
+| `cf.k2.better` | Khi bỏ bê trụ Dân tộc, trần nội lực giữ các trụ quốc tế ở mức thấp. |
+| `cf.k2.tie` | Ván này trụ Dân tộc chưa phải điểm nghẽn. |
+| `cf.reason.blocked` | các đợt đều chặn được |
+| `cf.reason.fewDefenders` | ít người ra bảo vệ |
+| `end.early` | Kết thúc sớm |
+| `summary.builds` | Sợi chỉ xây |
+| `summary.supports` | Sợi chỉ chi viện |
+| `summary.defenses` | Lần bảo vệ |
+| `summary.accuracy` | Đúng / tổng |
+| `summary.carrying` | 1 sợi chỉ chưa kịp giao |
+| `summary.wrong` | Câu bạn trả lời sai |
+| `summary.answer` | Đáp án đúng: {a} |
+| `debrief.look` | Nhìn lên máy chiếu |
+| `pause.title` | Tạm dừng |
+| `nogl.title` | Máy này không chạy được 3D |
+| `nogl.tip` | Hãy mở bằng Chrome hoặc Edge bản mới. Bạn vẫn trả lời được bằng các nút bên dưới. |
+| `nogl.lamp` | Mở câu hỏi |
+| `nogl.deliver` | Giao sợi chỉ cho trụ {X} |
 | `title.builder` | Người kiến tạo |
 | `title.builder.why` | Nối nhiều sợi chỉ nhất cho trụ của mình |
 | `title.guard` | Người bảo vệ |
@@ -164,7 +196,7 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 
 Mọi chữ hiển thị nằm trong `src/ui/common/strings.vi.ts`; không viết chữ trực tiếp trong component.
 
-**Ký tự `→`** (trong `rules.1`, `rules.3`, `wave.banner`, `wave.bannerAll`) không có trong Be Vietnam Pro. Từ M2, giao diện hiển thị nó bằng **icon SVG mũi tên** cùng màu chữ, cao bằng chữ (không để trình duyệt rơi về font hệ thống); chuỗi trong `strings.vi.ts` giữ nguyên `→` làm điểm đánh dấu chỗ đặt icon.
+**Ký tự `→` và `≠`** (`→` trong `rules.1`, `rules.3`, `wave.banner`, `wave.bannerAll`; `≠` trong `debrief.4`) không có trong Be Vietnam Pro. Từ M2, giao diện hiển thị chúng bằng **icon SVG** (mũi tên, dấu khác) cùng màu chữ, cao bằng chữ (không để trình duyệt rơi về font hệ thống); chuỗi trong `strings.vi.ts` giữ nguyên ký tự làm điểm đánh dấu chỗ đặt icon.
 
 ## 8. Âm thanh
 Tổng hợp bằng WebAudio (xem `reference/audio.js`), không file âm thanh ngoài.

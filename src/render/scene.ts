@@ -10,6 +10,7 @@ export const ROLE_COLOR = {
   the_gioi: '#2F7FD8',
 } as const;
 export const GOLD = '#FFC94D';
+export const ENEMY = '#3B2D5C';
 
 const FOV = 40;
 // Camera nghiêng cố định (docs/06 mục 2); chuột phải xoay ±30° (mục 9).
@@ -92,6 +93,11 @@ export class Stage {
   place(pos: THREE.Vector3Like, look: THREE.Vector3Like) {
     this.camera.position.copy(pos);
     this.camera.lookAt(look.x, look.y, look.z);
+  }
+
+  /** Toàn cảnh: 4 trụ chiếm phần lớn khung (người xem muộn, ảnh duyệt). */
+  overview() {
+    this.place({ x: 0, y: 44, z: 24 }, { x: 0, y: 0, z: -4.5 });
   }
 
   render(now: number) {
