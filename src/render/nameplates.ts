@@ -44,7 +44,8 @@ function texture(name: string, border: string | null) {
   return hit;
 }
 
-export type PlateItem = { x: number; y: number; z: number; prio: number; alive: boolean };
+/** dim = vẽ mờ (người đứng trong vòng bị nhắm, máy chiếu). */
+export type PlateItem = { x: number; y: number; z: number; prio: number; alive: boolean; dim?: boolean };
 
 /**
  * Bảng tên trên đầu: sprite cỡ cố định trên màn hình, texture canvas có cache.
@@ -89,6 +90,7 @@ export class Nameplates {
       if (!it.alive) return;
       s.position.set(it.x, it.y, it.z);
       s.scale.set(scale * (s.userData.aspect as number), scale, 1);
+      s.material.opacity = it.dim ? 0.3 : 1;
       const p = this.v.copy(s.position).project(camera);
       if (p.z > 1 || Math.abs(p.x) > 1.2 || Math.abs(p.y) > 1.2) return;
       if (it.prio < 4 && occluded(s.position)) return;

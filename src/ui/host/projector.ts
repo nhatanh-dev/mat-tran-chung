@@ -104,7 +104,8 @@ export class Projector {
     this.urgentEl.hidden = true;
     this.frameEl.append(this.card.root);
     addEventListener('keydown', (e) => {
-      if ((e.key === 'm' || e.key === 'M') && !(e.target instanceof HTMLInputElement)) sound.setMuted(!sound.isMuted());
+      if ((e.key === 'm' || e.key === 'M') && !(e.target instanceof HTMLInputElement))
+        sound.setMuted(!sound.isMuted());
     });
     this.alert.addEventListener('click', () => (this.alert.hidden = true));
     // docs/05 mục 5: tab MC bị ẩn thì setInterval chậm lại → báo trên tiêu đề tab và khi quay lại.
@@ -144,11 +145,14 @@ export class Projector {
     this.updateBar(s);
     this.frameEl.classList.toggle('alarm', s.phase === 'PLAY' && !!s.wave);
     this.frameEl.dataset.rule = s.wave ? b.waves[s.wave.index]!.rule : '';
-    if (this.scene) this.scene.frame(now, s, this.o.loop.seen, s.phase !== 'LOBBY', this.wave(s), this.blocked, t0);
+    if (this.scene)
+      this.scene.frame(now, s, this.o.loop.seen, s.phase !== 'LOBBY', this.wave(s), this.blocked, t0);
   }
 
   private wave(s: GameState): PublicState['wave'] {
-    return s.wave && { index: s.wave.index, targets: s.wave.targets, focus: s.wave.focus, status: waveRows(s, b) };
+    return (
+      s.wave && { index: s.wave.index, targets: s.wave.targets, focus: s.wave.focus, status: waveRows(s, b) }
+    );
   }
 
   /** Khóa dựng lại DOM: chỉ dựng khi pha / bước / ván đổi. */
@@ -272,8 +276,9 @@ export class Projector {
     // Cột giữa trên: bảng báo động (một khối mỗi trụ bị nhắm) + thông báo Quan trọng.
     const top = el('div', 'p-top', v);
     const wave = el('div', 'p-wave', top);
-    const waveTitle = el('div', 'p-wave-title', wave);
-    const waveLeft = el('div', 'p-wave-left', wave);
+    const head = el('div', 'p-wave-head', wave);
+    const waveTitle = el('div', 'p-wave-title', head);
+    const waveLeft = el('div', 'p-wave-left', head);
     const rowsEl = el('div', 'p-wave-rows', wave);
     const meters = byRole(() => new WaveMeter());
     const notice = el('div', 'p-notice', top);
@@ -323,26 +328,49 @@ export class Projector {
             ? t('wave.bannerAll')
             : t('wave.banner', { n: s.wave.index + 1, name: w.name, X: roleName(one) }),
         );
-        put(waveLeft, String(Math.max(0, Math.ceil(w.impactAt - now))));
+        put(waveLeft, t('wave.impactIn', { s: Math.max(0, Math.ceil(w.impactAt - now)) }));
         const rows = waveRows(s, b);
         rowsEl.classList.toggle('many', rows.length > 1);
-        if (rowsEl.childElementCount !== rows.length) rowsEl.replaceChildren(...rows.map((x) => meters[x.target].root));
+        if (rowsEl.childElementCount !== rows.length)
+          rowsEl.replaceChildren(...rows.map((x) => meters[x.target].root));
         for (const x of rows) meters[x.target].set(x.target, x, w.rule, s.wave.focus === x.target);
       }
       const status = s.wave ? waveRows(s, b) : [];
+      // Canvas phủ cả cửa sổ; khung chữ 1920×1080 co theo --k và căn giữa.
+      const k = Math.min(innerWidth / W, innerHeight / H),
+        ox = (innerWidth - W * k) / 2,
+        oy = (innerHeight - H * k) / 2;
+      // Vùng HUD (toạ độ khung 1920×1080) mà chip trên đầu trụ phải tránh.
+      const hud = status.length
+        ? [top, bars].map((e) => {
+            const q = e.getBoundingClientRect();
+            return {
+              l: (q.left - ox) / k,
+              t: (q.top - oy) / k,
+              r: (q.right - ox) / k,
+              b: (q.bottom - oy) / k,
+            };
+          })
+        : [];
       for (const r of ROLES) {
         const x = status.find((y) => y.target === r),
-          at = x && !x.closed ? this.scene?.screen(r) : null;
-        marks[r].m.hidden = !at;
+          at = x && !x.closed ? this.scene?.screen(r) : null,
+          m = marks[r].m;
+        m.hidden = !at;
         if (!at || !x) continue;
-        // Canvas phủ cả cửa sổ; khung chữ 1920×1080 co theo --k và căn giữa.
-        const k = Math.min(innerWidth / W, innerHeight / H),
-          fx = (at.x - (innerWidth - W * k) / 2) / k,
-          // Mũi tên cao ~150 px, neo đáy tại fy: kẹp để trụ sát mép trên không cắt mất chữ.
-          fy = Math.max(170, (at.y - (innerHeight - H * k) / 2) / k);
-        marks[r].m.style.transform = `translate(${fx}px, ${fy}px) translate(-50%, -100%)`;
-        marks[r].m.classList.toggle('focus', s.wave?.focus === r);
         put(marks[r].text, x.need > 0 ? t('wave.need', { k: x.need }) : t('wave.needRoles'));
+        m.classList.toggle('focus', s.wave?.focus === r);
+        // Chip neo đáy trên đỉnh trụ; chạm vùng HUD thì dời xuống dưới chân trụ (mũi tên chỉ lên).
+        const fx = (at.x - ox) / k,
+          fy = (at.y - oy) / k,
+          w = m.offsetWidth / 2,
+          h = m.offsetHeight,
+          hits = fy - h < 8 || hud.some((q) => fx + w > q.l && fx - w < q.r && fy > q.t && fy - h < q.b),
+          low = hits ? this.scene?.screen(r, true) : null;
+        m.classList.toggle('below', !!low);
+        m.style.transform = low
+          ? `translate(${(low.x - ox) / k}px, ${(low.y - oy) / k}px) translate(-50%, 0)`
+          : `translate(${fx}px, ${Math.max(h + 8, fy)}px) translate(-50%, -100%)`;
       }
       // Quan trọng: đòn dồn (đợt 3), dự báo mục tiêu (trước báo động) hoặc "Trụ Dân tộc cần lên!".
       const surge = s.wave?.focus ?? null,
@@ -412,7 +440,11 @@ export class Projector {
         const worst = Object.entries(e.hits).sort((x, y) => (y[1]?.dmg ?? 0) - (x[1]?.dmg ?? 0))[0];
         const d = worst?.[1]?.dmg ?? 0,
           cfg = b.waves.find((w) => w.id === e.wave)!;
-        this.scene?.impact(cfg.rule, Object.fromEntries(Object.entries(e.hits).map(([r, h]) => [r, h.dmg])));
+        this.scene?.impact(
+          cfg.rule,
+          Object.fromEntries(Object.entries(e.hits).map(([r, h]) => [r, h.dmg])),
+          Object.fromEntries(Object.entries(e.hits).flatMap(([r, h]) => (h.missing ? [[r, h.missing]] : []))),
+        );
         this.blocked = Object.values(e.hits).filter((h) => h.dmg < 0.5).length;
         if (d < 0.5) {
           this.urgent(t('wave.blockedName', { name: cfg.name }), 'good');

@@ -99,7 +99,7 @@ Ba đợt theo `balance.waves`. Mỗi đợt có `warnAt` (bắt đầu cảnh b
 - Một người chỉ được tính cho **một** vòng (vòng gần tâm nhất nếu chồng lấn; với bản đồ chuẩn các vòng không chồng nhau).
 
 ### 4.4 Hiển thị trong cửa sổ cảnh báo (cập nhật `stateHz`)
-Máy chiếu và mọi laptop hiện cho từng trụ mục tiêu: **"Đang bảo vệ: X người · Lá chắn S/R · Cần thêm K"** với `X` = người trong vòng, `S` = `shield` hiện tại, `R` = `required`, `K = max(0, R − S)`. Khi `S ≥ R` (và đợt 1: đủ mọi vai): "Vòng tay khép kín!".
+Máy chiếu và mọi laptop hiện cho từng trụ mục tiêu: **"Đang bảo vệ: X người · Lá chắn S/R · Cần thêm K"** với `X` = người trong vòng, `S` = `shield` hiện tại, `R` = `required`, `K = max(0, R − S)`. Khi `S ≥ R` (và đợt 1: đủ mọi vai): đợt 1 "Đủ 4 vai!", đợt 2 "Vòng tay khép kín!", đợt 3 "Đã giữ!"; thanh lá chắn không hiện số vượt mẫu ("R/R ✓"). `X` và "người được tính" luôn là số **người** (mỗi người một lần), không phải số cặp.
 
 ### 4.5 Đòn đánh (tại `impactAt`)
 ```
@@ -109,7 +109,7 @@ for p in targets:
     h[p] = max(floor, h[p] − dmg)
     áp hàng chờ của p (mục 3.4)
     nếu p == dan_toc: cap các trụ quốc tế giảm theo; KHÔNG kéo h của trụ quốc tế xuống
-ghi event impact{wave, p, shield, required, dmg, defenders: [uid được tính...], unity}
+ghi event impact{wave, p, shield, required, dmg, defenders: [uid được tính...], unity, missing: [vai thiếu, chỉ đợt 1]}
 ```
 - `ratio = 1`: chặn hoàn toàn, hiệu ứng "vòng tay khép kín" vàng. Đây là phần "thưởng" của vòng tay; không có điểm cộng riêng.
 - Trụ bị đánh trúng: hiệu ứng nứt + tụt; **không bao giờ dưới `floor`** (không có "sập").
@@ -122,7 +122,7 @@ Cửa sổ cảnh báo 20 s (`warnAt` 40/105/175, `impactAt` 60/125/195). Đèn 
 |---|---|---|---|
 | 1 "Chia để trị" | `divide` | Với mỗi vai **có người** (`M[r] > 0`), cần `ceil(divideRoleFrac × M[r])` người của vai đó đứng trong vòng trụ mục tiêu (`divideRoleFrac` = 0,5). `unity = số vai đạt / số vai có người`. Lá chắn chỉ khép kín khi `shield ≥ required` **và** mọi vai đạt. | Banner có 4 ô màu vai, ô sáng lên khi vai đó đạt. |
 | 2 "Gieo thù hằn" | `pairs` | Chỉ tính người trong vòng có **ít nhất một** người vai khác **cùng vòng** đứng cách ≤ `pairDist` (3 m). Người đứng riêng một nhóm cùng vai không được tính. | Sợi chỉ đỏ nối từng cặp; khói tan quanh họ. |
-| 3 "Tổng tấn công" | `surge` | Lúc `warnAt` mỗi trụ cần `requiredFrac` (0,2 × N) như mục 4.3. Tại `impactAt − surgeBeforeSec` (8 s trước đòn): trụ có tỉ lệ `shield / required` thấp nhất (hòa theo `targetTieBreakOrder`) thành trụ **dồn đòn**, cần `ceil(surgeFrac × N)` (0,35); các trụ khác cần `ceil(surgeRestFrac × N)` (0,15). Tối thiểu `minRequired` mỗi trụ; trụ dồn đòn bị cắt để tổng ≤ `floor(maxTotalRequiredFrac × N)` khi còn được. Ghi event `wave_surge{wave, focus, required}`. | Laptop: "Đòn dồn vào trụ {X} — chi viện!" kèm mũi tên. |
+| 3 "Tổng tấn công" | `surge` | Lúc `warnAt` mỗi trụ cần `requiredFrac` (0,2 × N) như mục 4.3. Tại `impactAt − surgeBeforeSec` (8 s trước đòn): trụ có tỉ lệ `shield / required` thấp nhất (hòa theo `targetTieBreakOrder`) thành trụ **dồn đòn**, cần `ceil(surgeFrac × N)` (0,35); các trụ khác cần `ceil(surgeRestFrac × N)` (0,15). Tối thiểu `minRequired` mỗi trụ; trụ dồn đòn bị cắt để tổng ≤ `floor(maxTotalRequiredFrac × N)` khi còn được. Ghi event `wave_surge{wave, focus, required}`. | Laptop: "Dồn đòn: {X} — chi viện!" kèm mũi tên. |
 
 Mô phỏng phản thực (mục 7.3) tái lập cả ba luật từ log: đợt 1 tính `unity` theo vai người trong vòng; đợt 2 dùng danh sách người được tính đã ghi trong `wave_impact` (K1 không còn ai khác vai trong vòng nên không còn cặp); đợt 3 chọn lại trụ dồn đòn theo lá chắn của chính kịch bản tại `wave_surge`.
 
@@ -158,7 +158,7 @@ Mỗi bản ghi `{seq, t, type, ...}`. Các loại bắt buộc:
 | `ring_enter` / `ring_exit` | uid, pillar (chỉ ghi trong cửa sổ cảnh báo) |
 | `wave_warn` | wave, targets, required{p}, N |
 | `wave_surge` | wave, focus, required{p} (đợt "Tổng tấn công") |
-| `wave_impact` | wave, per pillar: shield, required, dmg, defenders[uid được tính], unity |
+| `wave_impact` | wave, per pillar: shield, required, dmg, defenders[uid được tính], unity, missing[vai thiếu, đợt 1] |
 | `pillars` | mẫu `h` và `pending` mỗi `counterfactualSampleEverySec` |
 | `pause` / `resume` | lý do (`mc`, `host_offline`) |
 

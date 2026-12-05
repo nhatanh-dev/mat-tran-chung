@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { balance } from '../engine/balance';
 import { INTERNATIONAL, ROLES, type Role, type Vec } from '../engine/types';
+import { BADGES } from '../ui/common/icons';
+import { t } from '../ui/common/strings.vi';
 import { GOLD, ROLE_COLOR } from './scene';
 import { glow, halo } from './world';
 
@@ -12,7 +14,7 @@ import { glow, halo } from './world';
 
 export type WaveRule = 'divide' | 'pairs' | 'surge';
 /** Màu nhận diện từng đòn (trùng --wave-* trong base.css). */
-export const WAVE_COLOR: Record<WaveRule, string> = { divide: '#7B4FD0', pairs: '#77737F', surge: '#C0263F' };
+export const WAVE_COLOR: Record<WaveRule, string> = { divide: '#7B4FD0', pairs: '#3E4A5E', surge: '#C0263F' };
 
 export type FxView = {
   rule: WaveRule | null;
@@ -39,7 +41,7 @@ const CHUNKS = 40;
 const GREY = new THREE.Color('#8C8894');
 const RED = new THREE.Color('#E5483B');
 
-type Strike = { at: number; dmg: number; rule: WaveRule; done: boolean };
+type Strike = { at: number; dmg: number; rule: WaveRule; done: boolean; miss: Role[] };
 type Particle = { p: THREE.Vector3; v: THREE.Vector3; at: number; life: number };
 
 export class WaveFx {
@@ -58,6 +60,7 @@ export class WaveFx {
     blending: THREE.AdditiveBlending,
   });
   private pairMesh: THREE.InstancedMesh;
+  private pairGlow: THREE.InstancedMesh;
   private smoke: { s: THREE.Sprite; a: number; r: number; y: number; o: number }[] = [];
   private dome: THREE.Mesh;
   private domeAt = -9;
@@ -65,7 +68,8 @@ export class WaveFx {
   private sparkData: Particle[] = [];
   private chunks: THREE.InstancedMesh;
   private chunkData: Particle[] = [];
-  private labels: { s: THREE.Sprite; c: HTMLCanvasElement; tex: THREE.CanvasTexture; at: number; r: Role }[] = [];
+  private labels: { s: THREE.Sprite; c: HTMLCanvasElement; tex: THREE.CanvasTexture; at: number; r: Role }[] =
+    [];
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private v = new THREE.Vector3();
@@ -90,9 +94,14 @@ export class WaveFx {
     const gap = 0.12;
     ROLES.forEach((r, i) => {
       const a = new THREE.Mesh(
-        new THREE.RingGeometry(m.ringOuter - 0.55, m.ringOuter, 20, 1, (i * Math.PI) / 2 + gap, Math.PI / 2 - 2 * gap).rotateX(
-          -Math.PI / 2,
-        ),
+        new THREE.RingGeometry(
+          m.ringOuter - 0.55,
+          m.ringOuter,
+          20,
+          1,
+          (i * Math.PI) / 2 + gap,
+          Math.PI / 2 - 2 * gap,
+        ).rotateX(-Math.PI / 2),
         glow(ROLE_COLOR[r], 0.9),
       );
       a.visible = false;
@@ -119,33 +128,63 @@ export class WaveFx {
       this.links.push({ thin, glow: wide });
       this.group.add(thin, wide);
     }
-    // Sợi chỉ đỏ giữa từng cặp (đợt 2): trụ đơn vị dài 1 m theo trục y.
+    // Sợi chỉ đỏ giữa từng cặp (đợt 2): trụ đơn vị dài 1 m theo trục y, lõi sáng + quầng cộng màu.
     this.pairMesh = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.07, 0.07, 1, 6).translate(0, 0.5, 0),
-      glow('#FF5A48'),
+      new THREE.CylinderGeometry(0.13, 0.13, 1, 6).translate(0, 0.5, 0),
+      glow('#FF6A55'),
       PAIR_POOL,
     );
-    this.pairMesh.count = 0;
-    this.pairMesh.frustumCulled = false;
-    this.group.add(this.pairMesh);
+    this.pairGlow = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.4, 0.4, 1, 8).translate(0, 0.5, 0),
+      // Pha trộn thường (không cộng màu): nhiều cặp chồng nhau không cháy trắng.
+      new THREE.MeshBasicMaterial({ color: '#FF4A3A', transparent: true, opacity: 0.3, depthWrite: false }),
+      PAIR_POOL,
+    );
+    for (const p of [this.pairMesh, this.pairGlow]) {
+      p.count = 0;
+      p.frustumCulled = false;
+      this.group.add(p);
+    }
     // Khói xám (đợt 2).
     for (let i = 0; i < SMOKE; i++) {
       const s = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: halo(), color: '#6F6B78', transparent: true, depthWrite: false, opacity: 0 }),
+        new THREE.SpriteMaterial({
+          map: halo(),
+          color: '#6F6B78',
+          transparent: true,
+          depthWrite: false,
+          opacity: 0,
+        }),
       );
       s.visible = false;
-      this.smoke.push({ s, a: (i / SMOKE) * Math.PI * 2, r: m.ringInner + ((i * 7) % 5) * 0.7, y: 0.9 + (i % 3) * 0.5, o: 0 });
+      this.smoke.push({
+        s,
+        a: (i / SMOKE) * Math.PI * 2,
+        r: m.ringInner + ((i * 7) % 5) * 0.7,
+        y: 0.9 + (i % 3) * 0.5,
+        o: 0,
+      });
       this.group.add(s);
     }
     // Khiên dội (chặn được): vòm vàng; tia vàng; mảnh vỡ (bị trúng).
     this.dome = new THREE.Mesh(
       new THREE.SphereGeometry(m.ringOuter, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({
+        color: GOLD,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
     );
     this.dome.visible = false;
     this.group.add(this.dome);
     this.sparks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.3), glow(GOLD), SPARKS);
-    this.chunks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.45, 0.35, 0.45), new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), CHUNKS);
+    this.chunks = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.45, 0.35, 0.45),
+      new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }),
+      CHUNKS,
+    );
     for (const [mesh, data, n] of [
       [this.sparks, this.sparkData, SPARKS],
       [this.chunks, this.chunkData, CHUNKS],
@@ -161,11 +200,11 @@ export class WaveFx {
     // Nhãn "−{dmg}" nổi lên trên trụ bị trúng.
     for (let i = 0; i < 4; i++) {
       const c = document.createElement('canvas');
-      c.width = 256;
+      c.width = 512;
       c.height = 128;
       const tex = new THREE.CanvasTexture(c);
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-      s.scale.set(6, 3, 1);
+      s.scale.set(12, 3, 1);
       s.visible = false;
       s.renderOrder = 10;
       this.labels.push({ s, c, tex, at: -9, r: 'dan_toc' });
@@ -173,12 +212,12 @@ export class WaveFx {
     }
   }
 
-  /** Đòn đánh vừa tới: mũi đâm cắm xuống, rồi khiên dội (dmg ≈ 0) hoặc trụ nứt. */
-  impact(rule: WaveRule, dmg: Partial<Record<Role, number>>) {
+  /** Đòn đánh vừa tới: mũi đâm cắm xuống, rồi khiên dội (dmg ≈ 0) hoặc trụ nứt. miss = vai thiếu (đợt 1). */
+  impact(rule: WaveRule, dmg: Partial<Record<Role, number>>, miss: Partial<Record<Role, Role[]>> = {}) {
     for (const r of ROLES) {
       const d = dmg[r];
       if (d === undefined) continue;
-      this.strikes[r] = { at: this.time, dmg: d, rule, done: false };
+      this.strikes[r] = { at: this.time, dmg: d, rule, done: false, miss: miss[r] ?? [] };
     }
   }
 
@@ -193,16 +232,41 @@ export class WaveFx {
       this.burst(this.chunks, this.chunkData, 10, c, h, 4, 1.4, ROLE_COLOR[r]);
       const l = this.labels.reduce((a, x) => (x.at < a.at ? x : a));
       const g = l.c.getContext('2d')!;
-      g.clearRect(0, 0, 256, 128);
-      g.font = '800 92px "Be Vietnam Pro", sans-serif';
-      g.textAlign = 'center';
+      g.clearRect(0, 0, 512, 128);
+      // "−{dmg}", trúng một phần vì thiếu vai thì thêm "· thiếu" + huy hiệu các vai thiếu.
+      const text = `−${Math.round(s.dmg)}` + (s.miss.length ? ` · ${t('wave.missing')}` : ''),
+        icon = 64,
+        font = s.miss.length ? 64 : 92;
+      g.font = `800 ${font}px "Be Vietnam Pro", sans-serif`;
       g.textBaseline = 'middle';
       g.lineWidth = 12;
+      g.lineJoin = 'round';
       g.strokeStyle = '#2A1420';
       g.fillStyle = '#FF6A5A';
-      const text = `−${Math.round(s.dmg)}`;
-      g.strokeText(text, 128, 66);
-      g.fillText(text, 128, 66);
+      const w = g.measureText(text).width + s.miss.length * (icon + 10);
+      // Thiếu nhiều vai: thu nhỏ cả dòng cho vừa nhãn.
+      g.save();
+      g.translate(256, 64);
+      g.scale(Math.min(1, 492 / w), Math.min(1, 492 / w));
+      let x = -w / 2;
+      g.strokeText(text, x, 2);
+      g.fillText(text, x, 2);
+      x += g.measureText(text).width + 10;
+      for (const role of s.miss) {
+        const path = new Path2D(),
+          { outer, holes } = BADGES[role];
+        for (const poly of [outer, ...holes]) {
+          poly.forEach(([px, py], i) =>
+            path[i ? 'lineTo' : 'moveTo'](x + icon / 2 + (px * icon) / 2, -(py * icon) / 2),
+          );
+          path.closePath();
+        }
+        g.stroke(path);
+        g.fillStyle = ROLE_COLOR[role];
+        g.fill(path, 'evenodd');
+        x += icon + 10;
+      }
+      g.restore();
       l.tex.needsUpdate = true;
       l.at = this.time;
       l.r = r;
@@ -328,7 +392,9 @@ export class WaveFx {
         a = p.a + time * 0.12;
       const x = c.x + Math.cos(a) * p.r,
         z = c.z + Math.sin(a) * p.r;
-      const near = v.pairs.some(([A, B]) => Math.hypot(A.x - x, A.z - z) < 1.8 || Math.hypot(B.x - x, B.z - z) < 1.8);
+      const near = v.pairs.some(
+        ([A, B]) => Math.hypot(A.x - x, A.z - z) < 1.8 || Math.hypot(B.x - x, B.z - z) < 1.8,
+      );
       const want = (near ? 0.08 : 0.6) * Math.min(1, v.since);
       p.o += (want - p.o) * Math.min(1, dt * 4);
       p.s.position.set(x, p.y + Math.sin(time + p.a) * 0.2, z);
@@ -342,10 +408,15 @@ export class WaveFx {
       this.v2.set(B.x - A.x, 0, B.z - A.z);
       const len = this.v2.length();
       this.q.setFromUnitVectors(this.up, this.v2.normalize());
-      this.pairMesh.setMatrixAt(i, this.m.compose(this.v, this.q, this.one.set(1, len, 1)));
+      this.m.compose(this.v, this.q, this.one.set(1, len, 1));
+      this.pairMesh.setMatrixAt(i, this.m);
+      this.pairGlow.setMatrixAt(i, this.m);
     }
-    this.pairMesh.count = n;
-    this.pairMesh.instanceMatrix.needsUpdate = true;
+    (this.pairGlow.material as THREE.MeshBasicMaterial).opacity = 0.3 + 0.1 * Math.sin(time * 5);
+    for (const p of [this.pairMesh, this.pairGlow]) {
+      p.count = n;
+      p.instanceMatrix.needsUpdate = true;
+    }
 
     // Kết quả đòn.
     const dk = (time - this.domeAt) / 1.2;

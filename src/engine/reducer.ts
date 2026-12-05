@@ -104,7 +104,8 @@ function refreshRings(s: GameState, b: Balance, t: number) {
 function guards(s: GameState): Guard[] {
   const out: Guard[] = [];
   for (const p of Object.values(s.players))
-    if (p.ring && p.active && p.role && p.pos) out.push({ uid: p.uid, role: p.role, pos: p.pos, ring: p.ring });
+    if (p.ring && p.active && p.role && p.pos)
+      out.push({ uid: p.uid, role: p.role, pos: p.pos, ring: p.ring });
   return out;
 }
 /** Người được tính vào lá chắn từng trụ: mọi người trong vòng, riêng đợt "pairs" chỉ người có cặp. */
@@ -112,7 +113,14 @@ function counted(s: GameState, b: Balance) {
   const ids = byRole<string[]>(() => []),
     list = guards(s);
   const rule = s.wave ? b.waves[s.wave.index]!.rule : null;
-  const ok = rule === 'pairs' ? new Set(pairLinks(list, b).flat().map((g) => g.uid)) : null;
+  const ok =
+    rule === 'pairs'
+      ? new Set(
+          pairLinks(list, b)
+            .flat()
+            .map((g) => g.uid),
+        )
+      : null;
   for (const g of list) if (!ok || ok.has(g.uid)) ids[g.ring].push(g.uid);
   return { ids, list };
 }
@@ -206,7 +214,13 @@ function step(s: GameState, t: number, b: Balance) {
     record(s, t, { type: 'wave_warn', wave: wave.id, N, targets, required });
     refreshRings(s, b, t);
   }
-  if (wave && s.wave && wave.rule === 'surge' && !s.wave.focus && wave.impactAt - b.waveRules.surgeBeforeSec === t) {
+  if (
+    wave &&
+    s.wave &&
+    wave.rule === 'surge' &&
+    !s.wave.focus &&
+    wave.impactAt - b.waveRules.surgeBeforeSec === t
+  ) {
     const ratio = Object.fromEntries(waveStatus(s, b).map((w) => [w.target, w.shield / w.required]));
     const { focus, required } = surgeNeed(s.wave.targets, ratio, s.wave.N, b);
     s.wave.focus = focus;
@@ -226,6 +240,10 @@ function step(s: GameState, t: number, b: Balance) {
       b,
       Object.fromEntries(status.map((w) => [w.target, w.unity])),
     );
+    for (const w of status) {
+      const miss = Object.entries(w.roles ?? {}).flatMap(([r, v]) => (v.in < v.need ? [r as Role] : []));
+      if (miss.length && hits[w.target]) hits[w.target]!.missing = miss;
+    }
     record(s, t, { type: 'wave_impact', wave: wave.id, hits });
     s.wave = null;
     s.waveIndex++;
@@ -438,7 +456,9 @@ export function hostReduce(s: GameState, i: Input, ctx: Context): GameEvent[] {
         { nameMaxGraphemes: g, nameMaxCodeUnits: u } = b.roles,
         name = normalizeName(i.name, g, u);
       if (p && name) {
-        const others = Object.values(s.players).filter((o) => o !== p).map((o) => o.name);
+        const others = Object.values(s.players)
+          .filter((o) => o !== p)
+          .map((o) => o.name);
         p.name = dedupeName(name, others, g, u);
       }
       break;

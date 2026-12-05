@@ -13,15 +13,15 @@
 | selfish | 40 | 0.5 | 18 | 32 | 0 | 0 | 56.69 | 23.61 |
 | selfish | 40 | 0.65 | 0 | 43 | 7 | 0 | 77.32 | 39.62 |
 | selfish | 40 | 0.8 | 0 | 1 | 49 | 0 | 89.47 | 57.89 |
-| balanced | 20 | 0.5 | 0 | 23 | 27 | 0 | 61.11 | 55.42 |
-| balanced | 20 | 0.65 | 0 | 0 | 50 | 0 | 76.87 | 69.99 |
-| balanced | 20 | 0.8 | 0 | 0 | 3 | 47 | 92.60 | 86.77 |
-| balanced | 30 | 0.5 | 0 | 25 | 25 | 0 | 60.10 | 55.70 |
-| balanced | 30 | 0.65 | 0 | 0 | 50 | 0 | 76.25 | 71.04 |
-| balanced | 30 | 0.8 | 0 | 0 | 5 | 45 | 90.61 | 84.81 |
-| balanced | 40 | 0.5 | 0 | 26 | 24 | 0 | 59.81 | 54.94 |
-| balanced | 40 | 0.65 | 0 | 0 | 50 | 0 | 75.23 | 70.21 |
-| balanced | 40 | 0.8 | 0 | 0 | 6 | 44 | 90.28 | 84.17 |
+| balanced | 20 | 0.5 | 0 | 24 | 26 | 0 | 60.91 | 55.38 |
+| balanced | 20 | 0.65 | 0 | 0 | 50 | 0 | 76.57 | 69.77 |
+| balanced | 20 | 0.8 | 0 | 0 | 5 | 45 | 92.32 | 86.50 |
+| balanced | 30 | 0.5 | 0 | 28 | 22 | 0 | 60.00 | 55.65 |
+| balanced | 30 | 0.65 | 0 | 0 | 50 | 0 | 76.05 | 70.95 |
+| balanced | 30 | 0.8 | 0 | 0 | 5 | 45 | 90.42 | 84.70 |
+| balanced | 40 | 0.5 | 0 | 28 | 22 | 0 | 59.61 | 54.87 |
+| balanced | 40 | 0.65 | 0 | 0 | 50 | 0 | 74.97 | 70.06 |
+| balanced | 40 | 0.8 | 0 | 0 | 6 | 44 | 90.07 | 84.14 |
 | allSupport | 20 | 0.5 | 1 | 49 | 0 | 0 | 48.50 | 39.63 |
 | allSupport | 20 | 0.65 | 0 | 11 | 39 | 0 | 63.62 | 53.22 |
 | allSupport | 20 | 0.8 | 0 | 0 | 50 | 0 | 79.07 | 68.89 |
@@ -67,10 +67,10 @@ Giây tính từ đầu PLAY, lấy mẫu mỗi 200 ms, lần chạm đầu tiê
 | selfish | 40 | 0.8 | 50/50 | 145.4 | 149.8 | 156.2 |
 | balanced | 20 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
 | balanced | 20 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
-| balanced | 20 | 0.8 | 50/50 | 156.8 | 163.4 | 169.2 |
+| balanced | 20 | 0.8 | 49/50 | 156.8 | 163.4 | 169.2 |
 | balanced | 30 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
 | balanced | 30 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
-| balanced | 30 | 0.8 | 50/50 | 162.2 | 166.8 | 171.6 |
+| balanced | 30 | 0.8 | 49/50 | 162.2 | 166.8 | 171.6 |
 | balanced | 40 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
 | balanced | 40 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
 | balanced | 40 | 0.8 | 50/50 | 161.6 | 167.4 | 170.8 |
@@ -106,7 +106,7 @@ Giây tính từ đầu PLAY, lấy mẫu mỗi 200 ms, lần chạm đầu tiê
 
 - T-MOVE-01: đèn xa nhất tới mép ngoài vòng mất 6.09 s (cần ≤ 8 s): Đạt.
 - F01 (20 ván bot random): mốc lấy mẫu khớp, sai lệch độ cao lớn nhất 0.0e+0 (cần ≤ 0,01): Đạt.
-- Coverage `src/engine/`: 98.74% dòng (lần chạy `npm run test` gần nhất; ngưỡng 90%).
+- Coverage `src/engine/`: 98.76% dòng (lần chạy `npm run test` gần nhất; ngưỡng 90%).
 
 ## ID test nhóm B, C, D, F (docs/04)
 
@@ -172,7 +172,7 @@ Giây tính từ đầu PLAY, lấy mẫu mỗi 200 ms, lần chạm đầu tiê
 | balanced_any (0 sao) | 20 | 0.65 | 0% | ≤ 10% | Đạt |
 | balanced_acc65 | 20 | 0.65 | 100% | ≥ 80% | Đạt |
 | balanced_any (0 sao) | 20 | 0.8 | 0% | ≤ 10% | Đạt |
-| balanced_acc80 | 20 | 0.8 | 94% | ≥ 60% | Đạt |
+| balanced_acc80 | 20 | 0.8 | 90% | ≥ 60% | Đạt |
 | balanced_any (0 sao) | 30 | 0.5 | 0% | ≤ 10% | Đạt |
 | balanced_any (0 sao) | 30 | 0.65 | 0% | ≤ 10% | Đạt |
 | balanced_acc65 | 30 | 0.65 | 100% | ≥ 80% | Đạt |
@@ -205,3 +205,4 @@ Số lỗi: 0.
   - Lần 1, giữ `threadsPerMemberToFill` 14: balanced đúng 80% đạt 3 sao 36% / 42% / 34% ở N = 20/30/40 (cần ≥ 60%); TB 85,3, thấp nhất ~79: mất 15 s xây cuối ván (hết hành động ở 195 thay vì 210).
   - Lần 2, `threadsPerMemberToFill` 14 → 13: mọi mục tiêu đạt. balanced đúng 80% 3 sao 80% / 84% / 90%; balanced đúng 65% 2 sao 100%; selfish đúng 50% ≤ 1 sao 100%; noDanToc 0 sao 100%. Không cần chỉnh `damage`.
   - Lần 3, bot balanced chọn người ra vòng **theo từng vai** (mỗi vai round(0,85 × số người), trước đây bốc ngẫu nhiên cả lớp nên có ván một vai chỉ 3/7 người ra vòng và đợt 1 bị trúng 6%): mọi mục tiêu vẫn đạt với `threadsPerMemberToFill` 13. balanced đúng 80% 3 sao 94% / 90% / 88%; balanced đúng 65% 2 sao 100%; selfish đúng 50% ≤ 1 sao 100%; noDanToc 0 sao 100%.
+  - Lần 4 (sửa sau M7, không đổi `balance.json`): bot balanced đang cầm chỉ, không giữ vòng trụ khác, chi viện **trụ bị dồn đòn** trước (trước đây chi viện trụ mục tiêu gần nhất, kể cả khi trụ bị dồn còn thiếu). Mọi mục tiêu vẫn đạt: balanced đúng 80% 3 sao 90% / 90% / 88%; balanced đúng 65% 2 sao 100%; selfish đúng 50% ≤ 1 sao 100%; noDanToc 0 sao 100%.

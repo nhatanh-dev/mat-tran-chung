@@ -125,3 +125,9 @@ Các ADR-1 đến ADR-8 nằm ở `docs/05-architecture.md` mục 1. Quyết đ�
 - Quyết định: `WaveCard` dùng chung (icon, "Đòn {n} · {tên}", một dòng ≤ 8 từ), thời lượng `timing.waveCardSec` (máy chiếu, 2,5) và `waveCardLaptopSec` (laptop, 2), hoạt ảnh CSS thu về phía banner. Máy chiếu lướt camera tới trụ mục tiêu trong lúc hiện thẻ (đợt 3 nhắm cả 4 trụ thì giữ khung rộng), rồi lướt về khung chuẩn và đặt cứng lại (ảnh duyệt ổn định).
 - Hệ quả: bảng báo động máy chiếu hẹp lại 540 px để mũi tên trên trụ luôn hiện; đợt 3 bỏ dòng nhỏ và số trên thanh cho gọn.
 
+## ADR-30 · Sửa HUD + hiển thị đòn sau M7
+
+- Bối cảnh: người dùng báo bảng đợt tràn, thẻ đòn che trụ mục tiêu, số lá chắn "43/26" ở đợt 2.
+- Quyết định: engine đã đếm đúng **người** (mỗi người một lần, test D12 qua reducer); 43 = 28 người + 15 sợi chỉ chi viện theo `02` mục 4.4, giữ luật, chỉ hiển thị chặn ở "{r}/{r} ✓" (`shieldText`). `ImpactHit.missing` (vai thiếu, đợt 1) → `lastImpact.miss` → nhãn 3D "−{dmg} · thiếu" + huy hiệu vai. Thẻ đòn nền đặc ở dải dưới (top 75%), camera máy chiếu dời `CARD_SHIFT` = 9 m về phía người xem để trụ lên nửa trên. Bảng báo động máy chiếu rộng cố định 540 px, bỏ số đếm ngược riêng ("Va chạm sau {s} s" trong bảng); chip trên đầu trụ đo vùng `.p-top`/`.p-bars` mỗi khung, chạm thì dời xuống dưới chân trụ. Đợt 2 máy chiếu zoom sát vòng mục tiêu suốt báo động; sợi chỉ cặp lõi 0,13 m + quầng pha trộn thường (không cộng màu để nhiều cặp chồng nhau không cháy trắng). Tên người trong vòng mục tiêu mờ 30% (`PlateItem.dim`).
+- Hệ quả: bot balanced cầm chỉ chi viện trụ bị dồn đòn trước (localBots + sim, sim vẫn đạt).
+

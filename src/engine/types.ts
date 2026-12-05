@@ -41,8 +41,18 @@ export type Input =
   | { type: 'pause'; now: number; reason: 'mc' | 'host_offline' }
   | { type: 'resume'; now: number };
 
-/** defenders = người được tính vào lá chắn; unity = hệ số đoàn kết đợt "Chia để trị" (1 ở đợt khác). */
-export type ImpactHit = { shield: number; required: number; dmg: number; defenders: string[]; unity?: number };
+/**
+ * defenders = người được tính vào lá chắn; unity = hệ số đoàn kết đợt "Chia để trị" (1 ở đợt khác);
+ * missing = vai chưa đủ người trong vòng lúc đòn tới (chỉ đợt "Chia để trị").
+ */
+export type ImpactHit = {
+  shield: number;
+  required: number;
+  dmg: number;
+  defenders: string[];
+  unity?: number;
+  missing?: Role[];
+};
 
 export type EventBody =
   | { type: 'join'; uid: string; role: Role }

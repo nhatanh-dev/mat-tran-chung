@@ -19,7 +19,13 @@ export type PublicState = {
     status: WaveRowState[];
   } | null;
   /** Đòn gần nhất, để máy người chơi báo "Đã chặn đứng" / "Trụ X bị đánh tụt". */
-  lastImpact: { wave: number; t: number; dmg: Partial<Record<Role, number>> } | null;
+  /** miss = vai thiếu ở trụ trúng một phần (đợt "Chia để trị"). */
+  lastImpact: {
+    wave: number;
+    t: number;
+    dmg: Partial<Record<Role, number>>;
+    miss: Partial<Record<Role, Role[]>>;
+  } | null;
   N: number;
   endedEarly: boolean;
   /** RULES: giờ game lúc MC bấm "Bắt đầu" (đếm ngược countdownSec), null = chưa bấm. */

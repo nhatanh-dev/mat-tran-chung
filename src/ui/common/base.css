@@ -7,7 +7,7 @@
   --enemy: #3b2d5c;
   /* Màu nhận diện đòn (trùng WAVE_COLOR trong src/render/waveFx.ts). */
   --wave-divide: #7b4fd0;
-  --wave-pairs: #77737f;
+  --wave-pairs: #3e4a5e;
   --wave-surge: #c0263f;
   --panel: rgb(20 18 26 / 88%);
   --text: #f7f1e6;
@@ -88,13 +88,16 @@ body:not(.fonts-ready) {
 /* Khối trạng thái trụ bị nhắm (dùng chung với máy chiếu, src/ui/common/wave.ts). */
 .wave-meter {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   column-gap: 12px;
   align-items: center;
   margin-top: 4px;
 }
-.wave-meter .ico-badge {
-  grid-row: span 3;
+.wave-meter > :not(.ico-badge) {
+  grid-column: 2;
+}
+.wave-meter > .ico-badge {
+  grid-row: 1 / span 4;
   width: 40px;
   height: 40px;
   color: var(--role);
@@ -164,7 +167,20 @@ body:not(.fonts-ready) {
   opacity: 0.45;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
-  transition: opacity 0.25s, background 0.25s;
+  transition:
+    opacity 0.25s,
+    background 0.25s;
+}
+/* Vai chưa đạt nhấp nháy đỏ. */
+.wm-role:not(.ok) {
+  animation: wm-miss 0.7s ease-in-out infinite alternate;
+}
+@keyframes wm-miss {
+  to {
+    opacity: 1;
+    border-color: #ff4a3d;
+    background: rgb(229 72 59 / 45%);
+  }
 }
 .wm-role.ok {
   opacity: 1;
@@ -196,7 +212,7 @@ body:not(.fonts-ready) {
 .wave-card {
   --wc: var(--wave-divide);
   position: absolute;
-  z-index: 30;
+  z-index: 50;
   display: flex;
   align-items: center;
   color: #fff;

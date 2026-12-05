@@ -153,6 +153,17 @@ export function botGame(
             : distance(bot.pos, centers[closest]) < distance(bot.pos, home)))
       )
         delivery = closest;
+      // Đợt dồn đòn: balanced chi viện trụ bị dồn trước (trừ khi đó là trụ của mình).
+      if (
+        p.carrying &&
+        smart &&
+        !neglect &&
+        warning?.focus &&
+        closest &&
+        warning.focus !== bot.role &&
+        (!bot.guard || bot.guard === warning.focus)
+      )
+        delivery = warning.focus;
       if (bot.guard && delivery === bot.role && strategy !== 'allSupport') delivery = null;
       // balanced/noDanToc: đang mở thẻ thì trả lời xong mới ra vòng; chiến lược khác bỏ thẻ ngay.
       const finishing = !!bot.guard && !!bot.card && (strategy === 'balanced' || strategy === 'noDanToc');
@@ -168,7 +179,12 @@ export function botGame(
           d = distance(bot.pos, c),
           mid = (b.map.ringInner + b.map.ringOuter) / 2;
         if (bot.slot !== null)
-          walk(bot, { x: c.x + mid * Math.cos(bot.slot), z: c.z + mid * Math.sin(bot.slot) }, 0.2, b.movement.speed);
+          walk(
+            bot,
+            { x: c.x + mid * Math.cos(bot.slot), z: c.z + mid * Math.sin(bot.slot) },
+            0.2,
+            b.movement.speed,
+          );
         else if (d < b.map.ringInner || d > b.map.ringOuter) {
           const radius = (b.map.ringInner + b.map.ringOuter) / 2;
           const dest = {

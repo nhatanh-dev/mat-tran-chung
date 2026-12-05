@@ -159,7 +159,9 @@ export class LocalBots {
   }
 
   private slots() {
-    const list = this.bots.flatMap((bot) => (bot.ps?.role ? [{ bot, role: bot.ps.role, guard: bot.guard, slot: bot.slot }] : []));
+    const list = this.bots.flatMap((bot) =>
+      bot.ps?.role ? [{ bot, role: bot.ps.role, guard: bot.guard, slot: bot.slot }] : [],
+    );
     interleaveSlots(list, this.b.roles.order);
     for (const x of list) x.bot.slot = x.slot;
   }
@@ -190,6 +192,9 @@ export class LocalBots {
       const other = st.wave?.targets.filter((r) => r !== role) ?? [];
       if (!bot.guard)
         for (const r of other) if (distance(bot.pos, m.pillars[r]) < distance(bot.pos, m.pillars[to])) to = r;
+      // Đợt dồn đòn: sợi chỉ chi viện ưu tiên trụ bị dồn (trừ khi đó là trụ của mình).
+      const focus = st.wave?.focus;
+      if (!bot.guard && focus && focus !== role) to = focus;
       const c = m.pillars[to];
       if (distance(bot.pos, c) <= m.deliverRadius - 0.3) {
         if (t >= bot.deliverAt) {

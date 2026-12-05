@@ -88,6 +88,9 @@ export class HostLoop {
           wave: e.wave,
           t: e.t,
           dmg: Object.fromEntries(Object.entries(e.hits).map(([r, h]) => [r, h.dmg])),
+          miss: Object.fromEntries(
+            Object.entries(e.hits).flatMap(([r, h]) => (h.missing ? [[r, h.missing]] : [])),
+          ),
         };
   }
 

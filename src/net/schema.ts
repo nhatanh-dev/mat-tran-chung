@@ -71,14 +71,22 @@ export const stateSchema = z.object({
           required: num,
           need: num,
           closed: z.boolean(),
-          roles: z.partialRecord(role, z.tuple([num, num])).nullable().default(null),
+          roles: z
+            .partialRecord(role, z.tuple([num, num]))
+            .nullable()
+            .default(null),
         }),
       ),
     })
     .nullable()
     .default(null),
   lastImpact: z
-    .object({ wave: num, t: num, dmg: z.partialRecord(role, num).default({}) })
+    .object({
+      wave: num,
+      t: num,
+      dmg: z.partialRecord(role, num).default({}),
+      miss: z.partialRecord(role, z.array(role)).default({}),
+    })
     .nullable()
     .default(null),
   N: num.default(0),

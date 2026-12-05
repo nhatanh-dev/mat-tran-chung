@@ -250,6 +250,33 @@ it('D11 đợt 1 qua reducer: đủ người nhưng thiếu vai thì chưa khép
   g.tick(warn + 2);
   expect(waveStatus(g.s, b)[0]!.unity).toBe(1);
 });
+it('D11 đòn trúng khi thiếu vai ghi lại vai thiếu (hiện "thiếu {vai}")', () => {
+  const g = room(4);
+  g.tick(warn);
+  const target = g.s.wave!.targets[0]!;
+  const ps = Object.values(g.s.players),
+    skip = ps.find((p) => p.role !== target)!.role!;
+  for (let t = warn + 1000; t <= impact; t += 5000)
+    for (const p of ps)
+      g.pos(p.uid, p.role === skip ? p.role : target, p.role === skip ? 0 : b.map.ringOuter - 0.1, t);
+  g.tick(impact);
+  const e = g.s.log.find((e) => e.type === 'wave_impact');
+  expect(e?.type === 'wave_impact' && e.hits[target]?.missing).toEqual([skip]);
+});
+it('D12 lá chắn đợt 2 đếm số NGƯỜI có cặp, không đếm số cặp, không đếm trùng', () => {
+  const g = room(4);
+  const w2 = b.waves.find((w) => w.rule === 'pairs')!,
+    at = start + w2.warnAt * 1000;
+  for (let t = start + 5000; t < at; t += 5000)
+    for (const p of Object.values(g.s.players)) g.pos(p.uid, p.role!, 0, t);
+  g.tick(at);
+  const target = g.s.wave!.targets[0]!;
+  // 4 người 4 vai đứng sát nhau: 6 cặp nhưng chỉ 4 người.
+  for (const p of Object.values(g.s.players)) g.pos(p.uid, target, b.map.ringOuter - 0.1, at + 1000);
+  g.tick(at + 1000);
+  const row = waveStatus(g.s, b)[0]!;
+  expect(row).toMatchObject({ inRing: 4, counted: 4, shield: 4 });
+});
 it('D09 host_offline dời đòn tới sau khi tiếp tục', () => {
   const g = room();
   g.tick(warn);
@@ -414,6 +441,5 @@ it('chuyển 1 người: người vào muộn nhất của trụ đông nhất, 
   expect(g.s.log.at(-1)).toMatchObject({ type: 'deliver', uid: late.uid, role: to, kind: 'build' });
   g.tick(start + b.timing.playSec * 1000);
   const sim = simulate(g.s.log, b, 'identity');
-  for (const r of Object.keys(counts) as Role[])
-    expect(sim.final[r]).toBeCloseTo(g.s.pillars[r].h, 2);
+  for (const r of Object.keys(counts) as Role[]) expect(sim.final[r]).toBeCloseTo(g.s.pillars[r].h, 2);
 });

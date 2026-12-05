@@ -7,13 +7,21 @@ export type WaveRule = 'divide' | 'pairs' | 'surge';
 export type WaveRow = Pick<WaveRowState, 'inRing' | 'shield' | 'required' | 'need'> &
   Partial<Pick<WaveRowState, 'closed' | 'roles' | 'counted'>>;
 
-/** Dòng chính banner báo động (docs/06 mục 4.5): "Cần thêm {k} người"; đủ lá chắn thì "Vòng tay khép kín!". */
-export const waveNeedText = (s: WaveRow) =>
+/**
+ * Dòng chính banner báo động (docs/06 mục 4.5): "Cần thêm {k} người"; đạt thì chữ theo đợt
+ * ("Đủ 4 vai!" / "Vòng tay khép kín!" / "Đã giữ!").
+ */
+export const waveNeedText = (s: WaveRow, rule: WaveRule = 'pairs') =>
   (s.closed ?? s.need <= 0)
-    ? t('wave.closed')
+    ? t(`wave.closed.${rule}`)
     : s.need > 0
       ? t('wave.need', { k: s.need })
       : t('wave.needRoles');
+/** Thanh lá chắn: không vượt mẫu (chi viện có thể đưa lá chắn quá required), đủ thì "{r}/{r} ✓". */
+export const shieldText = (s: Pick<WaveRow, 'shield' | 'required'>) =>
+  s.shield >= s.required
+    ? t('wave.shieldFull', { r: s.required })
+    : t('wave.shield', { s: s.shield, r: s.required });
 
 const svg = (body: string, cls: string) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -121,13 +129,15 @@ export class WaveMeter {
       this.root.prepend(badgeIcon(target));
       this.root.style.setProperty('--role', `var(--role-${target.replace('_', '-')})`);
     }
-    this.main.textContent = waveNeedText(s);
+    this.main.textContent = waveNeedText(s, rule);
     this.root.classList.toggle('closed', s.closed ?? s.need <= 0);
     this.root.classList.toggle('focus', focus);
     this.fill.style.width = `${Math.min(100, (s.shield / Math.max(1, s.required)) * 100)}%`;
-    this.nums.textContent = t('wave.shield', { s: s.shield, r: s.required });
+    this.nums.textContent = shieldText(s);
     this.small.textContent =
-      rule === 'pairs' ? t('wave.paired', { c: s.counted ?? 0, x: s.inRing }) : t('wave.guarding', { x: s.inRing });
+      rule === 'pairs'
+        ? t('wave.paired', { x: s.inRing, y: s.counted ?? 0 })
+        : t('wave.guarding', { x: s.inRing });
     this.cells.hidden = !s.roles;
     for (const r of ROLES) {
       const v = s.roles?.[r],

@@ -14,6 +14,8 @@ import { World } from '../../render/world';
 import { waveView } from '../common/waveView';
 
 type Person = { idx: number; name: string; role: Role | null };
+/** Thẻ đòn: dời camera và điểm nhìn về phía người xem (m) để trụ mục tiêu lên nửa trên khung. */
+const CARD_SHIFT = 9;
 
 /**
  * Cảnh 3D máy chiếu (docs/06 mục 5): toàn bản đồ, mọi nhân vật theo vị trí máy MC nhận được.
@@ -50,15 +52,25 @@ export class ProjectorScene {
 
   /**
    * Khung nhìn: wide = toàn bản đồ (boundsRadius), không thì gần hơn (khung 3D nhỏ ở LOBBY).
-   * Thẻ đòn: lướt tới trụ mục tiêu; cảnh kết: kéo lên cao (docs/06 mục 4.8).
+   * Thẻ đòn: lướt tới trụ mục tiêu, lệch khung để trụ nằm nửa trên (thẻ ở dải dưới); đợt "Gieo
+   * thù hằn": zoom sát vòng mục tiêu suốt báo động (thấy rõ cặp); cảnh kết: kéo lên cao (docs/06 mục 4.8).
    */
-  private camera(wide: boolean, end: boolean, now: number, dt: number) {
+  private camera(wide: boolean, end: boolean, zoom: Role | null, now: number, dt: number) {
     const st = this.stage,
       k = 1 - Math.exp(-dt * 2.2),
       c = this.cardTarget && now < this.cardUntil ? this.b.map.pillars[this.cardTarget] : null;
     if (c) {
       this.away = true;
-      return st.glide({ x: c.x * 0.6, y: 30, z: c.z * 0.6 + 24 }, { x: c.x, y: 2, z: c.z }, k);
+      return st.glide(
+        { x: c.x * 0.6, y: 30, z: c.z * 0.6 + 24 + CARD_SHIFT },
+        { x: c.x, y: 2, z: c.z + CARD_SHIFT },
+        k,
+      );
+    }
+    const z = zoom && !end ? this.b.map.pillars[zoom] : null;
+    if (z) {
+      this.away = true;
+      return st.glide({ x: z.x, y: 27, z: z.z + 21 }, { x: z.x, y: 0, z: z.z + 2 }, k);
     }
     if (end) {
       this.away = true;
@@ -81,8 +93,8 @@ export class ProjectorScene {
   }
 
   /** Đòn đánh vừa tới (từ log máy MC): mũi đâm, khiên dội / trụ nứt, rung màn. */
-  impact(rule: WaveRule, dmg: Partial<Record<Role, number>>) {
-    this.fx.impact(rule, dmg);
+  impact(rule: WaveRule, dmg: Partial<Record<Role, number>>, miss: Partial<Record<Role, Role[]>> = {}) {
+    this.fx.impact(rule, dmg, miss);
     const hit = Object.values(dmg).some((d) => (d ?? 0) >= 0.5);
     if (rule === 'surge' || hit) this.stage.shake(rule === 'surge' ? 0.7 : 0.4, 0.9);
   }
@@ -128,7 +140,7 @@ export class ProjectorScene {
           const body: Body = { x: at.x, z: at.z, ry: 0, moving: false, pose: 'none', visible: false };
           o = { idx: this.crowd.add(look, body), name: p.name, role: p.role };
           this.plates.add(p.name);
-          this.items.push({ x: 0, y: 0, z: 0, prio: 1, alive: false });
+          this.items.push({ x: 0, y: 0, z: 0, prio: 1, alive: false, dim: false });
         }
         this.people.set(uid, o);
       }
@@ -198,7 +210,13 @@ export class ProjectorScene {
         : [],
       blocked,
     );
-    this.camera(wide, view.end !== null, performance.now(), dt);
+    this.camera(
+      wide,
+      view.end !== null,
+      view.rule === 'pairs' ? (wave?.targets[0] ?? null) : null,
+      performance.now(),
+      dt,
+    );
     this.stage.setMood(view.red, view.dark);
     this.fx.update(view, time);
     this.world.update({
@@ -206,18 +224,27 @@ export class ProjectorScene {
       caps: byRole((r) => cap(s.pillars, r, b)),
       time,
       camera: this.stage.camera,
-      alarm: Object.fromEntries((play && wave ? wave.status : []).map((r) => [r.target, { closed: r.closed }])),
+      alarm: Object.fromEntries(
+        (play && wave ? wave.status : []).map((r) => [r.target, { closed: r.closed }]),
+      ),
       lamp: () => (play && s.pausedAt === null ? 'open' : 'off'),
       lockLeft: 0,
     });
-    this.layoutPlates(s.hideNames);
+    this.layoutPlates(s.hideNames, play ? (wave?.targets ?? []) : []);
     this.stage.render(now);
   }
 
-  /** Vị trí trên màn (px trong canvas) của điểm ngay trên đỉnh trụ r; null = sau camera. */
-  screen(r: Role) {
+  /**
+   * Vị trí trên màn (px trong canvas) của điểm ngay trên đỉnh trụ r, hoặc (below) ngay dưới chân
+   * trụ phía người xem; null = sau camera.
+   */
+  screen(r: Role, below = false) {
     const c = this.b.map.pillars[r],
-      v = this.tmp.set(c.x, this.world.pillarTop(r) + 3.2, c.z).project(this.stage.camera);
+      v = (
+        below
+          ? this.tmp.set(c.x, 0, c.z + this.b.map.pillarBodyRadius + 0.6)
+          : this.tmp.set(c.x, this.world.pillarTop(r) + 3.2, c.z)
+      ).project(this.stage.camera);
     if (v.z > 1) return null;
     const el = this.stage.canvas;
     return { x: ((v.x + 1) / 2) * el.clientWidth, y: ((1 - v.y) / 2) * el.clientHeight };
@@ -249,7 +276,8 @@ export class ProjectorScene {
     }
   }
 
-  private layoutPlates(hide: boolean) {
+  /** dim = trụ đang bị nhắm: tên người đứng trong vòng mờ đi để thấy rõ vòng (máy chiếu). */
+  private layoutPlates(hide: boolean, dim: readonly Role[]) {
     const stage = this.stage,
       bodies = this.crowd.bodies,
       m = this.b.map,
@@ -263,6 +291,8 @@ export class ProjectorScene {
       it.z = body.z;
       it.alive = body.visible && !hide;
       it.prio = body.pose === 'carry' ? 2 : 1;
+      const ring = dim.length ? ringOf(body, this.b) : null;
+      it.dim = !!ring && dim.includes(ring);
     }
     this.plates.layout(
       stage.camera,

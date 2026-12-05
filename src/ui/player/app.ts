@@ -43,7 +43,6 @@ const roleName = (r: Role) => t(`role.${r}` as StringKey);
 /** Tên khác của t() cho chỗ mà `t` là giờ game. */
 const tr = t;
 
-
 /**
  * Máy người chơi (docs/03 mục 3): chỉ hiển thị và gửi ý định; điểm, trụ, lá chắn do máy MC quyết.
  * Không phụ thuộc kiểu mạng (loopback ở M2, Firebase ở M3). gl = false → chế độ thẻ (E12).
@@ -473,7 +472,7 @@ export class PlayerApp {
         const hits = Object.entries(st.lastImpact.dmg).sort((x, y) => (y[1] ?? 0) - (x[1] ?? 0));
         const [r, d] = hits[0] ?? ['', 0];
         const cfg = b.waves.find((w) => w.id === st.lastImpact!.wave)!;
-        this.fx?.impact(cfg.rule, st.lastImpact.dmg);
+        this.fx?.impact(cfg.rule, st.lastImpact.dmg, st.lastImpact.miss);
         this.lastBlocked = hits.filter(([, x]) => (x ?? 0) < 0.5).length;
         if (cfg.rule === 'surge' || (d ?? 0) >= 0.5) this.stage?.shake(cfg.rule === 'surge' ? 0.7 : 0.4, 0.6);
         // Kết quả đòn = thông báo Khẩn (docs/06 mục 4.7).
@@ -642,7 +641,8 @@ export class PlayerApp {
     if (st.wave?.targets.includes(role)) return { kind: 'mine', text: t('wave.mine') };
     const f = st.wave ? null : forecastTarget(gt, st.pillars, this.b);
     if (f) return { kind: 'forecast', text: t('forecast.lowest', { X: roleName(f) }) };
-    if (role === 'dan_toc' && capReached(this.heights, this.caps)) return { kind: 'cap', text: t('cap.needDanToc') };
+    if (role === 'dan_toc' && capReached(this.heights, this.caps))
+      return { kind: 'cap', text: t('cap.needDanToc') };
     return null;
   }
 
@@ -657,7 +657,10 @@ export class PlayerApp {
     let dx = behind ? -p.x : p.x,
       dy = behind ? p.y : -p.y;
     if (Math.hypot(dx, dy) < 1e-3) dy = 1;
-    const k = Math.min((w / 2 - m) / Math.max(1e-3, Math.abs(dx) * (w / 2)), (h / 2 - m) / Math.max(1e-3, Math.abs(dy) * (h / 2)));
+    const k = Math.min(
+      (w / 2 - m) / Math.max(1e-3, Math.abs(dx) * (w / 2)),
+      (h / 2 - m) / Math.max(1e-3, Math.abs(dy) * (h / 2)),
+    );
     dx *= k * (w / 2);
     dy *= k * (h / 2);
     return { x: w / 2 + dx, y: h / 2 + dy, angle: Math.atan2(dy, dx), d: distance(this.me, to) };

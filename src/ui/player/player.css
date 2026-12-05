@@ -892,7 +892,8 @@
 /* Thẻ đòn laptop (M7): giữa màn waveCardLaptopSec rồi thu lên banner. */
 .wc-laptop {
   left: 50%;
-  top: 52%;
+  /* Dải dưới (≈ 65–85% chiều cao): không che nhân vật và trụ ở giữa khung. */
+  top: 75%;
   gap: 24px;
   padding: 22px 40px 22px 28px;
   border-radius: 24px;
@@ -921,7 +922,9 @@
   font-weight: 800;
   color: var(--gold);
   white-space: nowrap;
-  text-shadow: 0 4px 18px rgb(0 0 0 / 70%), 0 0 30px rgb(229 72 59 / 60%);
+  text-shadow:
+    0 4px 18px rgb(0 0 0 / 70%),
+    0 0 30px rgb(229 72 59 / 60%);
   animation: hud-end 1.2s ease-out both;
   pointer-events: none;
 }

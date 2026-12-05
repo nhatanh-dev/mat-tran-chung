@@ -41,9 +41,30 @@ const VIEWS: [string, (m: Api, n: number) => void, number?][] = [
 ];
 const M7 = new Set(['card-1', 'card-2', 'card-3', 'blocked', 'hit', 'pairs', 'surge', 'end']);
 // Chờ sau khi dựng (ms): thẻ đòn hiện đủ ở 0,25–1,8 s; kết quả đòn sau mũi đâm 0,25 s; cảnh kết camera kéo lên.
-const WAIT: Record<string, number> = { 'results-1': 4000, alarm: 300, 'card-1': 900, 'card-2': 900, 'card-3': 900, blocked: 650, hit: 900, pairs: 600, surge: 600, end: 3000 };
+const WAIT: Record<string, number> = {
+  'results-1': 4000,
+  alarm: 300,
+  'card-1': 900,
+  'card-2': 900,
+  'card-3': 900,
+  blocked: 650,
+  hit: 900,
+  pairs: 2500,
+  surge: 600,
+  end: 3000,
+};
 // Khối không được đè nhau và phải nằm trong màn.
-const BOXES = ['.p-bar', '.p-clock', '.p-bars', '.p-top', '.p-ticker', '.p-empty', '.p-res', '.p-suggest', '.p-end'];
+const BOXES = [
+  '.p-bar',
+  '.p-clock',
+  '.p-bars',
+  '.p-top',
+  '.p-ticker',
+  '.p-empty',
+  '.p-res',
+  '.p-suggest',
+  '.p-end',
+];
 
 async function check(page: Page, width: number, height: number) {
   const overflow = await page.evaluate(() =>
@@ -96,8 +117,8 @@ for (const [name, setup, n] of VIEWS)
       await page.evaluate(`(${setup.toString()})(window.__host, ${n ?? 0})`);
       // Tổng kết bước 1: chờ nhân vật chạy về vòng tay.
       await page.waitForTimeout(WAIT[name] ?? 1500);
-      await check(page, width, height);
       await page.screenshot({ path: `tests/visual/__screens__/projector-${name}-${width}x${height}.png` });
+      await check(page, width, height);
       expect(external).toEqual([]);
       expect(errors).toEqual([]);
     });
