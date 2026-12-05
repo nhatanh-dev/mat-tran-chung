@@ -45,6 +45,7 @@ export function botGame(
   accuracy: number,
   seed: string,
   b = balance,
+  onTick?: (t: number, s: GameState) => void,
 ): GameState {
   const rand = rngFrom(seed),
     ctx = { b, bank: questionBank, blocked: [] };
@@ -195,6 +196,7 @@ export function botGame(
       }
     }
     hostReduce(s, { type: 'tick', now }, ctx);
+    onTick?.(t, s);
   }
   return s;
 }

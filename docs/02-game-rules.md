@@ -128,9 +128,9 @@ Tại `t = playSec`: `avg = trung bình h của 4 trụ`, `low = min h`. Duyệt
 
 | Sao | Điều kiện ban đầu | Thông báo cho mọi máy |
 |---|---|---|
-| 3 | avg ≥ 85 và trụ thấp nhất ≥ 70 | "Mặt trận hoàn chỉnh" |
+| 3 | avg ≥ 85 và trụ thấp nhất ≥ 80 | "Mặt trận hoàn chỉnh" |
 | 2 | avg ≥ 60 và trụ thấp nhất ≥ 45 | "Mặt trận vững chắc" |
-| 1 | avg ≥ 40 và trụ thấp nhất ≥ 25 | "Mặt trận còn lỗ hổng ở trụ {tên trụ thấp nhất}" |
+| 1 | avg ≥ 40 và trụ thấp nhất ≥ 20 | "Mặt trận còn lỗ hổng ở trụ {tên trụ thấp nhất}" |
 | 0 | còn lại | "Mặt trận chưa thành hình" |
 
 Không có chữ "thua". Thông báo dòng phụ luôn nêu trụ thấp nhất và độ cao của nó.

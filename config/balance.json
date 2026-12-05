@@ -94,9 +94,9 @@
   },
 
   "stars": [
-    { "stars": 3, "minAvg": 85, "minLowest": 70, "title": "Mặt trận hoàn chỉnh" },
+    { "stars": 3, "minAvg": 85, "minLowest": 80, "title": "Mặt trận hoàn chỉnh" },
     { "stars": 2, "minAvg": 60, "minLowest": 45, "title": "Mặt trận vững chắc" },
-    { "stars": 1, "minAvg": 40, "minLowest": 25, "title": "Mặt trận còn lỗ hổng" },
+    { "stars": 1, "minAvg": 40, "minLowest": 20, "title": "Mặt trận còn lỗ hổng" },
     { "stars": 0, "minAvg": 0,  "minLowest": 0,  "title": "Mặt trận chưa thành hình" }
   ],
 

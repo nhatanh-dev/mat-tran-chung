@@ -14,6 +14,11 @@ export default defineConfig({
   },
   test: {
     include: ['tests/**/*.test.ts'],
-    coverage: { provider: 'v8', include: ['src/engine/**/*.ts'], thresholds: { lines: 90 } },
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json-summary'],
+      include: ['src/engine/**/*.ts'],
+      thresholds: { lines: 90 },
+    },
   },
 });
