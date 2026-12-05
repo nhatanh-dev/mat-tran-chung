@@ -40,7 +40,14 @@ Làm **tuần tự** từng mốc. Mỗi mốc kết thúc bằng: chạy `npm r
 - **Bỏ:** tối ưu bảng tên (atlas), chi tiết mặt nhân vật, ô mã phòng 4 ô, nền 3D màn vào phòng, mây đen, load test script 40 bot (thay bằng tổng duyệt thật, `08` mục 8).
 - **Xong khi:** `npm run check`, `test:e2e`, `test:visual` xanh (chạy đủ một lần ở cuối mốc); ảnh 1366×768 các màn đã sửa.
 
-## M7 · Kiểm thử thật và bàn giao
+## M7 · Đòn 3 là kết + nhận diện đòn + mỗi đòn một luật (người dùng thêm 2026-12-05, làm theo thứ tự C → A → B)
+- **C:** lịch 40/60, 105/125, 175/195; PLAY = đòn 3 + cảnh kết `endSceneSec` 8 s ("Mặt trận đứng vững!", camera kéo lên, sợi chỉ đỏ nối các trụ, tối theo số trụ bị trúng); chạy lại sim, chỉnh `threadsPerMemberToFill`/`damage` tới khi đạt `botTargets`.
+- **A:** mỗi đòn icon, màu, âm báo; thẻ đòn (máy chiếu dải ngang 2–3 s + camera lướt tới trụ; laptop giữa màn 2 s); hiệu ứng 3D riêng từng đòn; kết quả đòn chặn được / bị trúng.
+- **B:** luật riêng (`02` mục 4.7): "Chia để trị" mỗi vai ≥ 50%, "Gieo thù hằn" chỉ tính người đứng cạnh vai khác, "Tổng tấn công" dồn đòn 8 s trước đòn; bot balanced đứng xen kẽ vai và chi viện trụ bị dồn.
+- **Tồn:** nhãn "Giả định" trên biểu đồ RESULTS bước 2; mũi tên trên trụ máy chiếu luôn hiện (bảng báo động hẹp lại).
+- **Xong khi:** `npm run check`, `test:e2e`, `test:visual` xanh (một lần cuối mốc); mọi `botTargets` đạt; ảnh 1366×768 thẻ đòn 1/2/3 (máy chiếu), thẻ đòn laptop, chặn được, bị trúng, đợt 2 có sợi chỉ, đợt 3 dồn đòn, cảnh kết.
+
+## M8 · Kiểm thử thật và bàn giao
 - Playtest vòng 1 và 2 (`08` mục 8, vòng 2 là tổng duyệt thay load test), chốt `balance.json`.
 - Deploy GitHub Pages; viết `docs/test-report.md` (kết quả mọi mục bắt buộc, ảnh chụp, số đo).
 - **Xong khi:** mọi mục "Bắt buộc" của `08` đạt và được ghi trong report.

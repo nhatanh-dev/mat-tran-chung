@@ -73,6 +73,10 @@ Mỗi dòng là một yêu cầu phải có **test** (unit, bot hoặc thủ cô
 | D08 | Đợt 3: một người đứng giữa hai vòng | Chỉ tính cho một vòng (gần tâm trụ nhất) | unit |
 | D09 | Đòn đánh khi máy MC đang mất kết nối | Đồng hồ game dừng (PAUSED); đòn chỉ xảy ra khi máy MC hoạt động lại và `t` tới `impactAt` | e2e |
 | D10 | MC bấm "Tạm dừng" trong cửa sổ cảnh báo | Mọi mốc dời đúng bằng thời gian dừng; nhân vật đứng yên; thẻ câu hỏi khóa | unit + e2e |
+| D11 | Đợt 1 "Chia để trị": đủ người nhưng một vai < 50% thành viên trong vòng; vai 0 người | Chưa khép kín; `ratio` nhân `unity` = số vai đạt / số vai có người; vai 0 người bỏ qua | unit |
+| D12 | Đợt 2 "Gieo thù hằn": người đứng riêng nhóm cùng vai; cặp khác vai ở hai vòng khác nhau; cách đúng `pairDist` | Không tính / không tính / tính | unit |
+| D13 | Đợt 3 "Tổng tấn công": `surgeBeforeSec` trước đòn | Trụ có tỉ lệ lá chắn thấp nhất cần 35% N, trụ khác 15% N; hòa theo `targetTieBreakOrder`; tối thiểu 1 mỗi trụ | unit |
+| D14 | Hành động gửi sau đòn cuối (trong cảnh kết) | Bỏ qua; RESULTS lúc `playSec` = đòn cuối + `endSceneSec` | unit |
 
 ## E. Mạng, đồng bộ, khôi phục
 

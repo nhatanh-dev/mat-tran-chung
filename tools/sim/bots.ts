@@ -12,7 +12,7 @@ import {
 import { createGame, hostReduce, type GameState } from '../../src/engine/reducer';
 import { rngFrom } from '../../src/engine/rng';
 import type { Action, Role, Vec } from '../../src/engine/types';
-import { distance, pickGuardTarget } from '../../src/engine/waves';
+import { distance, interleaveSlots, pickGuards, pickGuardTarget, shiftToFocus } from '../../src/engine/waves';
 
 export const strategies = ['selfish', 'balanced', 'allSupport', 'noDanToc', 'random'] as const;
 export type Strategy = (typeof strategies)[number];
@@ -26,6 +26,8 @@ type Bot = {
   ready: number;
   seq: number;
   guard: Role | null;
+  /** Góc chỗ đứng trong vòng (balanced/noDanToc); null = đi thẳng vào mép vòng gần nhất. */
+  slot: number | null;
   idleUntil: number;
 };
 function nearest<T extends Vec>(pos: Vec, options: T[]) {
@@ -75,6 +77,7 @@ export function botGame(
       seq: 0,
       ready: 0,
       guard: null,
+      slot: null,
       idleUntil: 0,
       queue: createQueue(questionBank, role, queueSeed(seed, s.round, uid)),
     };
@@ -84,7 +87,8 @@ export function botGame(
   hostReduce(s, { type: 'startRules', now: 0, force: true }, ctx);
   hostReduce(s, { type: 'startPlay', now: 0 }, ctx);
   hostReduce(s, { type: 'tick', now: start }, ctx);
-  let priorWave = -1;
+  let priorWave = -1,
+    priorFocus: Role | null = null;
   const model = b.botTargets.humanModel;
   for (let ms = stepMs; ms <= b.timing.playSec * 1000; ms += stepMs) {
     const now = start + ms,
@@ -92,18 +96,29 @@ export function botGame(
       wave = s.wave;
     const warning = wave;
     const actions: { uid: string; seq: number; action: Action }[] = [];
+    const smart = strategy === 'balanced' || strategy === 'noDanToc';
+    if (warning?.focus && warning.focus !== priorFocus && smart) {
+      shiftToFocus(bots, warning.focus, warning.required);
+      interleaveSlots(bots, b.roles.order);
+    }
+    priorFocus = warning?.focus ?? null;
     if (priorWave !== (warning?.index ?? -1)) {
       priorWave = warning?.index ?? -1;
-      for (const bot of bots) bot.guard = null;
+      for (const bot of bots) {
+        bot.guard = null;
+        bot.slot = null;
+      }
       if (warning) {
         if (strategy === 'balanced' || strategy === 'noDanToc') {
           // Khoảng alarmGuardShare số người ra vòng, chia theo required (pickGuardTarget).
-          const assigned = new Map<Role, number>();
+          const assigned = new Map<Role, number>(),
+            chosen = pickGuards(bots, model.alarmGuardShare, rand);
           for (const bot of bots) {
-            if (rand() >= model.alarmGuardShare) continue;
+            if (!chosen.has(bot)) continue;
             bot.guard = pickGuardTarget(bot.pos, warning.targets, warning.required, assigned, b);
             assigned.set(bot.guard, (assigned.get(bot.guard) ?? 0) + 1);
           }
+          interleaveSlots(bots, b.roles.order);
         } else if (strategy !== 'selfish')
           for (const bot of bots) {
             if (strategy === 'random' && rand() < 0.5) continue;
@@ -150,8 +165,11 @@ export function botGame(
           act = { type: 'deliver', round: s.round, pillar: delivery };
       } else if (bot.guard && !finishing) {
         const c = centers[bot.guard],
-          d = distance(bot.pos, c);
-        if (d < b.map.ringInner || d > b.map.ringOuter) {
+          d = distance(bot.pos, c),
+          mid = (b.map.ringInner + b.map.ringOuter) / 2;
+        if (bot.slot !== null)
+          walk(bot, { x: c.x + mid * Math.cos(bot.slot), z: c.z + mid * Math.sin(bot.slot) }, 0.2, b.movement.speed);
+        else if (d < b.map.ringInner || d > b.map.ringOuter) {
           const radius = (b.map.ringInner + b.map.ringOuter) / 2;
           const dest = {
             x: c.x + radius * (d ? (bot.pos.x - c.x) / d : 1),

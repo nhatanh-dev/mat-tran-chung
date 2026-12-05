@@ -109,6 +109,25 @@ export function alarm(full: boolean) {
   }
   for (let i = 0; i < (full ? 6 : 3); i++) drum(0.5 + i * 0.1 * k, i * 0.11);
 }
+/** Âm báo riêng từng đòn: đâm (chia để trị), khói rít (gieo thù hằn), còi + trống dồn (tổng tấn công). */
+export function waveAlarm(rule: 'divide' | 'pairs' | 'surge', full: boolean) {
+  const k = full ? 1 : 0.6;
+  if (rule === 'divide') {
+    for (let i = 0; i < 2; i++) {
+      tone('sawtooth', 1400, i * 0.45, 0.1 * k, 0.32, 160);
+      drum(0.9 * k, i * 0.45 + 0.3);
+    }
+  } else if (rule === 'pairs') {
+    hiss(0, 1.1, 'bandpass', 700, 0.35 * k);
+    tone('triangle', 311, 0.05, 0.12 * k, 0.9);
+    tone('triangle', 330, 0.05, 0.12 * k, 0.9);
+    drum(0.6 * k, 0.5);
+  } else {
+    alarm(full);
+    tone('sine', 55, 0, 0.8 * k, 1.4, 35);
+    for (let i = 0; i < (full ? 8 : 4); i++) drum(0.6 + i * 0.06, 0.8 + i * 0.09);
+  }
+}
 /** Tích tắc 5 s cuối cửa sổ cảnh báo: left = 5..1, càng gần càng dồn. */
 export function tick(left: number, full: boolean) {
   const k = full ? 1 : 0.5,

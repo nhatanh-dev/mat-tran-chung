@@ -1,7 +1,7 @@
 import type { Balance } from './balance';
 import { build, byRole, EPS, initialPillars } from './pillars';
 import type { EventOf, GameEvent, Role } from './types';
-import { applyImpact, requiredFor, selectTargets } from './waves';
+import { applyImpact, divideCheck, requiredFor, selectTargets, shieldValue, surgeNeed, uniformNeed, type Need } from './waves';
 
 type Visit = { pillar: Role; since: number };
 export function activityRates(log: readonly GameEvent[]) {
@@ -36,9 +36,16 @@ export function simulate(log: readonly GameEvent[], b: Balance, transform: 'iden
   const samples: EventOf<'pillars'>[] = [];
   let support = byRole(() => 0),
     targets: Role[] = [],
-    required = 0,
+    required: Need = {},
+    N = 0,
     rotation = 0;
   const intl = b.roles.order.filter((r) => r !== 'dan_toc');
+  /** Người trong vòng còn được tính ở kịch bản này: k1 = ai về trụ nấy, bỏ người vai khác. */
+  function inRings() {
+    const ids = byRole<string[]>(() => []);
+    for (const [uid, visit] of rings) if (!rates || visit.pillar === roles.get(uid)) ids[visit.pillar].push(uid);
+    return ids;
+  }
   function countVisit(uid: string, visit: Visit, t: number) {
     if (rates && visit.pillar !== roles.get(uid))
       foreignSeconds.set(uid, (foreignSeconds.get(uid) ?? 0) + t - visit.since);
@@ -72,7 +79,8 @@ export function simulate(log: readonly GameEvent[], b: Balance, transform: 'iden
       case 'wave_warn': {
         const wave = b.waves.find((w) => w.id === e.wave)!;
         targets = selectTargets(p, wave, b);
-        required = requiredFor(e.N, wave, targets.length, b);
+        N = e.N;
+        required = uniformNeed(targets, requiredFor(N, wave, targets.length, b));
         support = byRole(() => 0);
         foreignSeconds.clear();
         break;
@@ -86,12 +94,26 @@ export function simulate(log: readonly GameEvent[], b: Balance, transform: 'iden
         rings.delete(e.uid);
         break;
       }
+      case 'wave_surge': {
+        // Trụ dồn đòn tính lại theo lá chắn của chính kịch bản này.
+        const ids = inRings(),
+          ratio = Object.fromEntries(
+            targets.map((r) => [r, shieldValue(ids[r].length, support[r], b) / (required[r] ?? 1)]),
+          );
+        required = surgeNeed(targets, ratio, N, b).required;
+        break;
+      }
       case 'wave_impact': {
-        const defenders = byRole<string[]>(() => []);
-        for (const [uid, visit] of rings) {
-          countVisit(uid, visit, e.t);
-          if (!rates || visit.pillar === roles.get(uid)) defenders[visit.pillar].push(uid);
-        }
+        const wave = b.waves.find((w) => w.id === e.wave)!;
+        for (const [uid, visit] of rings) countVisit(uid, visit, e.t);
+        let defenders = inRings();
+        // "Gieo thù hằn": không có vị trí trong log → dùng người được tính thật; k1 không còn ai
+        // khác vai trong vòng nên không còn cặp nào.
+        if (wave.rule === 'pairs')
+          defenders = byRole((r) => (rates ? [] : defenders[r].filter((u) => e.hits[r]?.defenders.includes(u))));
+        const unity = Object.fromEntries(
+          targets.map((r) => [r, wave.rule === 'divide' ? divideCheck(defenders[r].map((u) => roles.get(u)!), members, b).unity : 1]),
+        );
         if (rates)
           for (const [uid, sec] of foreignSeconds) {
             const count = Math.floor(rates.get(uid)!.rate * sec);
@@ -99,16 +121,7 @@ export function simulate(log: readonly GameEvent[], b: Balance, transform: 'iden
               if (build(p, roles.get(uid)!, members, b) === 'none') break;
             }
           }
-        applyImpact(
-          p,
-          targets,
-          b.waves.find((w) => w.id === e.wave)!,
-          required,
-          defenders,
-          support,
-          members,
-          b,
-        );
+        applyImpact(p, targets, wave, required, defenders, support, members, b, unity);
         rings.clear();
         break;
       }

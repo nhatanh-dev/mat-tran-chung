@@ -19,7 +19,7 @@ const FLY_POOL = 8;
 
 const lambert = (color: THREE.ColorRepresentation) =>
   new THREE.MeshLambertMaterial({ color, flatShading: true });
-const glow = (color: THREE.ColorRepresentation, opacity = 1) =>
+export const glow = (color: THREE.ColorRepresentation, opacity = 1) =>
   new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity === 1 });
 const additive = (color: THREE.ColorRepresentation, opacity: number) =>
   new THREE.MeshBasicMaterial({
@@ -41,7 +41,7 @@ export function badgeGeometry(shape: BadgeShape): THREE.ShapeGeometry {
 
 /** Texture quầng sáng tròn mờ dần (vẽ một lần). */
 let haloTex: THREE.CanvasTexture | null = null;
-function halo() {
+export function halo() {
   if (haloTex) return haloTex;
   const c = document.createElement('canvas');
   c.width = c.height = 64;

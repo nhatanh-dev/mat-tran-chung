@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Balance } from '../../engine/balance';
+import { lastImpactAt, type Balance } from '../../engine/balance';
 import { lampCheck, spawnPoint } from '../../engine/client';
 import {
   createQueue,
@@ -21,10 +21,12 @@ import { GroundTrail, GuideArrow, SelfMarker } from '../../render/effects';
 import { segmentHitsPillar } from '../../render/labels';
 import { Nameplates, NAMEPLATE_PX, type PlateItem } from '../../render/nameplates';
 import { ENEMY, MAX_AZIMUTH, ROLE_COLOR, Stage } from '../../render/scene';
+import { WaveFx } from '../../render/waveFx';
 import { World, type LampState } from '../../render/world';
 import * as sound from '../common/audio';
 import { capReached, forecastTarget } from '../common/notices';
 import { t, type StringKey } from '../common/strings.vi';
+import { waveView } from '../common/waveView';
 import { QuestionCard } from './card';
 import { Controls } from './controls';
 import { Hud, type Important } from './hud';
@@ -58,6 +60,9 @@ export class PlayerApp {
   private heights = byRole(() => 0);
   private caps = byRole(() => 100);
   private world: World | null = null;
+  private fx: WaveFx | null = null;
+  /** Số trụ chặn được ở đòn cuối (cảnh kết). */
+  private lastBlocked = 0;
   private crowd: Crowd | null = null;
   private plates: Nameplates | null = null;
   private arrow: GuideArrow | null = null;
@@ -126,6 +131,7 @@ export class PlayerApp {
     const stage = this.stage;
     if (stage) {
       this.world = new World();
+      this.fx = new WaveFx((r) => this.world!.pillarTop(r));
       this.crowd = new Crowd(b.roles.maxPlayers);
       this.plates = new Nameplates();
       this.arrow = new GuideArrow();
@@ -133,6 +139,7 @@ export class PlayerApp {
       this.marker = new SelfMarker('#ffffff');
       stage.scene.add(
         this.world.group,
+        this.fx.group,
         this.crowd.group,
         this.plates.group,
         this.arrow.mesh,
@@ -456,14 +463,22 @@ export class PlayerApp {
           distance(this.me, b.map.pillars[s.target]) < distance(this.me, b.map.pillars[focus.target])
         )
           focus = s;
+    // Đợt 3 đã dồn đòn: người chưa đứng vòng nào được dẫn tới trụ bị dồn.
+    const surge = wave?.focus ? (wave.status.find((s) => s.target === wave.focus) ?? null) : null;
+    if (surge && !defending) focus = surge;
     this.cues(st, t);
     if (st.lastImpact && st.lastImpact.wave !== this.impactSeen) {
-      if (this.impactSeen !== -1 || phase === 'PLAY') {
+      // Chỉ báo đòn vừa xảy ra (vào lại / tải lại trang giữa chừng thì không báo đòn cũ).
+      if (phase === 'PLAY' && t - st.lastImpact.t < 2) {
         const hits = Object.entries(st.lastImpact.dmg).sort((x, y) => (y[1] ?? 0) - (x[1] ?? 0));
         const [r, d] = hits[0] ?? ['', 0];
+        const cfg = b.waves.find((w) => w.id === st.lastImpact!.wave)!;
+        this.fx?.impact(cfg.rule, st.lastImpact.dmg);
+        this.lastBlocked = hits.filter(([, x]) => (x ?? 0) < 0.5).length;
+        if (cfg.rule === 'surge' || (d ?? 0) >= 0.5) this.stage?.shake(cfg.rule === 'surge' ? 0.7 : 0.4, 0.6);
         // Kết quả đòn = thông báo Khẩn (docs/06 mục 4.7).
         if (!d || d < 0.5) {
-          this.hud?.urgent(tr('wave.blocked'), 'good');
+          this.hud?.urgent(tr('wave.blockedName', { name: cfg.name }), 'good');
           sound.blocked();
         } else {
           this.hud?.urgent(tr('wave.hit', { X: roleName(r as Role), d: Math.round(d) }), 'bad');
@@ -477,7 +492,9 @@ export class PlayerApp {
     const hud = this.hud;
     if (hud) {
       hud.setCarrying(carrying);
-      hud.setClock(phase === 'PLAY' ? b.timing.playSec - t : b.timing.playSec);
+      // Đồng hồ đếm tới đòn cuối; sau đó là cảnh kết.
+      hud.setClock(phase === 'PLAY' ? lastImpactAt(b) - t : lastImpactAt(b));
+      hud.setEnd(phase === 'PLAY' && t >= lastImpactAt(b));
       hud.setPillars(this.heights, this.caps);
       hud.setWave(
         wave && focus && phase === 'PLAY'
@@ -486,7 +503,9 @@ export class PlayerApp {
               name: b.waves[wave.index]!.name,
               targets: wave.targets,
               left: b.waves[wave.index]!.impactAt - t,
-              focus: { ...focus, required: wave.required },
+              rule: b.waves[wave.index]!.rule,
+              focus,
+              surge: !!surge && focus === surge,
               defending,
             }
           : null,
@@ -545,10 +564,32 @@ export class PlayerApp {
     this.trail!.update(this.me, guide, b.map.ringOuter, time);
     this.hud?.setEdge(guide ? this.edgeOf(stage, guide) : null);
 
-    if (role && !this.overviewCam) {
+    const view = waveView(
+      b,
+      wave,
+      phase,
+      t,
+      // Vị trí mọi người chỉ cần ở đợt "Gieo thù hằn" (vẽ sợi chỉ giữa các cặp).
+      wave && b.waves[wave.index]!.rule === 'pairs'
+        ? [
+            { x: this.me.x, z: this.me.z, role, visible: true },
+            ...[...this.others.values()].map((o) => {
+              const p = this.crowd!.bodies[o.idx]!;
+              return { x: p.x, z: p.z, role: o.role, visible: p.visible };
+            }),
+          ]
+        : [],
+      this.lastBlocked,
+    );
+    if (view.end !== null) {
+      // Cảnh kết: camera kéo lên cao nhìn toàn mặt trận.
+      stage.glide({ x: 0, y: 58, z: 40 }, { x: 0, y: 0, z: -3 }, 1 - Math.exp(-dt * 1.6));
+    } else if (role && !this.overviewCam) {
       stage.azimuth = this.controls!.azimuth;
       stage.follow(this.me, 1 - Math.exp(-dt * 8));
     } else stage.overview();
+    stage.setMood(view.red, view.dark);
+    this.fx!.update(view, time);
 
     this.world.update({
       heights: this.heights,
@@ -556,7 +597,7 @@ export class PlayerApp {
       time,
       camera: stage.camera,
       alarm: Object.fromEntries(
-        (phase === 'PLAY' && wave?.status ? wave.status : []).map((s) => [s.target, { closed: s.need <= 0 }]),
+        (phase === 'PLAY' && wave?.status ? wave.status : []).map((s) => [s.target, { closed: s.closed }]),
       ),
       lamp: (pool) => this.lampState(pool, t),
       lockLeft: Math.min(1, Math.max(0, (this.lock - t) / (b.answers.wrongLockMs / 1000))),
@@ -582,15 +623,10 @@ export class PlayerApp {
     if (phase !== 'PLAY') this.waveSeen = -1;
     if (w && w.index !== this.waveSeen) {
       const cfg = b.waves[w.index]!;
-      // Vào giữa cửa sổ (tải lại trang) thì không báo lại.
+      // Vào giữa cửa sổ (tải lại trang) thì không báo lại. Thẻ đòn rồi thu về banner (docs/06 mục 4.8).
       if (gt - cfg.warnAt < 2) {
-        sound.alarm(false);
-        this.hud?.urgent(
-          w.targets.length > 1
-            ? t('wave.bannerAll')
-            : t('wave.banner', { n: w.index + 1, name: cfg.name, X: roleName(w.targets[0]!) }),
-          'enemy',
-        );
+        sound.waveAlarm(cfg.rule, false);
+        this.hud?.showWaveCard(cfg.rule, w.index + 1, cfg.name, b.timing.waveCardLaptopSec);
       }
       this.waveSeen = w.index;
     }
@@ -602,6 +638,7 @@ export class PlayerApp {
   /** Thông báo Quan trọng (docs/06 mục 4.7): trụ mình bị nhắm > dự báo > Dân tộc cần lên. */
   private important(st: PublicState, gt: number, role: Role | null): Important {
     if (!role) return null;
+    if (st.wave?.focus) return { kind: 'surge', text: t('wave.surge', { X: roleName(st.wave.focus) }) };
     if (st.wave?.targets.includes(role)) return { kind: 'mine', text: t('wave.mine') };
     const f = st.wave ? null : forecastTarget(gt, st.pillars, this.b);
     if (f) return { kind: 'forecast', text: t('forecast.lowest', { X: roleName(f) }) };

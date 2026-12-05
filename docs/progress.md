@@ -9,7 +9,8 @@
 | M3 · Mạng Firebase | xong (2026-12-05) | rules 23/23, E2E-01..07 đạt, smoke test project thật đạt |
 | M4 · Màn MC | xong (2026-12-05) | máy chiếu đủ pha, điều khiển MC, E2E-01..08, kịch bản docs/09 tự động (`test:runbook`) |
 | M5-6 · Dự phòng tối giản + hoàn thiện rút gọn | xong (2026-12-05) | gộp M5 + M6 (người dùng chốt); chế độ trình diễn, âm thanh, bớt chữ, dẫn đường/thông báo, sửa hình |
-| M7 · Kiểm thử thật, bàn giao | chưa bắt đầu | cần nhóm tham gia playtest |
+| M7 · Đòn 3 là kết, nhận diện đòn, mỗi đòn một luật | xong (2026-12-05) | lịch 40/60, 105/125, 175/195 + cảnh kết 8 s; 3 luật đòn; thẻ đòn, hiệu ứng, âm riêng; sim đạt |
+| M8 · Kiểm thử thật, bàn giao | chưa bắt đầu | cần nhóm tham gia playtest |
 
 ## Nhật ký
 - (agent ghi mỗi mốc: ngày, đã làm, còn lại, quyết định mới)
@@ -86,3 +87,12 @@
 - **Hình:** dẫn đường khi báo động (cột sáng tím, vệt trên đất, mũi tên mép màn hình + khoảng cách, bản đồ nhỏ nhấp nháy; máy chiếu: mũi tên lớn + "Cần thêm {k} người"), dự báo mục tiêu, "Trụ Dân tộc cần lên!", thông báo 3 cấp, sợi chỉ to + lơ lửng trên đầu + quầng + vệt khi chạy, bay xoắn vào trụ + chớp + trụ nảy, đèn lồng thân kem sáng + cột sáng ngắn + vòng chân nhấp nháy, nhãn dưới 3 icon thẻ vai, màn luật rộng 920 px không rớt dòng, trụ Thế giới bù tự phát sáng, vùng báo động tô trong suốt + viền nhấp nháy.
 - **Bỏ:** atlas bảng tên, chi tiết mặt, 4 ô mã phòng, nền 3D màn vào phòng, mây đen, script load test 40 bot.
 - **Test mới:** `tests/notices.test.ts`, `wave-text.test.ts` viết lại, E2E chế độ trình diễn chặn request ngoài; ảnh `scene-carry`, `scene-alarm-guide`, `projector-alarm-all`.
+
+### 2026-12-05 · M7 (người dùng thêm: đòn 3 là kết, nhận diện đòn, mỗi đòn một luật)
+- **C · Lịch + cảnh kết:** `waves` 40/60, 105/125, 175/195; `timing.endSceneSec` = 8, `playSec` 210 → 203 (schema bắt buộc `playSec = impactAt đòn cuối + endSceneSec`, các đợt không chồng nhau); máy MC bỏ qua hành động từ đòn cuối (`lastImpactAt`). Đồng hồ laptop + máy chiếu đếm tới đòn cuối; cảnh kết "Mặt trận đứng vững!", camera kéo lên, sợi chỉ đỏ nối các trụ rực sáng, tối theo số trụ bị trúng.
+- **B · Luật** (`02` mục 4.7, ADR-27): `waves[].rule` = `divide` / `pairs` / `surge`, tham số `waveRules`. Engine: `divideCheck` (hệ số `unity`), `pairLinks`, `surgeNeed` + event `wave_surge`; `required` theo từng trụ; `ImpactHit.unity`; `simulate` tái lập cả ba luật (F01 chạy thêm bot balanced). State công khai: `wave.focus`, `status[].{counted, required, closed, roles}` (docs/05).
+- **Bot:** balanced/noDanToc chọn người ra vòng theo từng vai (`pickGuards`, round(0,85 × vai)), xếp chỗ xen kẽ vai quanh vòng (`interleaveSlots`), người thừa chạy sang trụ bị dồn (`shiftToFocus`); selfish không ra vòng. Sim: `threadsPerMemberToFill` 14 → 13, mọi `botTargets` đạt (`tools/sim/report.md`).
+- **A · Nhận diện đòn** (`06` mục 4.8, ADR-28/29): icon + màu + `audio.waveAlarm` riêng; `WaveCard` (máy chiếu dải ngang `waveCardSec` 2,5 s + camera lướt tới trụ; laptop `waveCardLaptopSec` 2 s); `src/render/waveFx.ts`: mũi đâm, vòng nứt 4 mảnh màu vai, khói + sợi chỉ cặp, trời đỏ (`Stage.setMood`), rung màn (`Stage.shake`), khiên vàng + tia (chặn được), mảnh vỡ + "−{dmg}" (bị trúng). Banner: 4 ô vai (đợt 1), "{c}/{x} người đứng cạnh vai khác" (đợt 2), "Đòn dồn vào trụ {X} — chi viện!" + mũi tên (đợt 3).
+- **Tồn đã làm:** nhãn "Giả định" trên biểu đồ RESULTS bước 2; mũi tên trên trụ máy chiếu luôn hiện, bảng báo động hẹp 540 px, đợt 3 bỏ dòng nhỏ. S09/S11 và docs/05 đã đúng từ trước (docs/05 cập nhật thêm `wave`). Laptop chỉ báo kết quả đòn vừa xảy ra (< 2 s), không báo lại đòn cũ khi vào lại.
+- **Test mới:** D11–D14 (`mechanics`, `reducer`), `wave-text` (thiếu vai); ảnh 1366×768: `projector-card-1/2/3`, `-blocked`, `-hit`, `-pairs`, `-surge`, `-end`; `scene-wave-card`, `-pairs`, `-surge`, `-end`.
+- **Quyết định mới:** ADR-27..29. Lộ trình: mốc kiểm thử thật đổi thành M8.

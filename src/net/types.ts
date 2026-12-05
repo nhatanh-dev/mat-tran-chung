@@ -14,8 +14,9 @@ export type PublicState = {
   wave: {
     index: number;
     targets: Role[];
-    required: number;
-    status: { target: Role; inRing: number; shield: number; need: number }[];
+    /** Đợt "Tổng tấn công": trụ bị dồn đòn, null = chưa dồn. */
+    focus: Role | null;
+    status: WaveRowState[];
   } | null;
   /** Đòn gần nhất, để máy người chơi báo "Đã chặn đứng" / "Trụ X bị đánh tụt". */
   lastImpact: { wave: number; t: number; dmg: Partial<Record<Role, number>> } | null;
@@ -27,6 +28,22 @@ export type PublicState = {
   step: number;
   /** MC bật "Ẩn tên": ẩn bảng tên trên mọi máy. */
   hideNames: boolean;
+};
+
+/**
+ * Một trụ mục tiêu. closed = chặn hoàn toàn nếu đòn đánh lúc này. roles = ô từng vai của đợt
+ * "Chia để trị" (vai có người: [số trong vòng, số cần]), null ở đợt khác.
+ */
+export type WaveRowState = {
+  target: Role;
+  inRing: number;
+  /** Người được tính vào lá chắn (đợt "Gieo thù hằn": chỉ người có cặp). */
+  counted: number;
+  shield: number;
+  required: number;
+  need: number;
+  closed: boolean;
+  roles: Partial<Record<Role, [number, number]>> | null;
 };
 
 /** Trạng thái riêng từng người (nhánh `pstate/{uid}`). */

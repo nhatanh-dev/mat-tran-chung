@@ -93,6 +93,14 @@ Viền màn hình tím than mờ nhấp nháy chậm; banner trên: dòng nhỏ 
   - *Gợi ý* (các `hint.*`): thanh dưới, chữ to hơn hiện nay, có icon.
 - **Sợi chỉ:** khi cầm, to gấp khoảng 2 lần hiện nay, lơ lửng trên đầu, phát sáng màu vai, có vệt sáng khi chạy; khi giao, bay xoắn vào trụ + chớp sáng + trụ nảy nhẹ; phải nhìn rõ trên máy chiếu.
 
+### 4.8 Nhận diện đòn, luật riêng, kết quả đòn, cảnh kết (M7)
+- **Mỗi đòn một icon, màu, âm báo** (`WAVE_COLOR` trong `src/render/waveFx.ts`, `--wave-*` trong `base.css`, `audio.waveAlarm`): đợt 1 "Chia để trị" tím `#7B4FD0`, icon mũi đâm + vòng vỡ 4 mảnh, âm đâm rít hai nhịp; đợt 2 "Gieo thù hằn" xám `#77737F`, icon đám khói, âm khói rít + hai nốt nghịch; đợt 3 "Tổng tấn công" đỏ thẫm `#C0263F`, icon vụ nổ, còi + trống dồn + tiếng trầm. Viền báo động máy chiếu theo màu đòn.
+- **Thẻ đòn** (`wave.card` + `wave.tag.{rule}`, ≤ 8 từ): máy chiếu dải ngang cả màn `timing.waveCardSec` (2,5 s), icon lớn + tên + một dòng, camera lướt tới trụ mục tiêu (đợt 1–2) rồi thu thẻ về bảng báo động; laptop thẻ giữa màn `timing.waveCardLaptopSec` (2 s) rồi thu về banner. Thẻ thay cho chữ khẩn lúc bắt đầu báo động.
+- **Hiệu ứng 3D:** đợt 1 mũi đâm đỏ tím hạ từ trời xuống trên trụ mục tiêu, vòng bảo vệ nứt thành 4 mảnh màu vai (mảnh sáng và khép lại khi vai đó đủ 50%); đợt 2 khói xám phủ vòng, sợi chỉ nối các trụ chuyển xám, sợi chỉ đỏ nối từng cặp khác vai đứng ≤ 3 m (khói tan quanh họ); đợt 3 trời chuyển đỏ thẫm, 4 mũi đâm trên 4 trụ, mũi trên trụ bị dồn đòn to và nhấp nháy, đòn đánh rung màn hình.
+- **Banner theo luật:** đợt 1 thêm 4 ô màu vai `{trong vòng}/{cần}` (sáng khi đạt; đủ người mà thiếu vai thì dòng chính "Cần đủ mọi vai"); đợt 2 dòng nhỏ `wave.paired`; đợt 3 sau khi dồn: `wave.surge` ("Đòn dồn vào trụ {X} — chi viện!") là thông báo Quan trọng có mũi tên (laptop) / banner đỏ (máy chiếu), khối của trụ bị dồn nhấp nháy đỏ, mũi tên dẫn đường chỉ về trụ đó (người chưa đứng vòng nào).
+- **Kết quả đòn:** mũi đâm cắm xuống 0,25 s; chặn được → vòm khiên vàng dội lên, tia vàng, mũi đâm bật ngược, chữ khẩn `wave.blockedName` ("Chặn được {tên đòn}!"); bị trúng → mảnh trụ văng rơi, trụ tụt, số "−{dmg}" nổi trên trụ, chữ khẩn `wave.hit`.
+- **Cảnh kết** (`timing.endSceneSec` = 8 s sau đòn 3, vẫn là PLAY): camera kéo lên cao, sợi chỉ đỏ nối các trụ rực sáng, chữ `end.stand` ("Mặt trận đứng vững!"), cảnh tối dần theo số trụ bị trúng ở đòn cuối; không có màn thua. Đồng hồ đếm tới đòn cuối và ẩn trong cảnh kết. Hết cảnh kết tự sang RESULTS.
+
 ### 4.6 Tổng kết cá nhân
 Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi viện, lần bảo vệ, đúng/tổng); danh sách câu mình sai (câu, đáp án đúng, giải thích), cuộn được.
 
@@ -102,7 +110,7 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 |---|---|
 | LOBBY | Trái 40%: **link ngắn** (56 px, ví dụ `bit.ly/mattranchung`) + **mã phòng** 120 px; QR nhỏ hơn bên dưới (cho ai muốn quét để lấy link). Laptop thường không quét QR, nên link ngắn và mã là kênh chính. Phải 60%: cảnh 3D quảng trường; dưới là 4 cột tên theo vai (màu + huy hiệu + số người). MC nhập link ngắn một lần trong ô cài đặt, lưu `localStorage`. |
 | RULES | 3 luật lớn kèm hình minh họa; dòng nhỏ "Quy ước mô phỏng: trụ quốc tế cao hơn trụ Dân tộc tối đa 10%."; đồng hồ gợi ý nhỏ cho MC (`rulesSec`, không tự chuyển); sau khi MC bấm "Bắt đầu": đếm ngược 3-2-1 toàn màn. |
-| PLAY | Cảnh 3D toàn bản đồ; góc trên trái: đồng hồ 72 px; cạnh phải: 4 thanh trụ lớn có vạch trần và số %; dải sự kiện dưới cùng (tối đa 3 dòng, mỗi dòng ≤ 6 s): "Lan → Á – Phi", "Minh chi viện Đông Dương". Khi báo động: khung tím, cột sáng tím ở trụ mục tiêu + bảng báo động (mỗi trụ bị nhắm một khối như laptop mục 4.5; đợt 3 xếp 2×2) + mũi tên lớn trên trụ mục tiêu kèm "Cần thêm {k} người"; dự báo mục tiêu và `cap.needDanToc` hiện thành banner dưới bảng báo động (mục 4.7). Bắt đầu báo động và kết quả đòn: chữ lớn giữa màn 1,5 s. |
+| PLAY | Cảnh 3D toàn bản đồ; góc trên trái: đồng hồ 72 px; cạnh phải: 4 thanh trụ lớn có vạch trần và số %; dải sự kiện dưới cùng (tối đa 3 dòng, mỗi dòng ≤ 6 s): "Lan → Á – Phi", "Minh chi viện Đông Dương". Khi báo động: khung màu đòn, cột sáng tím ở trụ mục tiêu + bảng báo động (mỗi trụ bị nhắm một khối như laptop mục 4.5; đợt 3 xếp 2×2, bỏ dòng nhỏ và số trên thanh cho gọn) + mũi tên lớn trên trụ mục tiêu kèm "Cần thêm {k} người" (luôn hiện; bảng báo động hẹp lại để không che); dự báo mục tiêu, `wave.surge` và `cap.needDanToc` hiện thành banner dưới bảng báo động (mục 4.7). Bắt đầu báo động: thẻ đòn dải ngang (mục 4.8); kết quả đòn: chữ lớn giữa màn 1,5 s. |
 | RESULTS | 4 bước (xem mục 6). |
 | DEBRIEF | 4 dòng chốt bài + 2 câu hỏi thảo luận + số sao nhỏ ở góc. |
 
@@ -111,7 +119,7 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | Bước | Thời lượng | Nội dung |
 |---|---|---|
 | 1 | 0–20 s | Mọi nhân vật chạy về nắm tay quanh 4 trụ; số sao + câu thông báo + trụ thấp nhất và độ cao |
-| 2 | 20–45 s | Tiêu đề + biểu đồ phản thực 3 đường (Thực tế / Mỗi trụ tự lo / Bỏ bê trụ Dân tộc) + chú thích 3 đường kèm sao + **một** câu nhận xét `cf.k1.*` (≤ 12 chữ). Giả định và nhận xét về trụ Dân tộc do MC nói (`09`) |
+| 2 | 20–45 s | Tiêu đề + biểu đồ phản thực 3 đường (Thực tế / Mỗi trụ tự lo / Bỏ bê trụ Dân tộc) + nhãn nhỏ "Giả định" trên biểu đồ + chú thích 3 đường kèm sao + **một** câu nhận xét `cf.k1.*` (≤ 12 chữ). Nội dung giả định và nhận xét về trụ Dân tộc do MC nói (`09`) |
 | 3 | 45–70 s | 3 câu cả lớp sai nhiều nhất: câu, tỉ lệ sai, đáp án đúng (MC tự giải thích) |
 | 4 | 70–90 s | 3 danh hiệu, mỗi danh hiệu một thẻ: tên người, vai, một dòng lý do |
 
@@ -158,6 +166,16 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `wave.blocked` | Đã chặn đứng đòn đánh! |
 | `wave.hit` | Trụ {X} bị đánh tụt {d}% |
 | `wave.defending` | Bạn đang bảo vệ |
+| `wave.card` | Đòn {n} · {name} (thẻ đòn, mục 4.8) |
+| `wave.tag.divide` | Đủ mọi vai mới khép được vòng |
+| `wave.tag.pairs` | Đứng cạnh người vai khác mới được tính |
+| `wave.tag.surge` | Đánh cả bốn trụ, rồi dồn trụ yếu |
+| `wave.needRoles` | Cần đủ mọi vai (đợt 1: đủ người, thiếu vai) |
+| `wave.paired` | {c}/{x} người đứng cạnh vai khác (đợt 2) |
+| `wave.surge` | Đòn dồn vào trụ {X} — chi viện! (đợt 3) |
+| `wave.blockedName` | Chặn được {name}! |
+| `end.stand` | Mặt trận đứng vững! (cảnh kết) |
+| `cf.assume` | Giả định (nhãn nhỏ trên biểu đồ phản thực, tổng kết bước 2) |
 | `forecast.lowest` | Trụ {X} đang thấp nhất · đợt tới sẽ nhắm vào đây (mục 4.7; `timing.forecastSec` trước `warnAt`) |
 | `cap.needDanToc` | Trụ Dân tộc cần lên! (mục 4.7) |
 | `guide.distance` | {d} m (mục 4.7: khoảng cách cạnh mũi tên mép màn hình) |
@@ -248,7 +266,7 @@ Tổng hợp bằng WebAudio (`src/ui/common/audio.ts`, dựa trên `reference/a
 |---|---|---|
 | LOBBY, PLAY | nhạc nền nhẹ lặp (dừng khi tạm dừng) | — |
 | Đếm ngược 3-2-1 | bíp + trống mỗi số, tiếng cao + trống khi vào PLAY | như máy chiếu |
-| Báo động bắt đầu | còi 2 nhịp + trống dồn mạnh | còi ngắn + trống nhẹ |
+| Báo động bắt đầu (`waveAlarm`, riêng từng đòn, mục 4.8) | đợt 1 đâm rít + trống; đợt 2 khói rít + nốt nghịch; đợt 3 còi + trống dồn + trầm | như máy chiếu, nhỏ hơn |
 | 5 s cuối cửa sổ cảnh báo | tích tắc dồn dần | tích tắc nhỏ |
 | Chặn được | hợp âm sáng | hợp âm sáng |
 | Bị đánh trúng | nổ trầm + nứt | nổ trầm + nứt |

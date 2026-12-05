@@ -21,7 +21,7 @@ Máy MC là nguồn sự thật duy nhất (authoritative). Laptop người chơ
  │             RULES (không tự chuyển; MC dẫn, đồng hồ gợi ý rulesSec)
  │               │ MC bấm "Bắt đầu" → đếm ngược 3 s
  │               ▼
- │             PLAY (210 s, có 3 đợt báo động)
+ │             PLAY (203 s: 3 đợt báo động, đòn 3 ở 195 là sự kiện cuối, rồi cảnh kết 8 s)
  │               │ hết giờ, hoặc MC bấm "Kết thúc sớm" (xác nhận 2 bước)
  │               ▼
  │             RESULTS (4 bước; MC bấm "Tiếp" sang từng bước, đồng hồ gợi ý resultsSec)
@@ -103,14 +103,16 @@ DEBRIEF: màn "Nhìn lên máy chiếu" + 4 dòng chốt bài
 | t | Sự kiện |
 |---|---|
 | 0 | Bắt đầu; đèn sáng; nhạc nền |
-| 40 | Cảnh báo đợt 1 "Chia để trị", chọn trụ thấp nhất |
+| 20 | Dự báo mục tiêu đợt 1 (`forecastSec` trước `warnAt`) |
+| 40 | Cảnh báo đợt 1 "Chia để trị" (mỗi vai ≥ 50% trong vòng), chọn trụ thấp nhất |
 | 60 | Đòn đợt 1 |
-| 100 | Cảnh báo đợt 2 "Gieo thù hằn", chọn trụ thấp nhất |
-| 120 | Đòn đợt 2 |
-| 160 | Cảnh báo đợt 3 "Tổng tấn công", cả 4 trụ |
-| 180 | Đòn đợt 3 |
-| 200 | Đếm ngược 10 giây cuối |
-| 210 | Kết thúc |
+| 105 | Cảnh báo đợt 2 "Gieo thù hằn" (chỉ tính người đứng cạnh vai khác), chọn trụ thấp nhất |
+| 125 | Đòn đợt 2 |
+| 175 | Cảnh báo đợt 3 "Tổng tấn công", cả 4 trụ (mỗi trụ 20%) |
+| 185 | Đếm ngược 10 giây cuối (đồng hồ đếm tới đòn cuối) |
+| 187 | Dồn đòn: trụ có lá chắn yếu nhất cần 35%, trụ khác 15% |
+| 195 | Đòn đợt 3, hết nhận hành động; cảnh kết "Mặt trận đứng vững!" |
+| 203 | Kết thúc → RESULTS |
 
 ## 6. Chế độ một máy (dự phòng khi Firebase hoặc Wi-Fi lỗi)
 

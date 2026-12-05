@@ -374,7 +374,8 @@ body[data-phase='LOBBY'] .proj-canvas {
   position: absolute;
   top: 24px;
   left: 290px;
-  width: 760px;
+  /* Hẹp vừa đủ để mũi tên trên trụ Đông Dương (giữa trên) không bị che (M7). */
+  width: 540px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -389,7 +390,7 @@ body[data-phase='LOBBY'] .proj-canvas {
   padding: 14px 28px 18px;
 }
 .p-wave-title {
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 700;
   color: #d9ccf5;
   white-space: nowrap;
@@ -436,8 +437,15 @@ body[data-phase='LOBBY'] .proj-canvas {
 .proj .many .wm-main {
   font-size: 28px;
 }
-.proj .many .wm-small {
-  font-size: 18px;
+.proj .many .wm-small,
+.proj .many .wm-bar span {
+  display: none;
+}
+.proj .many .wm-bar {
+  height: 14px;
+}
+.proj .many .wave-meter {
+  padding: 2px 4px;
 }
 .p-notice {
   padding: 12px 24px;
@@ -628,6 +636,9 @@ body[data-phase='RESULTS'] .p-view:not(:has(.p-res0)) {
   top: 110px;
   width: 1600px;
 }
+.p-chart {
+  position: relative;
+}
 .p-chart svg {
   width: 1200px;
   height: 440px;
@@ -779,4 +790,72 @@ body[data-phase='RESULTS'] .p-view:not(:has(.p-res0)) {
   padding-left: 1.4em;
   font-size: 38px;
   font-weight: 600;
+}
+
+/* M7: thẻ đòn dải ngang cả màn, rồi thu lên bảng báo động; viền báo động theo màu đòn. */
+.wc-proj {
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  justify-content: center;
+  gap: 48px;
+  padding: 36px 0;
+  background: linear-gradient(90deg, transparent, var(--wc) 18%, var(--wc) 82%, transparent);
+  --wc-to: -260%;
+}
+.wc-proj .wc-icon {
+  width: 170px;
+  height: 170px;
+  filter: drop-shadow(0 6px 16px rgb(0 0 0 / 45%));
+}
+.wc-proj .wc-title {
+  font-size: 84px;
+  text-shadow: 0 4px 16px rgb(0 0 0 / 45%);
+}
+.wc-proj .wc-tag {
+  font-size: 44px;
+}
+.proj.alarm[data-rule='pairs'] {
+  box-shadow: inset 0 0 0 14px rgb(140 136 148 / 85%);
+}
+.proj.alarm[data-rule='surge'] {
+  box-shadow: inset 0 0 0 14px rgb(192 38 63 / 85%);
+}
+.p-notice.surge {
+  background: var(--wave-surge);
+  color: #fff;
+  animation: wm-focus 0.6s ease-in-out infinite alternate;
+}
+.p-mark.focus div {
+  background: var(--wave-surge);
+  border-color: #ff8a9a;
+}
+.p-end {
+  position: absolute;
+  left: 50%;
+  top: 190px;
+  transform: translate(-50%, -50%);
+  font-size: 92px;
+  font-weight: 800;
+  color: var(--gold);
+  white-space: nowrap;
+  text-shadow: 0 6px 30px rgb(0 0 0 / 70%), 0 0 50px rgb(229 72 59 / 60%);
+  animation: hud-end 1.2s ease-out both;
+}
+@keyframes hud-end {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+}
+.p-assume {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  padding: 4px 14px;
+  border-radius: 10px;
+  border: 2px dashed var(--muted);
+  color: var(--muted);
+  font-size: 22px;
+  font-weight: 700;
 }

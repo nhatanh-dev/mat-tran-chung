@@ -41,7 +41,8 @@ export type Input =
   | { type: 'pause'; now: number; reason: 'mc' | 'host_offline' }
   | { type: 'resume'; now: number };
 
-export type ImpactHit = { shield: number; required: number; dmg: number; defenders: string[] };
+/** defenders = người được tính vào lá chắn; unity = hệ số đoàn kết đợt "Chia để trị" (1 ở đợt khác). */
+export type ImpactHit = { shield: number; required: number; dmg: number; defenders: string[]; unity?: number };
 
 export type EventBody =
   | { type: 'join'; uid: string; role: Role }
@@ -58,6 +59,8 @@ export type EventBody =
   | { type: 'deliver'; uid: string; role: Role; pillar: Role; kind: 'build' | 'support'; applied: Applied }
   | { type: 'ring_enter' | 'ring_exit'; uid: string; pillar: Role }
   | { type: 'wave_warn'; wave: number; targets: Role[]; required: Partial<Record<Role, number>>; N: number }
+  /** Đợt "Tổng tấn công": surgeBeforeSec giây trước đòn, đòn dồn vào `focus`. */
+  | { type: 'wave_surge'; wave: number; focus: Role; required: Partial<Record<Role, number>> }
   | { type: 'wave_impact'; wave: number; hits: Partial<Record<Role, ImpactHit>> }
   | { type: 'pillars'; h: Record<Role, number>; pending: Record<Role, number> }
   | { type: 'pause'; reason: 'mc' | 'host_offline' }

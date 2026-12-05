@@ -4,33 +4,33 @@
 
 | Chiến lược | N | Chính xác | 0 sao | 1 sao | 2 sao | 3 sao | TB độ cao | TB trụ thấp nhất |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| selfish | 20 | 0.5 | 7 | 43 | 0 | 0 | 56.24 | 27.90 |
-| selfish | 20 | 0.65 | 0 | 35 | 15 | 0 | 78.90 | 41.49 |
-| selfish | 20 | 0.8 | 0 | 2 | 48 | 0 | 89.63 | 59.82 |
-| selfish | 30 | 0.5 | 4 | 46 | 0 | 0 | 56.78 | 27.25 |
-| selfish | 30 | 0.65 | 0 | 39 | 11 | 0 | 78.34 | 40.39 |
-| selfish | 30 | 0.8 | 0 | 0 | 50 | 0 | 89.34 | 58.84 |
-| selfish | 40 | 0.5 | 6 | 44 | 0 | 0 | 57.49 | 27.40 |
-| selfish | 40 | 0.65 | 0 | 39 | 11 | 0 | 78.17 | 42.13 |
-| selfish | 40 | 0.8 | 0 | 0 | 50 | 0 | 89.86 | 59.42 |
-| balanced | 20 | 0.5 | 0 | 27 | 23 | 0 | 60.23 | 53.97 |
-| balanced | 20 | 0.65 | 0 | 0 | 50 | 0 | 76.81 | 69.40 |
-| balanced | 20 | 0.8 | 0 | 0 | 5 | 45 | 92.04 | 85.33 |
-| balanced | 30 | 0.5 | 0 | 14 | 36 | 0 | 61.57 | 56.30 |
-| balanced | 30 | 0.65 | 0 | 0 | 50 | 0 | 78.79 | 71.96 |
-| balanced | 30 | 0.8 | 0 | 0 | 1 | 49 | 92.72 | 86.30 |
-| balanced | 40 | 0.5 | 0 | 16 | 34 | 0 | 61.72 | 56.84 |
-| balanced | 40 | 0.65 | 0 | 0 | 50 | 0 | 77.62 | 71.46 |
-| balanced | 40 | 0.8 | 0 | 0 | 1 | 49 | 92.40 | 86.71 |
-| allSupport | 20 | 0.5 | 1 | 49 | 0 | 0 | 49.68 | 39.60 |
-| allSupport | 20 | 0.65 | 0 | 6 | 44 | 0 | 64.70 | 53.97 |
-| allSupport | 20 | 0.8 | 0 | 0 | 48 | 2 | 79.38 | 67.70 |
-| allSupport | 30 | 0.5 | 0 | 50 | 0 | 0 | 49.52 | 40.47 |
-| allSupport | 30 | 0.65 | 0 | 3 | 47 | 0 | 65.08 | 55.06 |
-| allSupport | 30 | 0.8 | 0 | 0 | 50 | 0 | 79.39 | 69.54 |
-| allSupport | 40 | 0.5 | 0 | 50 | 0 | 0 | 50.07 | 40.80 |
-| allSupport | 40 | 0.65 | 0 | 2 | 48 | 0 | 64.50 | 55.01 |
-| allSupport | 40 | 0.8 | 0 | 0 | 50 | 0 | 80.01 | 69.79 |
+| selfish | 20 | 0.5 | 17 | 33 | 0 | 0 | 54.92 | 23.93 |
+| selfish | 20 | 0.65 | 0 | 42 | 8 | 0 | 77.59 | 37.52 |
+| selfish | 20 | 0.8 | 0 | 3 | 47 | 0 | 89.17 | 58.29 |
+| selfish | 30 | 0.5 | 18 | 32 | 0 | 0 | 55.61 | 23.12 |
+| selfish | 30 | 0.65 | 0 | 44 | 6 | 0 | 77.73 | 37.75 |
+| selfish | 30 | 0.8 | 0 | 0 | 50 | 0 | 89.07 | 57.55 |
+| selfish | 40 | 0.5 | 18 | 32 | 0 | 0 | 56.69 | 23.61 |
+| selfish | 40 | 0.65 | 0 | 43 | 7 | 0 | 77.32 | 39.62 |
+| selfish | 40 | 0.8 | 0 | 1 | 49 | 0 | 89.47 | 57.89 |
+| balanced | 20 | 0.5 | 0 | 23 | 27 | 0 | 61.11 | 55.42 |
+| balanced | 20 | 0.65 | 0 | 0 | 50 | 0 | 76.87 | 69.99 |
+| balanced | 20 | 0.8 | 0 | 0 | 3 | 47 | 92.60 | 86.77 |
+| balanced | 30 | 0.5 | 0 | 25 | 25 | 0 | 60.10 | 55.70 |
+| balanced | 30 | 0.65 | 0 | 0 | 50 | 0 | 76.25 | 71.04 |
+| balanced | 30 | 0.8 | 0 | 0 | 5 | 45 | 90.61 | 84.81 |
+| balanced | 40 | 0.5 | 0 | 26 | 24 | 0 | 59.81 | 54.94 |
+| balanced | 40 | 0.65 | 0 | 0 | 50 | 0 | 75.23 | 70.21 |
+| balanced | 40 | 0.8 | 0 | 0 | 6 | 44 | 90.28 | 84.17 |
+| allSupport | 20 | 0.5 | 1 | 49 | 0 | 0 | 48.50 | 39.63 |
+| allSupport | 20 | 0.65 | 0 | 11 | 39 | 0 | 63.62 | 53.22 |
+| allSupport | 20 | 0.8 | 0 | 0 | 50 | 0 | 79.07 | 68.89 |
+| allSupport | 30 | 0.5 | 0 | 50 | 0 | 0 | 49.16 | 40.15 |
+| allSupport | 30 | 0.65 | 0 | 4 | 46 | 0 | 65.10 | 54.56 |
+| allSupport | 30 | 0.8 | 0 | 0 | 50 | 0 | 78.53 | 67.24 |
+| allSupport | 40 | 0.5 | 0 | 50 | 0 | 0 | 49.29 | 39.48 |
+| allSupport | 40 | 0.65 | 0 | 3 | 47 | 0 | 64.41 | 54.12 |
+| allSupport | 40 | 0.8 | 0 | 0 | 50 | 0 | 79.40 | 67.94 |
 | noDanToc | 20 | 0.5 | 50 | 0 | 0 | 0 | 17.50 | 10.00 |
 | noDanToc | 20 | 0.65 | 50 | 0 | 0 | 0 | 17.50 | 10.00 |
 | noDanToc | 20 | 0.8 | 50 | 0 | 0 | 0 | 17.50 | 10.00 |
@@ -40,15 +40,15 @@
 | noDanToc | 40 | 0.5 | 50 | 0 | 0 | 0 | 17.50 | 10.00 |
 | noDanToc | 40 | 0.65 | 50 | 0 | 0 | 0 | 17.50 | 10.00 |
 | noDanToc | 40 | 0.8 | 50 | 0 | 0 | 0 | 17.50 | 10.00 |
-| random | 20 | 0.5 | 1 | 42 | 7 | 0 | 58.11 | 40.71 |
-| random | 20 | 0.65 | 0 | 3 | 47 | 0 | 78.16 | 60.16 |
-| random | 20 | 0.8 | 0 | 0 | 25 | 25 | 92.72 | 78.58 |
-| random | 30 | 0.5 | 0 | 38 | 12 | 0 | 59.81 | 44.00 |
-| random | 30 | 0.65 | 0 | 0 | 50 | 0 | 78.99 | 63.36 |
-| random | 30 | 0.8 | 0 | 0 | 16 | 34 | 93.56 | 82.52 |
-| random | 40 | 0.5 | 0 | 31 | 19 | 0 | 60.06 | 46.42 |
-| random | 40 | 0.65 | 0 | 0 | 50 | 0 | 78.35 | 63.16 |
-| random | 40 | 0.8 | 0 | 0 | 18 | 32 | 93.85 | 81.52 |
+| random | 20 | 0.5 | 1 | 41 | 8 | 0 | 57.12 | 35.53 |
+| random | 20 | 0.65 | 0 | 12 | 38 | 0 | 76.37 | 51.91 |
+| random | 20 | 0.8 | 0 | 0 | 41 | 9 | 90.01 | 70.70 |
+| random | 30 | 0.5 | 0 | 48 | 2 | 0 | 57.72 | 36.16 |
+| random | 30 | 0.65 | 0 | 13 | 37 | 0 | 76.39 | 51.94 |
+| random | 30 | 0.8 | 0 | 0 | 35 | 15 | 91.06 | 72.06 |
+| random | 40 | 0.5 | 3 | 39 | 8 | 0 | 58.54 | 38.68 |
+| random | 40 | 0.65 | 0 | 7 | 43 | 0 | 76.62 | 54.38 |
+| random | 40 | 0.8 | 0 | 0 | 39 | 11 | 91.48 | 73.52 |
 
 ## Nhịp độ: thời điểm trung bình 4 trụ chạm 85
 
@@ -57,32 +57,32 @@ Giây tính từ đầu PLAY, lấy mẫu mỗi 200 ms, lần chạm đầu tiê
 | Chiến lược | N | Chính xác | Số ván chạm | p10 (s) | Trung vị (s) | p90 (s) |
 |---|---:|---:|---:|---:|---:|---:|
 | selfish | 20 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
-| selfish | 20 | 0.65 | 2/50 | không chạm | không chạm | không chạm |
-| selfish | 20 | 0.8 | 49/50 | 151.4 | 160.8 | 171.0 |
+| selfish | 20 | 0.65 | 38/50 | 173.2 | 184.0 | không chạm |
+| selfish | 20 | 0.8 | 50/50 | 141.8 | 150.2 | 161.2 |
 | selfish | 30 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
-| selfish | 30 | 0.65 | 1/50 | không chạm | không chạm | không chạm |
-| selfish | 30 | 0.8 | 49/50 | 152.6 | 161.8 | 168.6 |
+| selfish | 30 | 0.65 | 43/50 | 173.6 | 184.4 | không chạm |
+| selfish | 30 | 0.8 | 50/50 | 143.8 | 151.6 | 158.0 |
 | selfish | 40 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
-| selfish | 40 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
-| selfish | 40 | 0.8 | 50/50 | 156.2 | 159.8 | 166.2 |
+| selfish | 40 | 0.65 | 45/50 | 175.2 | 183.8 | 194.0 |
+| selfish | 40 | 0.8 | 50/50 | 145.4 | 149.8 | 156.2 |
 | balanced | 20 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
-| balanced | 20 | 0.65 | 1/50 | không chạm | không chạm | không chạm |
-| balanced | 20 | 0.8 | 49/50 | 188.2 | 194.0 | 201.8 |
+| balanced | 20 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
+| balanced | 20 | 0.8 | 50/50 | 156.8 | 163.4 | 169.2 |
 | balanced | 30 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
 | balanced | 30 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
-| balanced | 30 | 0.8 | 50/50 | 187.8 | 194.8 | 200.8 |
+| balanced | 30 | 0.8 | 50/50 | 162.2 | 166.8 | 171.6 |
 | balanced | 40 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
 | balanced | 40 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
-| balanced | 40 | 0.8 | 50/50 | 190.0 | 194.6 | 199.8 |
+| balanced | 40 | 0.8 | 50/50 | 161.6 | 167.4 | 170.8 |
 | allSupport | 20 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
 | allSupport | 20 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
-| allSupport | 20 | 0.8 | 3/50 | không chạm | không chạm | không chạm |
+| allSupport | 20 | 0.8 | 26/50 | 168.4 | 174.6 | không chạm |
 | allSupport | 30 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
 | allSupport | 30 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
-| allSupport | 30 | 0.8 | 1/50 | không chạm | không chạm | không chạm |
+| allSupport | 30 | 0.8 | 25/50 | 170.2 | 174.8 | không chạm |
 | allSupport | 40 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
 | allSupport | 40 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
-| allSupport | 40 | 0.8 | 0/50 | không chạm | không chạm | không chạm |
+| allSupport | 40 | 0.8 | 32/50 | 170.4 | 174.0 | không chạm |
 | noDanToc | 20 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
 | noDanToc | 20 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
 | noDanToc | 20 | 0.8 | 0/50 | không chạm | không chạm | không chạm |
@@ -93,14 +93,14 @@ Giây tính từ đầu PLAY, lấy mẫu mỗi 200 ms, lần chạm đầu tiê
 | noDanToc | 40 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
 | noDanToc | 40 | 0.8 | 0/50 | không chạm | không chạm | không chạm |
 | random | 20 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
-| random | 20 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
-| random | 20 | 0.8 | 50/50 | 158.6 | 173.6 | 198.6 |
+| random | 20 | 0.65 | 5/50 | 194.0 | không chạm | không chạm |
+| random | 20 | 0.8 | 49/50 | 156.0 | 163.4 | 169.6 |
 | random | 30 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
-| random | 30 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
-| random | 30 | 0.8 | 50/50 | 162.2 | 174.6 | 195.6 |
+| random | 30 | 0.65 | 5/50 | 193.2 | không chạm | không chạm |
+| random | 30 | 0.8 | 50/50 | 156.2 | 162.4 | 167.8 |
 | random | 40 | 0.5 | 0/50 | không chạm | không chạm | không chạm |
-| random | 40 | 0.65 | 0/50 | không chạm | không chạm | không chạm |
-| random | 40 | 0.8 | 50/50 | 164.4 | 172.2 | 191.4 |
+| random | 40 | 0.65 | 2/50 | không chạm | không chạm | không chạm |
+| random | 40 | 0.8 | 50/50 | 155.8 | 161.6 | 167.8 |
 
 ## Kiểm tra khác
 
@@ -148,6 +148,10 @@ Giây tính từ đầu PLAY, lấy mẫu mỗi 200 ms, lần chạm đầu tiê
 | D08 | unit | Có |  |
 | D09 | e2e | Có | Unit phần máy MC (dời đòn khi tạm dừng). Mất kết nối thật là E2E ở M3–M4. |
 | D10 | unit + e2e | Có | Unit phần engine. Khóa thẻ và nhân vật đứng yên trên máy người chơi kiểm ở M2/E2E. |
+| D11 | unit | Có |  |
+| D12 | unit | Có |  |
+| D13 | unit | Có |  |
+| D14 | unit | Có |  |
 | F01 | unit (bắt buộc) | Có |  |
 | F02 | unit | Có |  |
 | F03 | unit | Có |  |
@@ -168,17 +172,17 @@ Giây tính từ đầu PLAY, lấy mẫu mỗi 200 ms, lần chạm đầu tiê
 | balanced_any (0 sao) | 20 | 0.65 | 0% | ≤ 10% | Đạt |
 | balanced_acc65 | 20 | 0.65 | 100% | ≥ 80% | Đạt |
 | balanced_any (0 sao) | 20 | 0.8 | 0% | ≤ 10% | Đạt |
-| balanced_acc80 | 20 | 0.8 | 90% | ≥ 60% | Đạt |
+| balanced_acc80 | 20 | 0.8 | 94% | ≥ 60% | Đạt |
 | balanced_any (0 sao) | 30 | 0.5 | 0% | ≤ 10% | Đạt |
 | balanced_any (0 sao) | 30 | 0.65 | 0% | ≤ 10% | Đạt |
 | balanced_acc65 | 30 | 0.65 | 100% | ≥ 80% | Đạt |
 | balanced_any (0 sao) | 30 | 0.8 | 0% | ≤ 10% | Đạt |
-| balanced_acc80 | 30 | 0.8 | 98% | ≥ 60% | Đạt |
+| balanced_acc80 | 30 | 0.8 | 90% | ≥ 60% | Đạt |
 | balanced_any (0 sao) | 40 | 0.5 | 0% | ≤ 10% | Đạt |
 | balanced_any (0 sao) | 40 | 0.65 | 0% | ≤ 10% | Đạt |
 | balanced_acc65 | 40 | 0.65 | 100% | ≥ 80% | Đạt |
 | balanced_any (0 sao) | 40 | 0.8 | 0% | ≤ 10% | Đạt |
-| balanced_acc80 | 40 | 0.8 | 98% | ≥ 60% | Đạt |
+| balanced_acc80 | 40 | 0.8 | 88% | ≥ 60% | Đạt |
 | noDanToc_acc80 | 20 | 0.8 | 100% | ≥ 80% | Đạt |
 | noDanToc_acc80 | 30 | 0.8 | 100% | ≥ 80% | Đạt |
 | noDanToc_acc80 | 40 | 0.8 | 100% | ≥ 80% | Đạt |
@@ -197,3 +201,7 @@ Số lỗi: 0.
   - Lần 2, `threadsPerMemberToFill` 15 → 14: mọi mục tiêu đạt. balanced đúng 80% đạt 3 sao 90% / 98% / 98%; balanced đúng 65% luôn đúng 2 sao (trước điều chỉnh 60–66% ván 3 sao); selfish đúng 50% ≤ 1 sao 100%; noDanToc 0 sao 100%. Không cần chỉnh `damage`.
   - Nhịp độ: balanced đúng 80% chạm TB 85 ở giây ~194 (p10 188, p90 201) trên 210, muộn hơn trước (~145). Lớp thật chậm hơn bot thì 3 sao sẽ khó; xem lại ở playtest M7 (đòn bẩy: `threadsPerMemberToFill` 13).
   - `allSupport` (mọi người ra vòng gần nhất, chi viện mọi sợi chỉ) không còn là chiến lược "thừa người": nay đúng 80% chỉ đạt 2 sao (0–4% ván 3 sao), TB độ cao ~79–80, thấp hơn balanced vì bỏ thẻ đang mở và bỏ xây trụ mình trong cả cửa sổ. Chỉ ghi nhận, không đặt ngưỡng.
+- **M7 (người dùng, 2026-12-05): đòn 3 là sự kiện cuối + mỗi đợt một luật.** Lịch `warnAt/impactAt` 40/60, 105/125, 175/195; `playSec` 210 → 203 (= 195 + `endSceneSec` 8, không nhận hành động sau đòn cuối). Luật: đợt 1 "Chia để trị" mỗi vai có người cần ≥ 50% thành viên trong vòng (`divideRoleFrac`), thiếu vai nào thì lá chắn chỉ hiệu lực theo tỉ lệ vai đạt; đợt 2 "Gieo thù hằn" chỉ tính người đứng ≤ 3 m với người vai khác trong cùng vòng (`pairDist`); đợt 3 "Tổng tấn công" mỗi trụ 20%, 8 s trước đòn trụ có tỉ lệ lá chắn thấp nhất cần 35%, trụ khác 15% (`surgeBeforeSec`, `surgeFrac`, `surgeRestFrac`). Bot balanced/noDanToc đứng xen kẽ vai quanh vòng và dồn người thừa sang trụ bị dồn đòn; selfish không ra vòng.
+  - Lần 1, giữ `threadsPerMemberToFill` 14: balanced đúng 80% đạt 3 sao 36% / 42% / 34% ở N = 20/30/40 (cần ≥ 60%); TB 85,3, thấp nhất ~79: mất 15 s xây cuối ván (hết hành động ở 195 thay vì 210).
+  - Lần 2, `threadsPerMemberToFill` 14 → 13: mọi mục tiêu đạt. balanced đúng 80% 3 sao 80% / 84% / 90%; balanced đúng 65% 2 sao 100%; selfish đúng 50% ≤ 1 sao 100%; noDanToc 0 sao 100%. Không cần chỉnh `damage`.
+  - Lần 3, bot balanced chọn người ra vòng **theo từng vai** (mỗi vai round(0,85 × số người), trước đây bốc ngẫu nhiên cả lớp nên có ván một vai chỉ 3/7 người ra vòng và đợt 1 bị trúng 6%): mọi mục tiêu vẫn đạt với `threadsPerMemberToFill` 13. balanced đúng 80% 3 sao 94% / 90% / 88%; balanced đúng 65% 2 sao 100%; selfish đúng 50% ≤ 1 sao 100%; noDanToc 0 sao 100%.

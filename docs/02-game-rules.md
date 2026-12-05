@@ -83,7 +83,7 @@ Laptop hiện gợi ý ngắn đúng lúc: "Trụ đã chạm trần · sợi ch
 ## 4. Đợt báo động
 
 ### 4.1 Lịch
-Ba đợt theo `balance.waves`. Mỗi đợt có `warnAt` (bắt đầu cảnh báo) và `impactAt` (đòn đánh), cửa sổ cảnh báo = `[warnAt, impactAt)`.
+Ba đợt theo `balance.waves`. Mỗi đợt có `warnAt` (bắt đầu cảnh báo) và `impactAt` (đòn đánh), cửa sổ cảnh báo = `[warnAt, impactAt)`, và một luật riêng `rule` (mục 4.7). Lịch: 40/60, 105/125, 175/195. **Đòn 3 là sự kiện cuối:** `playSec = impactAt đòn cuối + endSceneSec` (195 + 8 = 203). Sau đòn cuối máy MC không nhận hành động (trả lời, giao chỉ); `endSceneSec` giây còn lại là cảnh kết (docs/06 mục 4.8), hết giờ thì sang RESULTS như cũ.
 
 ### 4.2 Chọn mục tiêu (tại thời điểm `warnAt`)
 - `target = "lowest"`: trụ có `h` nhỏ nhất (kể cả `dan_toc`); hòa thì theo `targetTieBreakOrder`.
@@ -91,31 +91,40 @@ Ba đợt theo `balance.waves`. Mỗi đợt có `warnAt` (bắt đầu cảnh b
 - Mục tiêu **cố định** trong suốt cửa sổ cảnh báo, không đổi khi độ cao thay đổi.
 
 ### 4.3 Lá chắn và số người cần
-- `required` (mỗi trụ mục tiêu) `= max(minRequired, ceil(requiredFrac × N_warn))`, với `N_warn` là `N` tại `warnAt`. Báo động **gom cả lớp**: `requiredFrac` = 0,8 ở đợt 1–2 (một trụ), 0,2 mỗi trụ ở đợt 3 (bốn trụ); `minRequired` = 1.
+- `required` (mỗi trụ mục tiêu, lúc `warnAt`) `= max(minRequired, ceil(requiredFrac × N_warn))`, với `N_warn` là `N` tại `warnAt`. Báo động **gom cả lớp**: `requiredFrac` = 0,8 ở đợt 1–2 (một trụ), 0,2 mỗi trụ ở đợt 3 (bốn trụ); `minRequired` = 1.
 - **Trần tổng:** tổng `required` của mọi trụ mục tiêu trong một đợt ≤ `floor(maxTotalRequiredFrac × N_warn)` (`maxTotalRequiredFrac` = 0,9). Vượt trần thì chia đều: `required = max(1, floor(trần / số trụ mục tiêu))`. Ví dụ: N = 3, đợt 1 → 2; đợt 3 → 1 mỗi trụ. N = 30 → đợt 1: 24; đợt 3: 6 mỗi trụ.
 - Lá chắn của trụ `p` tại thời điểm `impactAt`:
-  `shield[p] = defenderWeight × (số người hoạt động đang trong vòng bảo vệ của p, mọi vai) + supportThreadWeight × (số sợi chỉ chi viện giao cho p trong cửa sổ)`.
+  `shield[p] = defenderWeight × (số người được tính trong vòng bảo vệ của p, mọi vai) + supportThreadWeight × (số sợi chỉ chi viện giao cho p trong cửa sổ)`. "Được tính" = mọi người hoạt động trong vòng, trừ đợt "Gieo thù hằn" (mục 4.7).
 - Người đang mở thẻ câu hỏi vẫn được tính nếu đang đứng trong vòng (đèn không nằm trong vòng nên trường hợp này hiếm).
 - Một người chỉ được tính cho **một** vòng (vòng gần tâm nhất nếu chồng lấn; với bản đồ chuẩn các vòng không chồng nhau).
 
 ### 4.4 Hiển thị trong cửa sổ cảnh báo (cập nhật `stateHz`)
-Máy chiếu và mọi laptop hiện cho từng trụ mục tiêu: **"Đang bảo vệ: X người · Lá chắn S/R · Cần thêm K"** với `X` = người trong vòng, `S` = `shield` hiện tại, `R` = `required`, `K = max(0, R − S)`. Khi `S ≥ R`: "Vòng tay khép kín!".
+Máy chiếu và mọi laptop hiện cho từng trụ mục tiêu: **"Đang bảo vệ: X người · Lá chắn S/R · Cần thêm K"** với `X` = người trong vòng, `S` = `shield` hiện tại, `R` = `required`, `K = max(0, R − S)`. Khi `S ≥ R` (và đợt 1: đủ mọi vai): "Vòng tay khép kín!".
 
 ### 4.5 Đòn đánh (tại `impactAt`)
 ```
 for p in targets:
-    ratio = min(1, shield[p] / required[p])
+    ratio = min(1, shield[p] / required[p]) × unity[p]     # unity = 1 trừ đợt "Chia để trị"
     dmg = damage × (1 − ratio)
     h[p] = max(floor, h[p] − dmg)
     áp hàng chờ của p (mục 3.4)
     nếu p == dan_toc: cap các trụ quốc tế giảm theo; KHÔNG kéo h của trụ quốc tế xuống
-ghi event impact{wave, p, shield, required, dmg, defenders: [uid...]}
+ghi event impact{wave, p, shield, required, dmg, defenders: [uid được tính...], unity}
 ```
-- `shield ≥ required`: chặn hoàn toàn, hiệu ứng "vòng tay khép kín" vàng. Đây là phần "thưởng" của vòng tay; không có điểm cộng riêng.
+- `ratio = 1`: chặn hoàn toàn, hiệu ứng "vòng tay khép kín" vàng. Đây là phần "thưởng" của vòng tay; không có điểm cộng riêng.
 - Trụ bị đánh trúng: hiệu ứng nứt + tụt; **không bao giờ dưới `floor`** (không có "sập").
 
 ### 4.6 Kiểm tra 20 giây có đủ để di chuyển
-Cửa sổ cảnh báo 20 s (`warnAt` 40/100/160, `impactAt` 60/120/180). Đèn riêng đặt cách tâm trụ mình 12 m (đèn chung giữ trong quảng trường). Theo bản đồ chuẩn: tâm → trụ quốc tế 18 đơn vị (3,0 s), trụ quốc tế → trụ quốc tế khác 31,2 đơn vị (5,2 s), đèn xa nhất → mép ngoài vòng xa nhất 36,5 đơn vị (6,1 s), với `speed = 6`. Cửa sổ 20 giây đủ để: trả lời nốt một thẻ (≤ 10 s) rồi chạy xa nhất (6,1 s). Tiêu chí nghiệm thu trong `08-test-plan.md` (T-MOVE-01): bot từ đèn xa nhất tới vòng của trụ xa nhất ≤ 8 s; playtest thật ≥ 80% người được hỏi trả lời "kịp".
+Cửa sổ cảnh báo 20 s (`warnAt` 40/105/175, `impactAt` 60/125/195). Đèn riêng đặt cách tâm trụ mình 12 m (đèn chung giữ trong quảng trường). Theo bản đồ chuẩn: tâm → trụ quốc tế 18 đơn vị (3,0 s), trụ quốc tế → trụ quốc tế khác 31,2 đơn vị (5,2 s), đèn xa nhất → mép ngoài vòng xa nhất 36,5 đơn vị (6,1 s), với `speed = 6`. Cửa sổ 20 giây đủ để: trả lời nốt một thẻ (≤ 10 s) rồi chạy xa nhất (6,1 s). Tiêu chí nghiệm thu trong `08-test-plan.md` (T-MOVE-01): bot từ đèn xa nhất tới vòng của trụ xa nhất ≤ 8 s; playtest thật ≥ 80% người được hỏi trả lời "kịp".
+
+### 4.7 Luật riêng từng đợt (`waves[].rule`, tham số trong `waveRules`)
+| Đợt | `rule` | Luật | Hiển thị |
+|---|---|---|---|
+| 1 "Chia để trị" | `divide` | Với mỗi vai **có người** (`M[r] > 0`), cần `ceil(divideRoleFrac × M[r])` người của vai đó đứng trong vòng trụ mục tiêu (`divideRoleFrac` = 0,5). `unity = số vai đạt / số vai có người`. Lá chắn chỉ khép kín khi `shield ≥ required` **và** mọi vai đạt. | Banner có 4 ô màu vai, ô sáng lên khi vai đó đạt. |
+| 2 "Gieo thù hằn" | `pairs` | Chỉ tính người trong vòng có **ít nhất một** người vai khác **cùng vòng** đứng cách ≤ `pairDist` (3 m). Người đứng riêng một nhóm cùng vai không được tính. | Sợi chỉ đỏ nối từng cặp; khói tan quanh họ. |
+| 3 "Tổng tấn công" | `surge` | Lúc `warnAt` mỗi trụ cần `requiredFrac` (0,2 × N) như mục 4.3. Tại `impactAt − surgeBeforeSec` (8 s trước đòn): trụ có tỉ lệ `shield / required` thấp nhất (hòa theo `targetTieBreakOrder`) thành trụ **dồn đòn**, cần `ceil(surgeFrac × N)` (0,35); các trụ khác cần `ceil(surgeRestFrac × N)` (0,15). Tối thiểu `minRequired` mỗi trụ; trụ dồn đòn bị cắt để tổng ≤ `floor(maxTotalRequiredFrac × N)` khi còn được. Ghi event `wave_surge{wave, focus, required}`. | Laptop: "Đòn dồn vào trụ {X} — chi viện!" kèm mũi tên. |
+
+Mô phỏng phản thực (mục 7.3) tái lập cả ba luật từ log: đợt 1 tính `unity` theo vai người trong vòng; đợt 2 dùng danh sách người được tính đã ghi trong `wave_impact` (K1 không còn ai khác vai trong vòng nên không còn cặp); đợt 3 chọn lại trụ dồn đòn theo lá chắn của chính kịch bản tại `wave_surge`.
 
 ## 5. Cân bằng theo sĩ số và mất kết nối
 - `delta(q)` dùng `M[q]` **tại thời điểm giao**, có sàn `minEffectiveMembers`: trụ ít người không bị chậm vô lý, trụ nhiều người không đầy quá nhanh.
@@ -125,7 +134,7 @@ Cửa sổ cảnh báo 20 s (`warnAt` 40/100/160, `impactAt` 60/120/180). Đèn 
 
 ## 6. Kết thúc và phân hạng
 
-Tại `t = playSec`: `avg = trung bình h của 4 trụ`, `low = min h`. Duyệt `balance.stars` từ trên xuống, lấy mức đầu tiên thỏa **cả** `avg ≥ minAvg` **và** `low ≥ minLowest`.
+Tại `t = playSec` (đòn cuối + cảnh kết, mục 4.1): `avg = trung bình h của 4 trụ`, `low = min h`. Duyệt `balance.stars` từ trên xuống, lấy mức đầu tiên thỏa **cả** `avg ≥ minAvg` **và** `low ≥ minLowest`.
 
 | Sao | Điều kiện ban đầu | Thông báo cho mọi máy |
 |---|---|---|
@@ -148,7 +157,8 @@ Mỗi bản ghi `{seq, t, type, ...}`. Các loại bắt buộc:
 | `deliver` | uid, role, pillar, kind (`build`/`support`), applied (`h`/`pending`/`none`) |
 | `ring_enter` / `ring_exit` | uid, pillar (chỉ ghi trong cửa sổ cảnh báo) |
 | `wave_warn` | wave, targets, required{p}, N |
-| `wave_impact` | wave, per pillar: shield, required, dmg, defenders[uid] |
+| `wave_surge` | wave, focus, required{p} (đợt "Tổng tấn công") |
+| `wave_impact` | wave, per pillar: shield, required, dmg, defenders[uid được tính], unity |
 | `pillars` | mẫu `h` và `pending` mỗi `counterfactualSampleEverySec` |
 | `pause` / `resume` | lý do (`mc`, `host_offline`) |
 

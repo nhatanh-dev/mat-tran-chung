@@ -11,7 +11,8 @@ import {
   queueSeed,
 } from '../src/engine/questions';
 import { build, byRole, cap, delta, initialPillars } from '../src/engine/pillars';
-import { applyImpact, requiredFor, ringOf, selectTargets, distance } from '../src/engine/waves';
+import type { Role } from '../src/engine/types';
+import { applyImpact, divideCheck, pairLinks, requiredFor, ringOf, selectTargets, surgeNeed, distance } from '../src/engine/waves';
 
 const p = { role: 'a_phi', carrying: false, lockUntil: 0, allDone: false } as const,
   lamp = { pool: 'shared' } as const;
@@ -104,7 +105,7 @@ it('C05 trụ Dân tộc tụt không kéo trụ khác xuống', () => {
   const p = initialPillars();
   p[dt].h = b.pillars.max;
   p[r].h = b.pillars.max;
-  applyImpact(p, [dt], wave, 2, none, support, members, b);
+  applyImpact(p, [dt], wave, { dan_toc: 2 }, none, support, members, b);
   expect(p[r].h).toBe(b.pillars.max);
   expect(build(p, r, members, b)).toBe('pending');
 });
@@ -112,7 +113,7 @@ it('C06 trụ đầy dự trữ, sau đòn tự bù', () => {
   const p = initialPillars();
   p[dt].h = b.pillars.max;
   build(p, dt, members, b);
-  applyImpact(p, [dt], wave, 2, none, support, members, b);
+  applyImpact(p, [dt], wave, { dan_toc: 2 }, none, support, members, b);
   expect(p[dt]).toEqual({ h: b.pillars.max - wave.damage + d, pending: 0 });
 });
 it('C07 hàng chờ đầy không cộng thêm', () => {
@@ -134,7 +135,7 @@ it('D02 trụ Dân tộc thấp nhất được nhắm và nhận cả hai ngu�
     p,
     [dt],
     wave,
-    2,
+    { dan_toc: 2 },
     { ...none, dan_toc: ['a'] },
     { ...support, dan_toc: 1 },
     members,
@@ -149,7 +150,7 @@ it('D04 cả hai mép vòng đều thuộc vòng', () => {
 it('D06 lá chắn thừa giữ nguyên độ cao', () => {
   const p = initialPillars();
   p[dt].h = b.pillars.max;
-  expect(applyImpact(p, [dt], wave, 2, none, { ...support, dan_toc: 10 }, members, b).dan_toc!.dmg).toBe(0);
+  expect(applyImpact(p, [dt], wave, { dan_toc: 2 }, none, { ...support, dan_toc: 10 }, members, b).dan_toc!.dmg).toBe(0);
   expect(p[dt].h).toBe(b.pillars.max);
 });
 it('D07 số người cần có sàn, có trần 0,9 × N và tránh sai số ceil', () => {
@@ -171,6 +172,45 @@ it.each([
   expect(requiredFor(n, b.waves[0]!, 1, b)).toBe(w1);
   expect(requiredFor(n, b.waves[2]!, 4, b)).toBe(w3);
   expect(w1).toBeLessThanOrEqual(Math.floor(0.9 * n));
+});
+it('D11 "Chia để trị": vai thiếu 50% làm giảm lá chắn theo tỉ lệ vai đạt, vai 0 người bỏ qua', () => {
+  const m = { dan_toc: 4, dong_duong: 2, a_phi: 0, the_gioi: 1 };
+  const c = divideCheck(['dan_toc', 'dan_toc', 'dong_duong'], m, b);
+  expect(c.roles).toEqual({ dan_toc: { in: 2, need: 2 }, dong_duong: { in: 1, need: 1 }, the_gioi: { in: 0, need: 1 } });
+  expect(c.unity).toBeCloseTo(2 / 3);
+  expect(divideCheck(['dan_toc', 'dan_toc', 'dong_duong', 'the_gioi'], m, b).unity).toBe(1);
+  const pl = initialPillars();
+  pl[dt].h = b.pillars.max;
+  const hit = applyImpact(pl, [dt], wave, { dan_toc: 1 }, { ...none, dan_toc: ['a'] }, support, members, b, {
+    dan_toc: c.unity,
+  });
+  expect(hit.dan_toc!.dmg).toBeCloseTo(wave.damage / 3);
+  expect(hit.dan_toc!.unity).toBeCloseTo(2 / 3);
+});
+it('D12 "Gieo thù hằn": chỉ cặp khác vai, cùng vòng, cách ≤ pairDist', () => {
+  const g = (uid: string, role: Role, x: number, ring: Role = dt) => ({
+    uid,
+    role,
+    ring,
+    pos: { x, z: 4 },
+  });
+  const people = [
+    g('a', 'dan_toc', 0),
+    g('a2', 'dan_toc', 0.5), // cùng vai với a: không thành cặp
+    g('c', 'dong_duong', b.waveRules.pairDist), // cách a đúng pairDist: thành cặp
+    g('d', 'a_phi', 0.2, 'a_phi'), // khác vòng: không thành cặp
+  ];
+  const ids = pairLinks(people, b).map(([x, y]) => x.uid + y.uid);
+  expect(ids.sort()).toEqual(['a2c', 'ac'].sort());
+  expect(pairLinks([g('x', 'a_phi', 0), g('y', 'a_phi', 1)], b)).toEqual([]);
+});
+it('D13 "Tổng tấn công": dồn đòn vào trụ có tỉ lệ lá chắn thấp nhất', () => {
+  const all = [...b.roles.order];
+  const s = surgeNeed(all, { dan_toc: 1, dong_duong: 1, a_phi: 0.5, the_gioi: 0.8 }, 30, b);
+  expect(s).toEqual({ focus: 'a_phi', required: { dan_toc: 5, dong_duong: 5, a_phi: 11, the_gioi: 5 } });
+  // Hòa → targetTieBreakOrder; N nhỏ vẫn tối thiểu 1 mỗi trụ.
+  expect(surgeNeed(all, {}, 30, b).focus).toBe(b.targetTieBreakOrder[0]);
+  expect(Object.values(surgeNeed(all, {}, 4, b).required)).toEqual([1, 1, 1, 1]);
 });
 it('D08 vòng chồng nhau chọn tâm gần hơn', () => {
   const config = structuredClone(b);

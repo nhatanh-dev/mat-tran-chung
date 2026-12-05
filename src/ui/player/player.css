@@ -415,6 +415,16 @@
   background: #7b62b8;
   color: #fff;
 }
+.hud-important.surge {
+  background: var(--wave-surge);
+  color: #fff;
+  animation: wm-focus 0.6s ease-in-out infinite alternate;
+}
+.hud-important .ico-arrow {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
 .hud-important-ico {
   flex: none;
   display: grid;
@@ -877,4 +887,47 @@
   min-height: 1.4em;
   margin: 0;
   text-align: center;
+}
+
+/* Thẻ đòn laptop (M7): giữa màn waveCardLaptopSec rồi thu lên banner. */
+.wc-laptop {
+  left: 50%;
+  top: 52%;
+  gap: 24px;
+  padding: 22px 40px 22px 28px;
+  border-radius: 24px;
+  background: var(--wc);
+  border: 3px solid rgb(255 255 255 / 55%);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+  --wc-to: -420%;
+}
+.wc-laptop .wc-icon {
+  width: 88px;
+  height: 88px;
+}
+.wc-laptop .wc-title {
+  font-size: 38px;
+}
+.wc-laptop .wc-tag {
+  font-size: 22px;
+}
+/* Cảnh kết. */
+.hud-end {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translate(-50%, -50%);
+  font-size: 56px;
+  font-weight: 800;
+  color: var(--gold);
+  white-space: nowrap;
+  text-shadow: 0 4px 18px rgb(0 0 0 / 70%), 0 0 30px rgb(229 72 59 / 60%);
+  animation: hud-end 1.2s ease-out both;
+  pointer-events: none;
+}
+@keyframes hud-end {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
 }

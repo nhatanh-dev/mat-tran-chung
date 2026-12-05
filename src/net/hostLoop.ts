@@ -8,7 +8,8 @@ import {
   type GameState,
 } from '../engine/reducer';
 import type { GameEvent, Input } from '../engine/types';
-import type { HostBatch, HostTransport, PosMsg, PState, PublicState, Snapshot } from './types';
+import type { Balance } from '../engine/balance';
+import type { HostBatch, HostTransport, PosMsg, PState, PublicState, Snapshot, WaveRowState } from './types';
 
 type Command = Extract<
   Input,
@@ -48,7 +49,7 @@ export class HostLoop {
   private lastState = -Infinity;
   private lastSnap = -Infinity;
   private lastPhase = '';
-  private lastWave = -1;
+  private lastWave = '';
   private lastRound = 0;
   private namesSent = '';
   private logSent = 0;
@@ -137,7 +138,7 @@ export class HostLoop {
     const { s, ctx } = this,
       batch: HostBatch = {};
     if (s.phase === 'LOBBY') this.lastImpact = null;
-    const waveKey = s.wave?.index ?? -1;
+    const waveKey = s.wave ? `${s.wave.index}:${s.wave.focus}` : '';
     if (
       now - this.lastState >= 1000 / ctx.b.network.stateHz ||
       s.phase !== this.lastPhase ||
@@ -251,8 +252,8 @@ export function publicState(
     wave: s.wave && {
       index: s.wave.index,
       targets: [...s.wave.targets],
-      required: s.wave.required,
-      status: waveStatus(s, b).map(({ target, inRing, shield, need }) => ({ target, inRing, shield, need })),
+      focus: s.wave.focus,
+      status: waveRows(s, b),
     },
     lastImpact,
     N: Object.values(members).reduce((a, c) => a + c, 0),
@@ -262,6 +263,19 @@ export function publicState(
     hideNames: s.hideNames,
   };
 }
+
+/** Trạng thái từng trụ mục tiêu dạng công khai (máy chiếu dùng chung). */
+export const waveRows = (s: GameState, b: Balance): WaveRowState[] =>
+  waveStatus(s, b).map(({ target, inRing, counted, shield, required, need, closed, roles }) => ({
+    target,
+    inRing,
+    counted,
+    shield,
+    required,
+    need,
+    closed,
+    roles: roles && Object.fromEntries(Object.entries(roles).map(([r, v]) => [r, [v.in, v.need]])),
+  }));
 
 /** Thời gian game (giây) tính lại ở máy khách từ state công khai (docs/05 mục 4). */
 export const stateTime = (st: PublicState, now: number) =>

@@ -22,17 +22,18 @@ Màn chiếu hiện 3 luật (không tự chuyển; góc màn có đồng hồ g
 
 Đọc xong, MC máy bấm **"Bắt đầu"**: đếm ngược 3-2-1 rồi vào chơi.
 
-## 1:30 – 5:00 · Chơi (PLAY, 210 s)
+## 1:30 – 5:00 · Chơi (PLAY, 203 s: đồng hồ đếm 3:15 tới đòn cuối, rồi 8 s cảnh kết)
 MC không cần nói nhiều; chỉ "bình luận trận đấu" theo màn chiếu:
 
 | Mốc trong game | Gợi ý MC |
 |---|---|
 | ~0:20 | "Trụ Dân tộc đang thấp, các trụ quốc tế sắp chạm trần rồi!" (nếu đúng) |
-| 0:40 (đợt 1 cảnh báo) | "Báo động! Kẻ thù chia để trị, nhắm vào trụ {X}. Cả lớp chạy tới vòng tay!" (cần khoảng 80% lớp) |
+| 0:40 (đợt 1 cảnh báo) | "Báo động! Kẻ thù chia để trị, nhắm vào trụ {X}. Cả lớp chạy tới vòng tay, **vai nào cũng phải có mặt!**" (cần khoảng 80% lớp, mỗi vai ít nhất nửa số người; ô vai nào còn mờ là vai đó thiếu) |
 | 1:00 | Đọc kết quả: "Chặn được rồi!" hoặc "Trụ {X} bị đánh tụt, vì đứng một mình." |
-| 1:40 (đợt 2) | "Đợt này kẻ thù gieo thù hằn. Nhớ: nhân dân nước khác không phải kẻ thù." |
-| 2:40 (đợt 3) | "Tổng tấn công cả bốn trụ! Chia nhau ra!" |
-| 3:20 | "Mười giây cuối!" |
+| 1:45 (đợt 2) | "Đợt này kẻ thù gieo thù hằn. Đứng **xen kẽ với bạn vai khác**: chỉ người đứng cạnh vai khác mới được tính. Nhân dân nước khác không phải kẻ thù." |
+| 2:55 (đợt 3) | "Tổng tấn công cả bốn trụ! Chia nhau ra!" |
+| 3:07 (dồn đòn) | "Kẻ thù dồn vào trụ {X}! Ai dư thì chạy sang chi viện!" |
+| 3:15 (đòn cuối) | Cảnh kết "Mặt trận đứng vững!": "Dù bị đánh, mặt trận vẫn đứng." Hết 8 s tự sang tổng kết. |
 
 MC máy: chỉ bấm "Tạm dừng" khi có sự cố; nếu một trụ báo "không còn người chơi", bấm "Chuyển 1 người".
 

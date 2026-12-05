@@ -4,7 +4,7 @@
 
 ## Một câu
 
-**Mặt Trận Chung** là minigame hợp tác nhiều người chơi, 3D low-poly, chạy trên laptop. Cả lớp cùng **dựng đủ 4 trụ mặt trận** trong 3 phút 30 giây: trả lời câu hỏi để nhận sợi chỉ, mang sợi chỉ về trụ, và cùng nhau đứng thành **vòng tay** để chặn các đợt "chia để trị".
+**Mặt Trận Chung** là minigame hợp tác nhiều người chơi, 3D low-poly, chạy trên laptop. Cả lớp cùng **dựng đủ 4 trụ mặt trận** trong khoảng 3 phút 20 giây: trả lời câu hỏi để nhận sợi chỉ, mang sợi chỉ về trụ, và cùng nhau đứng thành **vòng tay** để chặn các đợt "chia để trị".
 
 ## Bối cảnh sử dụng
 
@@ -63,7 +63,7 @@ Ba câu luật người chơi cần nhớ:
 |---|---|
 | Vào phòng và làm quen điều khiển | 75 giây (MC bấm chuyển khi sẵn sàng) |
 | Hiện luật, MC bấm "Bắt đầu" (đếm ngược 3 giây) | ~15 giây (MC quyết) |
-| Chơi (3 đợt báo động) | 210 giây |
+| Chơi (3 đợt báo động, đòn 3 là sự kiện cuối + cảnh kết 8 s) | 203 giây |
 | Tổng kết (MC bấm qua 4 bước) | ~90 giây |
 | MC tương tác, liên hệ bài học | 60 giây |
 

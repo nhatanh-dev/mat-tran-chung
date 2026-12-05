@@ -9,11 +9,12 @@ const SIZES = [
 ] as const;
 type Api = NonNullable<Window['__host']>;
 /** Mỗi view: dựng cảnh trong trang (tua giờ máy chủ bằng skip); hàm được chép sang trang nên chỉ dùng
- *  tham số. countdownSec = 3, cảnh báo đợt 1 ở t = 40, PLAY dài 210 s; n = số lần bấm "Tiếp". */
+ *  tham số. countdownSec = 3, đợt 40/60, 105/125, 175/195 (dồn đòn 187), PLAY dài 203 s;
+ *  n = số lần bấm "Tiếp". */
 const toResults = (m: Api, n: number) => {
   m.startRules();
   m.startPlay();
-  m.skip!(3 + 210.5);
+  m.skip!(3 + 203.5);
   for (let i = 0; i < n; i++) m.next();
 };
 const VIEWS: [string, (m: Api, n: number) => void, number?][] = [
@@ -21,15 +22,28 @@ const VIEWS: [string, (m: Api, n: number) => void, number?][] = [
   ['rules', (m) => m.startRules()],
   ['play', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 30))],
   ['alarm', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 45))],
-  ['alarm-all', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 165))],
+  ['alarm-all', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 180))],
+  // M7 (chỉ 1366×768): thẻ đòn, chặn được / bị trúng, cặp đợt 2, dồn đòn, cảnh kết.
+  ['card-1', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 40.4))],
+  ['card-2', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 105.4))],
+  ['card-3', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 175.4))],
+  ['blocked', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 60.2))],
+  // Nhảy thẳng tới đòn (advance không chạy bot): chưa ai kịp ra vòng → bị trúng.
+  ['hit', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 40.2), m.advance(19.9))],
+  ['pairs', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 120))],
+  ['surge', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 188))],
+  ['end', (m) => (m.startRules(), m.startPlay(), m.skip!(3 + 198))],
   ['results-1', toResults, 0],
   ['results-2', toResults, 1],
   ['results-3', toResults, 2],
   ['results-4', toResults, 3],
   ['debrief', toResults, 4],
 ];
+const M7 = new Set(['card-1', 'card-2', 'card-3', 'blocked', 'hit', 'pairs', 'surge', 'end']);
+// Chờ sau khi dựng (ms): thẻ đòn hiện đủ ở 0,25–1,8 s; kết quả đòn sau mũi đâm 0,25 s; cảnh kết camera kéo lên.
+const WAIT: Record<string, number> = { 'results-1': 4000, alarm: 300, 'card-1': 900, 'card-2': 900, 'card-3': 900, blocked: 650, hit: 900, pairs: 600, surge: 600, end: 3000 };
 // Khối không được đè nhau và phải nằm trong màn.
-const BOXES = ['.p-bar', '.p-clock', '.p-bars', '.p-top', '.p-ticker', '.p-empty', '.p-res', '.p-suggest'];
+const BOXES = ['.p-bar', '.p-clock', '.p-bars', '.p-top', '.p-ticker', '.p-empty', '.p-res', '.p-suggest', '.p-end'];
 
 async function check(page: Page, width: number, height: number) {
   const overflow = await page.evaluate(() =>
@@ -64,7 +78,7 @@ async function check(page: Page, width: number, height: number) {
 }
 
 for (const [name, setup, n] of VIEWS)
-  for (const [width, height] of SIZES)
+  for (const [width, height] of M7.has(name) ? ([[1366, 768]] as const) : SIZES)
     test(`projector ${name} ${width}x${height}`, async ({ page }) => {
       const external: string[] = [],
         errors: string[] = [];
@@ -81,7 +95,7 @@ for (const [name, setup, n] of VIEWS)
       await page.waitForTimeout(1500); // bot vào phòng, chạy quanh quảng trường
       await page.evaluate(`(${setup.toString()})(window.__host, ${n ?? 0})`);
       // Tổng kết bước 1: chờ nhân vật chạy về vòng tay.
-      await page.waitForTimeout(name === 'results-1' ? 4000 : name === 'alarm' ? 300 : 1500);
+      await page.waitForTimeout(WAIT[name] ?? 1500);
       await check(page, width, height);
       await page.screenshot({ path: `tests/visual/__screens__/projector-${name}-${width}x${height}.png` });
       expect(external).toEqual([]);

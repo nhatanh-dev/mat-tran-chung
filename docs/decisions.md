@@ -106,3 +106,22 @@ Các ADR-1 đến ADR-8 nằm ở `docs/05-architecture.md` mục 1. Quyết đ�
 - Bối cảnh: bớt chữ banner báo động; dự báo mục tiêu và "Trụ Dân tộc cần lên!" hiện ở cả hai màn.
 - Quyết định: `src/ui/common/wave.ts` (`WaveMeter`: huy hiệu + "Cần thêm {k} người" + thanh lá chắn + "{x} người đang bảo vệ", CSS ở `base.css`) và `src/ui/common/notices.ts` (`forecastTarget` dùng `selectTargets` của engine, `capReached`). Thời gian dự báo `timing.forecastSec` = 20 trong `balance.json`. Thông báo 3 cấp trên laptop: Khẩn (`hud.urgent`, 1,5 s), Quan trọng (`hud.setImportant`, ưu tiên trụ mình bị nhắm > dự báo > Dân tộc cần lên), Gợi ý (`showHint`, có icon).
 - Hệ quả: máy chiếu ẩn mũi tên của trụ nằm sau bảng báo động (bảng đã có số người còn thiếu).
+
+## ADR-27 · Luật riêng từng đợt nằm trong engine, tham số trong `balance.json`
+
+- Bối cảnh: M7, người dùng chốt mỗi đòn một luật (chia để trị / gieo thù hằn / tổng tấn công).
+- Quyết định: `waves[].rule` + `waveRules` (`divideRoleFrac`, `pairDist`, `surgeBeforeSec`, `surgeFrac`, `surgeRestFrac`). Thiếu vai ở đợt 1 không làm lá chắn về 0 mà nhân hệ số `unity` = số vai đạt / số vai có người (vẫn có phần thưởng cho lớp gần đạt). Đợt 2 chỉ đếm người có cặp khác vai cùng vòng ≤ 3 m; log ghi danh sách người được tính để mô phỏng phản thực tái lập (log không có vị trí). Đợt 3 ghi event `wave_surge`; mô phỏng chọn lại trụ dồn đòn theo lá chắn của chính kịch bản. `required` lưu theo từng trụ. Trụ dồn đòn ở N nhỏ bị cắt để tổng ≤ 0,9 N (N = 10: 3 thay vì 4).
+- Hệ quả: `PublicState.wave` thêm `focus`, mỗi hàng thêm `counted/required/closed/roles`; client tính lại cặp từ vị trí đang thấy chỉ để vẽ, máy MC vẫn quyết lá chắn.
+
+## ADR-28 · Hiệu ứng đòn là module riêng `src/render/waveFx.ts`
+
+- Bối cảnh: hiệu ứng 3D theo đòn dùng chung laptop + máy chiếu.
+- Quyết định: `WaveFx` (một `Group` thêm vào cảnh cạnh `World`) nhận `FxView` mỗi khung từ `src/ui/common/waveView.ts` (luật, mục tiêu, ô vai, cặp, tiến độ cảnh kết, độ đỏ/tối trời) và `impact(rule, dmg)` khi có đòn. Không nhập vào `World` để tránh vòng import. Trời đỏ / tối và rung màn ở `Stage` (`setMood`, `shake`); rung dùng `Math.random` (chỉ hình ảnh). Pool cố định (mũi đâm, 160 sợi chỉ cặp, 22 khói, 48 tia, 40 mảnh vỡ, 4 nhãn số).
+- Hệ quả: máy chiếu nhận đòn từ log máy MC, laptop từ `lastImpact` (chỉ khi đòn vừa xảy ra < 2 s).
+
+## ADR-29 · Thẻ đòn thay chữ khẩn lúc bắt đầu báo động
+
+- Bối cảnh: mỗi đòn cần nhận diện rõ trong 2–3 s đầu.
+- Quyết định: `WaveCard` dùng chung (icon, "Đòn {n} · {tên}", một dòng ≤ 8 từ), thời lượng `timing.waveCardSec` (máy chiếu, 2,5) và `waveCardLaptopSec` (laptop, 2), hoạt ảnh CSS thu về phía banner. Máy chiếu lướt camera tới trụ mục tiêu trong lúc hiện thẻ (đợt 3 nhắm cả 4 trụ thì giữ khung rộng), rồi lướt về khung chuẩn và đặt cứng lại (ảnh duyệt ổn định).
+- Hệ quả: bảng báo động máy chiếu hẹp lại 540 px để mũi tên trên trụ luôn hiện; đợt 3 bỏ dòng nhỏ và số trên thanh cho gọn.
+

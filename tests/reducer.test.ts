@@ -206,6 +206,50 @@ it('D05 mất kết nối thoát vòng trước inactive, không góp lá chắn
   const hit = g.s.log.find((e) => e.type === 'wave_impact');
   expect(hit?.type === 'wave_impact' && hit.hits[g.p.role!]?.defenders).toEqual([]);
 });
+it('D13 đợt 3 ghi wave_surge đúng surgeBeforeSec trước đòn và đổi required', () => {
+  const g = room(10);
+  const w3 = b.waves.find((w) => w.rule === 'surge')!;
+  // Giữ mọi người hoạt động tới warnAt đợt 3 (N = 10).
+  for (let t = 5; t <= w3.warnAt; t += 5)
+    for (const p of Object.values(g.s.players)) g.pos(p.uid, p.role!, 0, start + t * 1000);
+  g.tick(start + (w3.impactAt - b.waveRules.surgeBeforeSec) * 1000 - 1);
+  expect(g.s.wave!.N).toBe(10);
+  expect(g.s.wave!.focus).toBeNull();
+  g.tick(start + (w3.impactAt - b.waveRules.surgeBeforeSec) * 1000);
+  const e = g.s.log.find((e) => e.type === 'wave_surge');
+  expect(e).toMatchObject({ t: w3.impactAt - b.waveRules.surgeBeforeSec, focus: g.s.wave!.focus });
+  // ceil(0,35 × 10) = 4, nhưng trần floor(0,9 × 10) = 9 − 3 trụ × ceil(0,15 × 10) = 3.
+  expect(g.s.wave!.required[g.s.wave!.focus!]).toBe(3);
+});
+it('D14 sau đòn cuối không nhận hành động; RESULTS lúc đòn cuối + endSceneSec', () => {
+  const g = room();
+  const last = b.waves.at(-1)!.impactAt;
+  expect(b.timing.playSec).toBe(last + b.timing.endSceneSec);
+  g.tick(start + last * 1000);
+  g.answer('0', 1, start + last * 1000 + 1);
+  expect(g.p.carrying).toBe(false);
+  expect(g.s.phase).toBe('PLAY');
+  g.tick(start + b.timing.playSec * 1000);
+  expect(g.s.phase).toBe('RESULTS');
+});
+it('D11 đợt 1 qua reducer: đủ người nhưng thiếu vai thì chưa khép kín', () => {
+  const g = room(4);
+  g.tick(warn);
+  const target = g.s.wave!.targets[0]!;
+  const ps = Object.values(g.s.players);
+  // Mọi người trừ một vai đứng vào vòng.
+  const skip = ps.find((p) => p.role !== target)!.role!;
+  for (const p of ps)
+    if (p.role !== skip) g.pos(p.uid, target, b.map.ringOuter - 0.1, warn + 1);
+    else g.pos(p.uid, p.role!, 0, warn + 1);
+  g.tick(warn + 1);
+  const row = waveStatus(g.s, b)[0]!;
+  expect(row.roles![skip]).toEqual({ in: 0, need: 1 });
+  expect(row.closed).toBe(false);
+  for (const p of ps) if (p.role === skip) g.pos(p.uid, target, -(b.map.ringOuter - 0.1), warn + 2);
+  g.tick(warn + 2);
+  expect(waveStatus(g.s, b)[0]!.unity).toBe(1);
+});
 it('D09 host_offline dời đòn tới sau khi tiếp tục', () => {
   const g = room();
   g.tick(warn);

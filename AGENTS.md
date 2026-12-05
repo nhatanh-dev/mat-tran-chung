@@ -3,7 +3,7 @@
 Hướng dẫn cho coding agent (Claude Code và các agent khác) khi làm việc trong repo này.
 
 ## 1. Dự án là gì
-Minigame hợp tác nhiều người chơi, 3D low-poly, chạy trên laptop, dùng trong bài thuyết trình môn Tư tưởng Hồ Chí Minh (Chương V, đoàn kết quốc tế). 30–40 sinh viên vào cùng một phòng bằng mã 4 số, mỗi người điều khiển một nhân vật, cùng dựng 4 trụ mặt trận trong 3 phút 30 giây. Máy chiếu của MC là máy tính luật.
+Minigame hợp tác nhiều người chơi, 3D low-poly, chạy trên laptop, dùng trong bài thuyết trình môn Tư tưởng Hồ Chí Minh (Chương V, đoàn kết quốc tế). 30–40 sinh viên vào cùng một phòng bằng mã 4 số, mỗi người điều khiển một nhân vật, cùng dựng 4 trụ mặt trận trong khoảng 3 phút 20 giây. Máy chiếu của MC là máy tính luật.
 
 ## 2. Đọc theo thứ tự trước khi viết code
 1. `docs/01-concept.md`: concept đã chốt.

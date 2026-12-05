@@ -161,7 +161,7 @@ function testApi(
     startRules: () => loop.command({ type: 'startRules', force: true }),
     startPlay: () => loop.command({ type: 'startPlay' }),
     next: () => loop.command({ type: 'next' }),
-    /** Tua mốc pha sec giây (đỡ phải chờ thật 210 s). */
+    /** Tua mốc pha sec giây (đỡ phải chờ thật cả playSec). */
     advance: (sec: number) => (loop.s.phaseStartAt -= sec * 1000),
   };
 }

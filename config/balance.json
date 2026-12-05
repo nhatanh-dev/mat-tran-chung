@@ -6,7 +6,7 @@
     "lobbySecRecommended": 75,
     "rulesSec": 15,
     "countdownSec": 3,
-    "playSec": 210,
+    "playSec": 203,
     "resultsSec": 90,
     "resultsStepSec": [20, 25, 25, 20],
     "debriefSec": 60,
@@ -14,7 +14,10 @@
     "emptyPillarWarnSec": 15,
     "tickerLineSec": 6,
     "endConfirmSec": 3,
-    "forecastSec": 20
+    "forecastSec": 20,
+    "endSceneSec": 8,
+    "waveCardSec": 2.5,
+    "waveCardLaptopSec": 2
   },
 
   "roles": {
@@ -72,7 +75,7 @@
     "initial": 10,
     "floor": 10,
     "max": 100,
-    "threadsPerMemberToFill": 14,
+    "threadsPerMemberToFill": 13,
     "minEffectiveMembers": 3,
     "ceilingMargin": 10,
     "pendingMax": 40
@@ -86,10 +89,18 @@
   },
 
   "waves": [
-    { "id": 1, "name": "Chia để trị",   "warnAt": 40,  "impactAt": 60,  "target": "lowest", "topic": "forces",               "damage": 25, "requiredFrac": 0.8 },
-    { "id": 2, "name": "Gieo thù hằn",  "warnAt": 100, "impactAt": 120, "target": "lowest", "topic": "people_vs_aggressor",  "damage": 25, "requiredFrac": 0.8 },
-    { "id": 3, "name": "Tổng tấn công", "warnAt": 160, "impactAt": 180, "target": "all",    "topic": "mixed",                "damage": 15, "requiredFrac": 0.2 }
+    { "id": 1, "name": "Chia để trị",   "rule": "divide", "warnAt": 40,  "impactAt": 60,  "target": "lowest", "topic": "forces",               "damage": 25, "requiredFrac": 0.8 },
+    { "id": 2, "name": "Gieo thù hằn",  "rule": "pairs",  "warnAt": 105, "impactAt": 125, "target": "lowest", "topic": "people_vs_aggressor",  "damage": 25, "requiredFrac": 0.8 },
+    { "id": 3, "name": "Tổng tấn công", "rule": "surge",  "warnAt": 175, "impactAt": 195, "target": "all",    "topic": "mixed",                "damage": 15, "requiredFrac": 0.2 }
   ],
+  "waveRules": {
+    "_note": "divide: mỗi vai cần ≥ divideRoleFrac số người của vai trong vòng. pairs: chỉ tính người đứng ≤ pairDist m với người vai khác trong cùng vòng. surge: surgeBeforeSec giây trước đòn, trụ có tỉ lệ lá chắn thấp nhất cần surgeFrac × N, trụ khác surgeRestFrac × N.",
+    "divideRoleFrac": 0.5,
+    "pairDist": 3,
+    "surgeBeforeSec": 8,
+    "surgeFrac": 0.35,
+    "surgeRestFrac": 0.15
+  },
   "targetTieBreakOrder": ["dong_duong", "a_phi", "the_gioi", "dan_toc"],
 
   "shield": {

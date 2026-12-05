@@ -11,7 +11,7 @@ import {
 } from '../engine/questions';
 import { rngFrom } from '../engine/rng';
 import type { Role, Vec } from '../engine/types';
-import { distance, pickGuardTarget } from '../engine/waves';
+import { distance, interleaveSlots, pickGuards, pickGuardTarget, shiftToFocus } from '../engine/waves';
 import { stateTime } from './hostLoop';
 import type { ClientTransport, PosMsg, PState, PublicState } from './types';
 
@@ -35,6 +35,8 @@ type Bot = {
   deliverAt: number;
   seq: number;
   guard: Role | null;
+  /** Góc chỗ đứng trong vòng (xen kẽ vai). */
+  slot: number | null;
   sent: { x: number; z: number; a: number; at: number };
   spawned: string;
   /** Lệch riêng quanh tâm đèn để bot không chồng lên nhau. */
@@ -49,6 +51,7 @@ export class LocalBots {
   readonly bots: Bot[] = [];
   private st: PublicState | null = null;
   private waveSeen = -1;
+  private focusSeen: Role | null = null;
 
   constructor(
     private make: (uid: string) => ClientTransport,
@@ -76,6 +79,7 @@ export class LocalBots {
         deliverAt: 0,
         seq: 0,
         guard: null,
+        slot: null,
         sent: { x: NaN, z: 0, a: 0, at: -Infinity },
         spawned: '',
         jitter: { x: 0, z: 0 },
@@ -98,6 +102,12 @@ export class LocalBots {
     const now = this.bots[0]?.net.serverNow() ?? 0,
       t = stateTime(st, now);
     if ((st.wave?.index ?? -1) !== this.waveSeen) this.assignGuards(st);
+    if (st.wave?.focus && st.wave.focus !== this.focusSeen) {
+      const required = Object.fromEntries(st.wave.status.map((w) => [w.target, w.required]));
+      shiftToFocus(this.bots, st.wave.focus, required);
+      this.slots();
+    }
+    this.focusSeen = st.wave?.focus ?? null;
     for (const bot of this.bots) {
       const ps = bot.ps,
         role = ps?.role;
@@ -129,16 +139,29 @@ export class LocalBots {
   /** Bot "balanced" (tools/sim): khoảng alarmGuardShare số người ra vòng, chia đều theo required. */
   private assignGuards(st: PublicState) {
     this.waveSeen = st.wave?.index ?? -1;
-    for (const bot of this.bots) bot.guard = null;
+    for (const bot of this.bots) {
+      bot.guard = null;
+      bot.slot = null;
+    }
     const wave = st.wave;
     if (!wave) return;
+    const required = Object.fromEntries(wave.status.map((w) => [w.target, w.required]));
     const count = new Map<Role, number>(),
       share = this.b.botTargets.humanModel.alarmGuardShare;
+    const withRole = this.bots.flatMap((bot) => (bot.ps?.role ? [{ bot, role: bot.ps.role }] : []));
+    const chosen = new Set([...pickGuards(withRole, share, this.bots[0]!.rand)].map((x) => x.bot));
     for (const bot of this.bots) {
-      if (!bot.ps?.role || bot.rand() >= share) continue;
-      bot.guard = pickGuardTarget(bot.pos, wave.targets, wave.required, count, this.b);
+      if (!chosen.has(bot)) continue;
+      bot.guard = pickGuardTarget(bot.pos, wave.targets, required, count, this.b);
       count.set(bot.guard, (count.get(bot.guard) ?? 0) + 1);
     }
+    this.slots();
+  }
+
+  private slots() {
+    const list = this.bots.flatMap((bot) => (bot.ps?.role ? [{ bot, role: bot.ps.role, guard: bot.guard, slot: bot.slot }] : []));
+    interleaveSlots(list, this.b.roles.order);
+    for (const x of list) x.bot.slot = x.slot;
   }
 
   private think(bot: Bot, ps: PState, role: Role, st: PublicState, t: number): Vec | null {
@@ -152,13 +175,14 @@ export class LocalBots {
     // Đang mở thẻ thì trả lời xong mới đi; cầm chỉ thì chi viện trụ mình bảo vệ (nếu không phải trụ mình).
     if (bot.guard && !bot.card && !(ps.carrying && bot.guard !== role)) {
       const c = m.pillars[bot.guard],
-        d = distance(bot.pos, c),
-        r = (m.ringInner + m.ringOuter) / 2;
-      if (Math.abs(d - r) < 0.6) {
+        r = (m.ringInner + m.ringOuter) / 2,
+        a = bot.slot ?? 0,
+        dest = { x: c.x + r * Math.cos(a), z: c.z + r * Math.sin(a) };
+      if (distance(bot.pos, dest) < 0.3) {
         bot.pos.ry = Math.atan2(c.x - bot.pos.x, c.z - bot.pos.z);
         return null;
       }
-      return { x: c.x + ((bot.pos.x - c.x) / (d || 1)) * r, z: c.z + ((bot.pos.z - c.z) / (d || 1)) * r };
+      return dest;
     }
     if (ps.carrying) {
       bot.card = null;

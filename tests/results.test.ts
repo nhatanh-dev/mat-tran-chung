@@ -43,13 +43,15 @@ function fixture() {
   };
   return { log, add, sample, join, answer, warn, impact, players };
 }
-it('F01 replay khớp từng mẫu trên 20 ván bot ngẫu nhiên', () => {
+it('F01 replay khớp từng mẫu trên 20 ván bot (ngẫu nhiên + balanced, đủ 3 luật đòn)', () => {
   for (let i = 0; i < 20; i++) {
-    const s = botGame('random', [20, 30, 40][i % 3]!, [0.5, 0.65, 0.8][i % 3]!, 'F01:' + i);
+    const s = botGame(i % 2 ? 'balanced' : 'random', [20, 30, 40][i % 3]!, [0.5, 0.65, 0.8][i % 3]!, 'F01:' + i);
     const replay = simulate(s.log, b, 'identity'),
       recorded = s.log.filter((e) => e.type === 'pillars');
     expect(replay.samples.map((e) => e.t)).toEqual(recorded.map((e) => e.t));
-    expect(recorded.length).toBe(1 + b.timing.playSec / b.results.counterfactualSampleEverySec);
+    // Mẫu mỗi counterfactualSampleEverySec từ 0, cộng mẫu chốt lúc hết giờ nếu lệch nhịp.
+    const every = b.results.counterfactualSampleEverySec;
+    expect(recorded.length).toBe(1 + Math.ceil(b.timing.playSec / every));
     for (const [j, e] of recorded.entries()) {
       expect(replay.samples[j]!.pending).toEqual(e.pending);
       for (const r of b.roles.order)

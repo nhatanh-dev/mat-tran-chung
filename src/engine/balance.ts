@@ -12,6 +12,8 @@ const wave = z
   .object({
     id: z.number().int(),
     name: z.string().min(1),
+    /** Luật riêng của đợt (docs/02 mục 4.7). */
+    rule: z.enum(['divide', 'pairs', 'surge']),
     warnAt: sec,
     impactAt: sec,
     target: z.enum(['lowest', 'all']),
@@ -48,6 +50,11 @@ export const balanceSchema = z
       /** Kết thúc sớm 2 bước: thời gian chờ bấm lần hai. */
       endConfirmSec: sec,
       forecastSec: sec,
+      /** Cảnh kết sau đòn cuối: PLAY = impactAt đòn cuối + endSceneSec. */
+      endSceneSec: sec,
+      /** Thẻ giới thiệu đòn trên máy chiếu/laptop trước khi thu vào banner. */
+      waveCardSec: sec,
+      waveCardLaptopSec: sec,
     }),
     roles: z.object({
       order: z.array(role).length(4),
@@ -87,6 +94,13 @@ export const balanceSchema = z
       warningTopicPreference: z.boolean(),
     }),
     waves: z.array(wave).min(1),
+    waveRules: z.object({
+      divideRoleFrac: frac,
+      pairDist: pos,
+      surgeBeforeSec: pos,
+      surgeFrac: frac,
+      surgeRestFrac: frac,
+    }),
     targetTieBreakOrder: z.array(role).length(4),
     shield: z.object({
       defenderWeight: sec,
@@ -148,12 +162,21 @@ export const balanceSchema = z
     if (new Set(b.targetTieBreakOrder).size !== 4) issue('targetTieBreakOrder phải đủ 4 vai khác nhau');
     if (b.timing.resultsStepSec.reduce((a, c) => a + c, 0) !== b.timing.resultsSec)
       issue('resultsStepSec phải cộng lại bằng resultsSec');
-    for (const w of b.waves) if (w.impactAt > b.timing.playSec) issue(`đợt ${w.id}: impactAt vượt playSec`);
+    const last = b.waves.at(-1)!;
+    if (b.waves.some((w, i) => i > 0 && w.warnAt < b.waves[i - 1]!.impactAt)) issue('các đợt phải nối tiếp, không chồng nhau');
+    if (last.impactAt + b.timing.endSceneSec !== b.timing.playSec)
+      issue('playSec phải bằng impactAt của đợt cuối + endSceneSec (đòn cuối là sự kiện cuối)');
+    for (const w of b.waves)
+      if (w.rule === 'surge' && w.impactAt - b.waveRules.surgeBeforeSec <= w.warnAt)
+        issue(`đợt ${w.id}: surgeBeforeSec phải nằm trong cửa sổ cảnh báo`);
     if (b.stars.at(-1)?.minAvg !== 0 || b.stars.at(-1)?.minLowest !== 0)
       issue('mức sao cuối phải có ngưỡng 0');
   });
 
 export type Balance = z.infer<typeof balanceSchema>;
+
+/** Giờ game của đòn cuối: sau mốc này không nhận hành động, chỉ còn cảnh kết. */
+export const lastImpactAt = (b: Balance) => b.waves.at(-1)!.impactAt;
 
 export function parseBalance(data: unknown): Balance {
   return balanceSchema.parse(data);

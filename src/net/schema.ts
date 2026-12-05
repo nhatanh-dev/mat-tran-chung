@@ -61,8 +61,19 @@ export const stateSchema = z.object({
     .object({
       index: num,
       targets: z.array(role),
-      required: num,
-      status: z.array(z.object({ target: role, inRing: num, shield: num, need: num })),
+      focus: role.nullable().default(null),
+      status: z.array(
+        z.object({
+          target: role,
+          inRing: num,
+          counted: num.default(0),
+          shield: num,
+          required: num,
+          need: num,
+          closed: z.boolean(),
+          roles: z.partialRecord(role, z.tuple([num, num])).nullable().default(null),
+        }),
+      ),
     })
     .nullable()
     .default(null),

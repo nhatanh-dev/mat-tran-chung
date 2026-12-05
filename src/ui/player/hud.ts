@@ -3,7 +3,7 @@ import type { Role, Vec } from '../../engine/types';
 import { isMuted, setMuted } from '../common/audio';
 import { arrowIcon, badgeIcon, setText, threadIcon } from '../common/icons';
 import { t, type StringKey } from '../common/strings.vi';
-import { WaveMeter } from '../common/wave';
+import { WaveCard, WaveMeter, type WaveRow, type WaveRule } from '../common/wave';
 import './player.css';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement) => {
@@ -17,8 +17,8 @@ const MAP_PX = 168;
 const URGENT_MS = 1500; // docs/06 mục 4.7: thông báo khẩn giữa màn 1,5 s rồi thu lên banner
 const ENEMY_CSS = '#9B7BE0';
 
-/** Thông báo cấp Quan trọng (docs/06 mục 4.7): mine = trụ mình bị nhắm, forecast, cap. */
-export type Important = { kind: 'mine' | 'forecast' | 'cap'; text: string } | null;
+/** Thông báo cấp Quan trọng (docs/06 mục 4.7): surge = đòn dồn (kèm mũi tên), mine, forecast, cap. */
+export type Important = { kind: 'surge' | 'mine' | 'forecast' | 'cap'; text: string } | null;
 
 /** HUD khi chơi (docs/06 mục 4.3). */
 export class Hud {
@@ -36,6 +36,8 @@ export class Hud {
   private waveTitle: HTMLElement;
   private waveCount: HTMLElement;
   private meter = new WaveMeter();
+  private card = new WaveCard('wc-laptop');
+  private end: HTMLElement;
   private important: HTMLElement;
   private urgentEl: HTMLElement;
   private urgentTimer = 0;
@@ -118,6 +120,11 @@ export class Hud {
     this.edge.append(arrowIcon());
     this.edgeText = el('span', '', this.edge);
     this.edge.hidden = true;
+    this.root.append(this.card.root);
+    // Cảnh kết sau đòn cuối (docs/06 mục 4.8).
+    this.end = el('div', 'hud-end', this.root);
+    this.end.textContent = t('end.stand');
+    this.end.hidden = true;
     this.defending = el('div', 'hud-defending', this.root);
     this.defending.textContent = t('wave.defending');
     this.pause = el('div', 'hud-pause panel-dark', this.root);
@@ -132,7 +139,10 @@ export class Hud {
       name: string;
       targets: Role[];
       left: number;
-      focus: { target: Role; inRing: number; shield: number; required: number; need: number };
+      rule: WaveRule;
+      focus: WaveRow & { target: Role };
+      /** Trụ đang hiện là trụ bị dồn đòn (đợt 3). */
+      surge: boolean;
       defending: boolean;
     } | null,
   ) {
@@ -146,7 +156,19 @@ export class Hud {
       w.targets.length > 1 ? t('wave.bannerAll') : t('wave.banner', { n: w.n, name: w.name, X }),
     );
     this.waveCount.textContent = String(Math.max(0, Math.ceil(w.left)));
-    this.meter.set(w.focus.target, w.focus);
+    this.meter.set(w.focus.target, w.focus, w.rule, w.surge);
+  }
+
+  /** Thẻ đòn giữa màn (waveCardLaptopSec) rồi thu lên banner. */
+  showWaveCard(rule: WaveRule, n: number, name: string, sec: number) {
+    this.card.show(rule, n, name, sec);
+  }
+
+  /** Cảnh kết: "Mặt trận đứng vững!" (không có màn thua). */
+  setEnd(on: boolean) {
+    if (!this.changed('end', on)) return;
+    this.end.hidden = !on;
+    this.clock.hidden = on;
   }
 
   /** Khẩn: chữ lớn giữa màn 1,5 s + viền nhấp nháy, rồi thu lên phía banner (CSS). */
@@ -169,7 +191,8 @@ export class Hud {
     if (!n) return;
     this.important.className = 'hud-important ' + n.kind;
     this.important.textContent = '';
-    el('span', 'hud-important-ico', this.important).textContent = '!';
+    if (n.kind === 'surge') this.important.append(arrowIcon());
+    else el('span', 'hud-important-ico', this.important).textContent = '!';
     setText(el('span', '', this.important), n.text);
   }
 

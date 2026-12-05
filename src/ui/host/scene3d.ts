@@ -4,12 +4,14 @@ import { byRole, cap } from '../../engine/pillars';
 import type { GameState } from '../../engine/reducer';
 import { ROLES, type Role, type Vec } from '../../engine/types';
 import { ringOf } from '../../engine/waves';
-import type { PosMsg } from '../../net/types';
+import type { PosMsg, PublicState } from '../../net/types';
 import { CARRY_LIFT, Crowd, lookFor, NAME_Y, type Body } from '../../render/character';
 import { segmentHitsPillar } from '../../render/labels';
 import { Nameplates, NAMEPLATE_PX, type PlateItem } from '../../render/nameplates';
 import { Stage } from '../../render/scene';
+import { WaveFx, type WaveRule } from '../../render/waveFx';
 import { World } from '../../render/world';
+import { waveView } from '../common/waveView';
 
 type Person = { idx: number; name: string; role: Role | null };
 
@@ -20,6 +22,12 @@ type Person = { idx: number; name: string; role: Role | null };
 export class ProjectorScene {
   readonly stage: Stage;
   private world = new World();
+  private fx = new WaveFx((r) => this.world.pillarTop(r));
+  /** Thẻ đòn: camera lướt tới trụ mục tiêu tới lúc này (performance.now). */
+  private cardUntil = 0;
+  private cardTarget: Role | null = null;
+  /** Camera đang rời khung chuẩn (thẻ đòn / cảnh kết): lướt về rồi mới đặt cứng lại. */
+  private away = false;
   private crowd: Crowd;
   private plates = new Nameplates();
   private items: PlateItem[] = [];
@@ -36,17 +44,59 @@ export class ProjectorScene {
   ) {
     this.stage = new Stage(canvas, true);
     this.crowd = new Crowd(b.roles.maxPlayers);
-    this.stage.scene.add(this.world.group, this.crowd.group, this.plates.group);
+    this.stage.scene.add(this.world.group, this.fx.group, this.crowd.group, this.plates.group);
     this.stage.onLowChange = (low) => this.world.setLow(low);
   }
 
-  /** Khung nhìn: wide = toàn bản đồ (boundsRadius), không thì gần hơn (khung 3D nhỏ ở LOBBY). */
-  private camera(wide: boolean) {
-    if (wide) this.stage.place({ x: 0, y: 50, z: 37 }, { x: 0, y: 0, z: -1.5 });
-    else this.stage.place({ x: 0, y: 40, z: 33 }, { x: 0, y: 0, z: -2 });
+  /**
+   * Khung nhìn: wide = toàn bản đồ (boundsRadius), không thì gần hơn (khung 3D nhỏ ở LOBBY).
+   * Thẻ đòn: lướt tới trụ mục tiêu; cảnh kết: kéo lên cao (docs/06 mục 4.8).
+   */
+  private camera(wide: boolean, end: boolean, now: number, dt: number) {
+    const st = this.stage,
+      k = 1 - Math.exp(-dt * 2.2),
+      c = this.cardTarget && now < this.cardUntil ? this.b.map.pillars[this.cardTarget] : null;
+    if (c) {
+      this.away = true;
+      return st.glide({ x: c.x * 0.6, y: 30, z: c.z * 0.6 + 24 }, { x: c.x, y: 2, z: c.z }, k);
+    }
+    if (end) {
+      this.away = true;
+      return st.glide({ x: 0, y: 66, z: 48 }, { x: 0, y: 0, z: -3 }, 1 - Math.exp(-dt * 1.4));
+    }
+    const pos = wide ? { x: 0, y: 50, z: 37 } : { x: 0, y: 40, z: 33 },
+      look = wide ? { x: 0, y: 0, z: -1.5 } : { x: 0, y: 0, z: -2 };
+    if (this.away) {
+      st.glide(pos, look, k);
+      if (st.camera.position.distanceTo(this.tmp.set(pos.x, pos.y, pos.z)) > 0.05) return;
+      this.away = false;
+    }
+    st.place(pos, look);
   }
 
-  frame(now: number, s: GameState, seen: ReadonlyMap<string, PosMsg>, wide: boolean) {
+  /** Thẻ đòn trên máy chiếu: camera lướt tới trụ mục tiêu trong sec giây. */
+  focusOn(target: Role, sec: number) {
+    this.cardTarget = target;
+    this.cardUntil = performance.now() + sec * 1000;
+  }
+
+  /** Đòn đánh vừa tới (từ log máy MC): mũi đâm, khiên dội / trụ nứt, rung màn. */
+  impact(rule: WaveRule, dmg: Partial<Record<Role, number>>) {
+    this.fx.impact(rule, dmg);
+    const hit = Object.values(dmg).some((d) => (d ?? 0) >= 0.5);
+    if (rule === 'surge' || hit) this.stage.shake(rule === 'surge' ? 0.7 : 0.4, 0.9);
+  }
+
+  frame(
+    now: number,
+    s: GameState,
+    seen: ReadonlyMap<string, PosMsg>,
+    wide: boolean,
+    wave: PublicState['wave'],
+    blocked: number,
+    /** Giờ game (giây). */
+    t: number,
+  ) {
     const b = this.b,
       dt = Math.min(0.1, this.last ? (now - this.last) / 1000 : 0),
       time = now / 1000;
@@ -134,15 +184,29 @@ export class ProjectorScene {
                 : 'none';
     }
     this.crowd.update(time);
-    this.camera(wide);
     const play = s.phase === 'PLAY';
-    const status = play && s.wave ? s.wave.targets : [];
+    const view = waveView(
+      b,
+      wave,
+      s.phase,
+      t,
+      wave && b.waves[wave.index]!.rule === 'pairs'
+        ? [...this.people.values()].map((o) => {
+            const p = this.crowd.bodies[o.idx]!;
+            return { x: p.x, z: p.z, role: o.role, visible: p.visible };
+          })
+        : [],
+      blocked,
+    );
+    this.camera(wide, view.end !== null, performance.now(), dt);
+    this.stage.setMood(view.red, view.dark);
+    this.fx.update(view, time);
     this.world.update({
       heights: byRole((r) => s.pillars[r].h),
       caps: byRole((r) => cap(s.pillars, r, b)),
       time,
       camera: this.stage.camera,
-      alarm: Object.fromEntries(status.map((r) => [r, { closed: false }])),
+      alarm: Object.fromEntries((play && wave ? wave.status : []).map((r) => [r.target, { closed: r.closed }])),
       lamp: () => (play && s.pausedAt === null ? 'open' : 'off'),
       lockLeft: 0,
     });

@@ -42,6 +42,23 @@ const VIEWS: [string, string, (api: Api, arg: Record<string, string>) => void, R
   ],
   ['card-forces', 'auto=0', (m, a) => (m.command('startRules'), m.command('startPlay'), m.skip(20), m.openCard(a.q!)), { q: FORCES }],
   ['alarm', 'auto=0', (m) => (m.command('startRules'), m.command('startPlay'), m.skip(3 + 40.1))],
+  // M7 (chỉ 1366×768): thẻ đòn giữa màn laptop; đợt 3 đã dồn đòn; cảnh kết.
+  ['wave-card', 'auto=0', (m) => (m.command('startRules'), m.command('startPlay'), m.skip(3 + 40.1))],
+  [
+    'pairs',
+    'auto=0',
+    // Đứng vào vòng trụ bị nhắm (giữa các bot): thấy sợi chỉ đỏ nối các cặp khác vai.
+    (m, a) => {
+      m.command('startRules');
+      m.command('startPlay');
+      m.skip(3 + 118);
+      const p = (JSON.parse(a.p!) as Record<string, { x: number; z: number }>)[m.state()!.wave!.targets[0]!]!;
+      setTimeout(() => m.teleport(p.x + 4, p.z), 200);
+    },
+    { p: JSON.stringify(PILLARS) },
+  ],
+  ['surge', 'auto=0', (m) => (m.command('startRules'), m.command('startPlay'), m.skip(3 + 188))],
+  ['end', 'auto=0', (m) => (m.command('startRules'), m.command('startPlay'), m.skip(3 + 198))],
   [
     'alarm-guide',
     'auto=0',
@@ -132,8 +149,10 @@ async function check(page: Page, name: string, width: number, height: number) {
   }
 }
 
+const M7 = new Set(['wave-card', 'pairs', 'surge', 'end']);
+const WAIT: Record<string, number> = { role: 0, alarm: 2400, 'alarm-guide': 2400, 'wave-card': 800, pairs: 1200, surge: 800, end: 3000 };
 for (const [name, query, setup, arg] of VIEWS)
-  for (const [width, height] of SIZES)
+  for (const [width, height] of M7.has(name) ? ([[1366, 768]] as const) : SIZES)
     test(`scene ${name} ${width}x${height}`, async ({ page }) => {
       const external: string[] = [],
         errors: string[] = [];
@@ -149,8 +168,8 @@ for (const [name, query, setup, arg] of VIEWS)
       await page.waitForFunction(() => window.__mtc?.ready && window.__mtc.role());
       await page.waitForTimeout(name === 'role' ? 1200 : 4800); // thẻ vai 4 s
       await page.evaluate(`(${setup.toString()})(window.__mtc, ${JSON.stringify(arg ?? {})})`);
-      // Báo động: chụp sau thông báo khẩn 1,5 s (banner + dẫn đường).
-      await page.waitForTimeout(name === 'role' ? 0 : name.startsWith('alarm') ? 1700 : 1500);
+      // Báo động: chụp sau thẻ đòn 2 s (banner + dẫn đường).
+      await page.waitForTimeout(WAIT[name] ?? 1500);
       await check(page, name, width, height);
       await page.screenshot({ path: `tests/visual/__screens__/scene-${name}-${width}x${height}.png` });
       expect(external).toEqual([]);

@@ -1,11 +1,24 @@
-import { balance, type Balance } from './balance';
+import { balance, lastImpactAt, type Balance } from './balance';
 import type { QuestionBank } from './questions';
 import { byRole, build, initialPillars, EPS, type Counts } from './pillars';
 import { pickRole } from './roles';
 import { computeResults } from './results';
 import { dedupeName, isBlockedName, normalizeName } from './text';
 import type { Action, EventBody, GameEvent, HintKey, Input, Phase, Role, Vec } from './types';
-import { applyImpact, distance, requiredFor, ringOf, selectTargets, shieldValue } from './waves';
+import {
+  applyImpact,
+  distance,
+  divideCheck,
+  pairLinks,
+  requiredFor,
+  ringOf,
+  selectTargets,
+  shieldValue,
+  surgeNeed,
+  uniformNeed,
+  type Guard,
+  type Need,
+} from './waves';
 
 type Player = {
   uid: string;
@@ -37,7 +50,16 @@ export function createGame(roomCode: string, now: number, b = balance) {
     rejected: Object.create(null) as Record<string, 'full' | 'name'>,
     joinCount: 0,
     pillars: initialPillars(b),
-    wave: null as { index: number; targets: Role[]; required: number; support: Counts } | null,
+    wave: null as {
+      index: number;
+      targets: Role[];
+      required: Need;
+      support: Counts;
+      /** N tại warnAt. */
+      N: number;
+      /** Đợt "Tổng tấn công": trụ bị dồn đòn (null = chưa dồn). */
+      focus: Role | null;
+    } | null,
     waveIndex: 0,
     nextSample: 0,
     log: [] as GameEvent[],
@@ -79,20 +101,50 @@ function refreshRings(s: GameState, b: Balance, t: number) {
   for (const p of Object.values(s.players))
     setRing(s, p, s.wave && p.active && p.role ? ringOf(p.pos, b) : null, t);
 }
-function defenders(s: GameState) {
-  const ids = byRole<string[]>(() => []);
-  for (const p of Object.values(s.players)) if (p.ring && p.active) ids[p.ring].push(p.uid);
-  return ids;
+function guards(s: GameState): Guard[] {
+  const out: Guard[] = [];
+  for (const p of Object.values(s.players))
+    if (p.ring && p.active && p.role && p.pos) out.push({ uid: p.uid, role: p.role, pos: p.pos, ring: p.ring });
+  return out;
+}
+/** Người được tính vào lá chắn từng trụ: mọi người trong vòng, riêng đợt "pairs" chỉ người có cặp. */
+function counted(s: GameState, b: Balance) {
+  const ids = byRole<string[]>(() => []),
+    list = guards(s);
+  const rule = s.wave ? b.waves[s.wave.index]!.rule : null;
+  const ok = rule === 'pairs' ? new Set(pairLinks(list, b).flat().map((g) => g.uid)) : null;
+  for (const g of list) if (!ok || ok.has(g.uid)) ids[g.ring].push(g.uid);
+  return { ids, list };
 }
 export function waveStatus(s: GameState, b: Balance) {
   const wave = s.wave;
   if (!wave) return [];
-  const ids = defenders(s);
+  const { ids, list } = counted(s, b),
+    rule = b.waves[wave.index]!.rule,
+    members = membersByRole(s);
   return wave.targets.map((target) => {
-    const inRing = ids[target].length,
-      required = wave.required;
-    const shield = shieldValue(inRing, wave.support[target], b);
-    return { target, inRing, shield, required, need: Math.max(0, required - shield) };
+    const required = wave.required[target] ?? 1,
+      shield = shieldValue(ids[target].length, wave.support[target], b),
+      need = Math.max(0, required - shield);
+    const div =
+      rule === 'divide'
+        ? divideCheck(
+            list.filter((g) => g.ring === target).map((g) => g.role),
+            members,
+            b,
+          )
+        : null;
+    return {
+      target,
+      inRing: list.filter((g) => g.ring === target).length,
+      counted: ids[target].length,
+      shield,
+      required,
+      need,
+      unity: div?.unity ?? 1,
+      roles: div?.roles ?? null,
+      closed: need <= 0 && (div?.unity ?? 1) >= 1,
+    };
   });
 }
 function setActive(s: GameState, p: Player, active: boolean, t: number) {
@@ -135,34 +187,44 @@ function finish(
 }
 function milestone(s: GameState, b: Balance) {
   const wave = b.waves[s.waveIndex];
-  return Math.min(s.nextSample, wave ? (s.wave ? wave.impactAt : wave.warnAt) : Infinity, b.timing.playSec);
+  const next = !wave
+    ? Infinity
+    : !s.wave
+      ? wave.warnAt
+      : wave.rule === 'surge' && !s.wave.focus
+        ? wave.impactAt - b.waveRules.surgeBeforeSec
+        : wave.impactAt;
+  return Math.min(s.nextSample, next, b.timing.playSec);
 }
 function step(s: GameState, t: number, b: Balance) {
   const wave = b.waves[s.waveIndex];
   if (wave && !s.wave && wave.warnAt === t) {
     const N = total(membersByRole(s));
     const targets = selectTargets(s.pillars, wave, b),
-      required = requiredFor(N, wave, targets.length, b);
-    s.wave = { index: s.waveIndex, targets, required, support: byRole(() => 0) };
-    record(s, t, {
-      type: 'wave_warn',
-      wave: wave.id,
-      N,
-      targets,
-      required: Object.fromEntries(targets.map((r) => [r, required])),
-    });
+      required = uniformNeed(targets, requiredFor(N, wave, targets.length, b));
+    s.wave = { index: s.waveIndex, targets, required, support: byRole(() => 0), N, focus: null };
+    record(s, t, { type: 'wave_warn', wave: wave.id, N, targets, required });
     refreshRings(s, b, t);
   }
+  if (wave && s.wave && wave.rule === 'surge' && !s.wave.focus && wave.impactAt - b.waveRules.surgeBeforeSec === t) {
+    const ratio = Object.fromEntries(waveStatus(s, b).map((w) => [w.target, w.shield / w.required]));
+    const { focus, required } = surgeNeed(s.wave.targets, ratio, s.wave.N, b);
+    s.wave.focus = focus;
+    s.wave.required = required;
+    record(s, t, { type: 'wave_surge', wave: wave.id, focus, required });
+  }
   if (wave && s.wave && wave.impactAt === t) {
+    const status = waveStatus(s, b);
     const hits = applyImpact(
       s.pillars,
       s.wave.targets,
       wave,
       s.wave.required,
-      defenders(s),
+      counted(s, b).ids,
       s.wave.support,
       membersByRole(s),
       b,
+      Object.fromEntries(status.map((w) => [w.target, w.unity])),
     );
     record(s, t, { type: 'wave_impact', wave: wave.id, hits });
     s.wave = null;
@@ -245,7 +307,7 @@ function action(s: GameState, p: Player, a: Action, t: number, ctx: Context) {
     { b } = ctx;
   // Không chặn khi tạm dừng: hành động gửi ngay trước lúc dừng vẫn phải được tính (seq đã tiêu).
   // Khóa thẻ câu hỏi lúc tạm dừng là việc của máy người chơi (D10).
-  if (!role || s.phase !== 'PLAY' || a.round !== s.round || t >= b.timing.playSec) return;
+  if (!role || s.phase !== 'PLAY' || a.round !== s.round || t >= lastImpactAt(b)) return;
   if (a.type === 'answer') {
     const q = ctx.bank.questions.find((q) => q.id === a.qid);
     if (!q || (q.pool !== 'shared' && q.pool !== role)) return;
