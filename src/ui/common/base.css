@@ -65,3 +65,18 @@ body:not(.fonts-ready) {
 .muted {
   color: var(--muted);
 }
+
+/* Icon nội dòng: cao bằng chữ, cùng màu chữ. */
+.ico-arrow {
+  height: 0.95em;
+  width: 0.95em;
+  vertical-align: -0.14em;
+  margin: 0 0.12em;
+}
+
+.ico-badge,
+.ico-thread,
+.ico-force {
+  display: block;
+  flex: none;
+}

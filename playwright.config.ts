@@ -6,7 +6,15 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:5173' },
   projects: [
     { name: 'e2e', testDir: 'tests/e2e', use: { ...devices['Desktop Chrome'] } },
-    { name: 'visual', testDir: 'tests/visual', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'visual',
+      testDir: 'tests/visual',
+      // Dùng GPU thật nếu có (không có thì Chromium tự lùi về SwiftShader).
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: { args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] },
+      },
+    },
   ],
   webServer: {
     command: 'npm run dev -- --port 5173 --strictPort',

@@ -107,6 +107,11 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `join.err.full` | Phòng đã đủ người |
 | `join.err.name` | Hãy chọn tên khác |
 | `role.assigning` | Đang xếp vai… |
+| `role.{vai}` | Dân tộc · Đông Dương · Á – Phi · Thế giới |
+| `mission.{vai}` | câu nhiệm vụ ở mục 4.2 |
+| `card.kind.{kind}` | Tình huống · Khái niệm · Mốc sự kiện |
+| `card.hypothetical` | Giả định |
+| `card.true` / `card.false` | Đúng / Sai |
 | `rules.1` | Trả lời đúng → nhận sợi chỉ, mang về trụ của bạn |
 | `rules.2` | Trụ quốc tế chỉ cao hơn trụ Dân tộc tối đa 10% |
 | `rules.3` | Có báo động → chạy tới trụ bị nhắm, đứng thành vòng tay |

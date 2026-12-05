@@ -5,7 +5,7 @@
 | Đặc tả | xong | Bộ khởi tạo: concept, luật, luồng, trường hợp, kiến trúc, giao diện, nội dung, kiểm thử |
 | M0 · Khung dự án | xong (2026-12-05) | Vite + TS strict + ESLint + Prettier + Vitest + Playwright; font đóng gói; nạp balance/questions có zod |
 | M1 · Lõi luật | xong (2026-12-05) | engine thuần + bot cân bằng; coverage 98,8%; bot đạt mọi mục tiêu |
-| M2 · Bản một máy với bot | chưa bắt đầu | |
+| M2 · Bản một máy với bot | đang làm: M2a xong (2026-12-05), chờ duyệt hình | M2a: cảnh, nhân vật, điều khiển, HUD, thẻ câu hỏi, `?dev=1`; M2b: vòng chơi đầy đủ |
 | M3 · Mạng Firebase | chưa bắt đầu | cần `firebaseConfig` từ nhóm |
 | M4 · Màn MC | chưa bắt đầu | |
 | M5 · Chế độ một máy | chưa bắt đầu | |
@@ -31,3 +31,11 @@
 - **Review M1 của người dùng (cùng ngày):** `stars` 3 sao `minLowest` 70 → 80, 1 sao 25 → 20 (`docs/02` mục 6 cập nhật). selfish đúng 80% đạt 3 sao giảm từ 42–46% còn 8–16% ván; balanced đúng 65% đạt 3 sao 60–66%, vẫn luôn ≥ 2 sao. `tools/sim/report.md` thêm nhịp độ (p10/trung vị/p90 thời điểm trung bình chạm 85), T-MOVE-01, F01, coverage và bảng ID test B/C/D/F, tự sinh khi chạy `npm run sim` (coverage đọc từ `coverage/coverage-summary.json`).
 - **Để ý cho playtest (M7):** balanced đúng 80% chạm trung bình 85 ở giây ~145 trên 210; balanced đúng 65% ở giây ~185. Nếu lớp thật chậm hơn bot (đi lại, đọc câu), 3 sao có thể khó; xem lại khi playtest.
 - **Quyết định mới:** ADR-13 (reducer sửa state do bên gọi sở hữu).
+
+### 2026-12-05 · M2a (chờ người dùng duyệt hình)
+- **Phạm vi:** người dùng chia M2 làm 2 lượt; M2a chỉ phần hình, chưa luật và mạng.
+- **Đã làm:** `src/render/` (`scene` camera nghiêng cố định + chất lượng tự động, `world` bản đồ đúng tọa độ `balance.json`, trụ xếp vòng 5% theo `h` + vạch trần vàng theo `cap()` của engine, đèn chung/riêng, cây đá viền ngoài; `character` chibi InstancedMesh, 4 kiểu tóc, 4 tông da, áo màu vai, huy hiệu ngực, hoạt ảnh đứng/chạy/trả lời/cầm chỉ/nắm tay/vẫy; `nameplates`; `effects` mũi tên chỉ hướng). `src/ui/player/` (`controls` WASD/mũi tên, bấm chuột đi tới, chuột phải xoay ±30°; `hud`; `card`; `devPreview`). `ui/common/icons.ts`: huy hiệu vai, biểu tượng 3 lực lượng, icon mũi tên thay `→` (áp cho mọi `data-str` qua `setText`).
+- **Xem thử:** `index.html?dev=1` (29 bot hình chạy quanh); `view=overview|closeup`, `card=1` (câu dài nhất) hoặc `q=<id>`, `hint=<khóa>`, `low=1`.
+- **Kiểm tra:** `npm run check` xanh (engine không đổi); `npm run test:visual` 32/32 (thêm `tests/visual/scene.spec.ts`: 6 màn × 4 độ phân giải, dò tràn chữ, dò HUD/thẻ đè nhau hoặc ra ngoài màn, câu hỏi ≤ 3 dòng, nút ≥ 64 px, không lỗi console, không tải ngoài). `npm run perf` (Iris Xe, dpr 1,25, bỏ vsync): 1366×768 thường 419 fps / nhẹ 598; 1920×1080 thường 225 / nhẹ 329; toàn cảnh 1920×1080 thường 204 / nhẹ 332. 546 tam giác mỗi nhân vật.
+- **Chi tiết nhỏ tự chọn:** góc trên trái HUD hiện tên trụ (đậm) + tên người chơi (nhỏ); gợi ý ẩn khi thẻ câu hỏi mở (cùng vùng giữa dưới); bảng tên cao 22 px, chữ 14 px; chữ mới (tên trụ, câu nhiệm vụ, nhãn thẻ, Đúng/Sai) lấy nguyên văn từ `docs/01`, `docs/06` mục 4.2/4.4, `docs/07` và thêm vào bảng `docs/06` mục 7.
+- **Quyết định mới:** ADR-14 (render).

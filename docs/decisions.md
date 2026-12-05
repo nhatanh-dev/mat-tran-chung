@@ -27,3 +27,9 @@ Các ADR-1 đến ADR-8 nằm ở `docs/05-architecture.md` mục 1. Quyết đ�
 - Bối cảnh: máy MC xử lý vị trí liên tục và bộ bot chạy 2.250 ván trên cùng lõi luật.
 - Quyết định: `hostReduce` sửa trực tiếp state của bên gọi và trả các sự kiện mới. Thời gian và cấu hình được truyền vào; engine không đọc đồng hồ hay tài nguyên ngoài.
 - Hệ quả: tránh sao chép toàn bộ ván trên mỗi input. Bên gọi phải tạo state riêng cho từng ván và sao chép khi cần giữ snapshot.
+
+## ADR-14 · Render: Three.js, nhân vật dựng bằng InstancedMesh theo bộ phận
+
+- Bối cảnh: 30–40 nhân vật chibi hoạt ảnh trên laptop GPU tích hợp; docs/05 mục 8 yêu cầu ≤ 600 tam giác mỗi nhân vật và dùng chung geometry/material.
+- Quyết định: `three` 0.187. Mỗi bộ phận (chân, mình, tay, bàn tay, đầu, mắt, 4 kiểu tóc, 4 huy hiệu, sợi chỉ, bóng) là một `InstancedMesh` dùng chung cho mọi nhân vật; màu vai/da/tóc qua `instanceColor`; hoạt ảnh tính ma trận bộ phận mỗi khung hình bằng ma trận tạm dùng lại (không skeleton, không tạo object trong vòng lặp). Bảng tên là sprite `sizeAttenuation: false` (cao 22 px cố định), texture canvas cache theo tên. Huy hiệu vai định nghĩa một lần bằng đa giác (`ui/common/icons.ts`) cho cả SVG trên HUD và hình 3D. Chế độ nhẹ = `lowModeDpr` + ẩn cây đá trang trí; tự bật khi fps < `lowFpsThreshold` suốt `lowFpsWindowSec`.
+- Hệ quả: khoảng 20 draw call cho cả đám đông, 546 tam giác mỗi nhân vật. Kích thước hình (trụ 100% cao 7 m, nhân vật cao ~1,4 m) là hằng số trong `render/`, không phải số luật nên không nằm trong `balance.json`. Three.js chỉ nạp khi vào cảnh (import động), bundle cảnh ≈ 189 KB gzip.
