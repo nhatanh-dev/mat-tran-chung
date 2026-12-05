@@ -444,9 +444,6 @@ body[data-phase='LOBBY'] .proj-canvas {
   height: 28px;
   border-radius: 14px;
 }
-.proj .wm-bar i {
-  border-radius: 14px;
-}
 .proj .wm-bar span {
   font-size: 22px;
   line-height: 28px;

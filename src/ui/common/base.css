@@ -122,9 +122,13 @@ body:not(.fonts-ready) {
 .wm-bar i {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 9px;
   background: var(--gold);
-  transition: width 0.3s;
+  transition:
+    width 0.3s,
+    left 0.3s;
+}
+.wm-bar i.wm-support {
+  background: repeating-linear-gradient(135deg, var(--gold) 0 4px, #8f722c 4px 8px);
 }
 .wm-bar span {
   position: absolute;
@@ -171,15 +175,22 @@ body:not(.fonts-ready) {
     opacity 0.25s,
     background 0.25s;
 }
-/* Vai chưa đạt nhấp nháy đỏ. */
+/* Vai chưa đạt: nền tối, viền vàng để không lẫn màu vai Dân tộc. */
 .wm-role:not(.ok) {
+  opacity: 1;
+  background: #1c1924;
+  border-color: var(--gold);
   animation: wm-miss 0.7s ease-in-out infinite alternate;
+}
+.wm-role:not(.ok)::after {
+  content: '!';
+  color: var(--gold);
+  font-weight: 800;
 }
 @keyframes wm-miss {
   to {
-    opacity: 1;
-    border-color: #ff4a3d;
-    background: rgb(229 72 59 / 45%);
+    border-color: rgb(230 192 100 / 30%);
+    box-shadow: 0 0 6px var(--gold);
   }
 }
 .wm-role.ok {

@@ -81,7 +81,7 @@ Huy hiệu lớn + tên trụ + một câu nhiệm vụ + 3 biểu tượng lu�
 Khung tối ở nửa dưới màn hình, rộng `clamp(760px, 50vw, 960px)`, nền ~96% đục, câu hỏi và đáp án `text-wrap: balance`: nhãn loại câu nhỏ ("Tình huống", "Khái niệm", "Mốc sự kiện"; câu giả định thêm nhãn "Giả định"), câu hỏi, 2–3 nút đáp án ngang hàng có số phím; nếu đáp án dài nhất > 24 ký tự thì xếp dọc thành các hàng rộng. Câu `forces` hiện 3 nút có biểu tượng lực lượng + tên ngắn (`forceShort`), rê chuột hiện tên đầy đủ. Sau khi chọn: nút đúng xanh, nút sai đỏ, dòng `explain` hiện dưới.
 
 ### 4.5 Báo động
-Viền màn hình tím than mờ nhấp nháy chậm; banner trên: dòng nhỏ "Đợt {n}: {tên đợt} → trụ {X}" + đồng hồ đếm 20 s; dưới là khối trạng thái trụ bị nhắm gần nhất (bớt chữ, M5-6): huy hiệu trụ (thay tên trụ), dòng chính lớn "Cần thêm {k} người" (đủ thì "Vòng tay khép kín!"), thanh tiến độ lá chắn {s}/{r}, dòng nhỏ "{x} người đang bảo vệ". Không rớt dòng ở 1366×768. Mũi tên chỉ đường đổi sang tím. Khi đứng trong vòng: chữ "Bạn đang bảo vệ" + nhân vật tự nắm tay.
+Viền màn hình tím than mờ nhấp nháy chậm; banner trên: dòng nhỏ "Đợt {n}: {tên đợt} → trụ {X}" + đồng hồ đếm 20 s; dưới là khối trạng thái trụ bị nhắm gần nhất (bớt chữ, M5-6): huy hiệu trụ (thay tên trụ), dòng chính lớn "Cần thêm {k} người" (đủ thì "Vòng tay khép kín!"), thanh tiến độ lá chắn {s}/{r}, dòng nhỏ "{x} người · +{t} chi viện" (`x` = người được tính vào lá chắn, `t` = sợi chỉ chi viện trong đợt). Không rớt dòng ở 1366×768. Mũi tên chỉ đường đổi sang tím. Khi đứng trong vòng: chữ "Bạn đang bảo vệ" + nhân vật tự nắm tay.
 
 ### 4.7 Dẫn đường, dự báo, thông báo (sau chơi thử nội bộ 2026-12-05; làm ở M6, ưu tiên cao nhất)
 - **Dẫn đường khi báo động** (laptop): cột sáng tím ở trụ mục tiêu, cao, thấy từ mọi nơi trên bản đồ; khi trụ mục tiêu nằm ngoài khung nhìn: mũi tên ở mép màn hình chỉ về trụ + khoảng cách (`guide.distance`); vệt sáng trên mặt đất từ nhân vật tới vòng; trên bản đồ nhỏ, trụ mục tiêu nhấp nháy tím. Đã đứng trong vòng thì tắt mọi chỉ dẫn trên, chỉ hiện "Bạn đang bảo vệ".
@@ -96,8 +96,8 @@ Viền màn hình tím than mờ nhấp nháy chậm; banner trên: dòng nhỏ 
 ### 4.8 Nhận diện đòn, luật riêng, kết quả đòn, cảnh kết (M7)
 - **Mỗi đòn một icon, màu, âm báo** (`WAVE_COLOR` trong `src/render/waveFx.ts`, `--wave-*` trong `base.css`, `audio.waveAlarm`): đợt 1 "Chia để trị" tím `#7B4FD0`, icon mũi đâm + vòng vỡ 4 mảnh, âm đâm rít hai nhịp; đợt 2 "Gieo thù hằn" xám `#77737F`, icon đám khói, âm khói rít + hai nốt nghịch; đợt 3 "Tổng tấn công" đỏ thẫm `#C0263F`, icon vụ nổ, còi + trống dồn + tiếng trầm. Viền báo động máy chiếu theo màu đòn.
 - **Thẻ đòn** (`wave.card` + `wave.tag.{rule}`, ≤ 8 từ): nền đặc màu đòn (đợt 2 xám xanh đậm), chữ trắng, nằm trên mọi HUD, ở dải dưới màn (≈ 65–85% chiều cao). Máy chiếu dải ngang cả màn `timing.waveCardSec` (2,5 s), icon lớn + tên + một dòng, camera lướt tới trụ mục tiêu (đợt 1–2) và lệch khung để trụ nằm nửa trên, rồi thu thẻ về bảng báo động; laptop thẻ `timing.waveCardLaptopSec` (2 s) rồi thu về banner. Thẻ thay cho chữ khẩn lúc bắt đầu báo động.
-- **Hiệu ứng 3D:** đợt 1 mũi đâm đỏ tím hạ từ trời xuống trên trụ mục tiêu, vòng bảo vệ nứt thành 4 mảnh màu vai (mảnh sáng và khép lại khi vai đó đủ 50%); đợt 2 khói xám phủ vòng, sợi chỉ nối các trụ chuyển xám, sợi chỉ đỏ nối từng cặp khác vai đứng ≤ 3 m (khói tan quanh họ); đợt 3 trời chuyển đỏ thẫm, 4 mũi đâm trên 4 trụ, mũi trên trụ bị dồn đòn to và nhấp nháy, đòn đánh rung màn hình.
-- **Banner theo luật:** đợt 1 thêm 4 ô màu vai `{trong vòng}/{cần}` (sáng khi đạt, ô chưa đạt nhấp nháy đỏ; đủ người mà thiếu vai thì dòng chính "Cần đủ mọi vai"; trúng một phần thì nhãn 3D "−{dmg} · thiếu" + huy hiệu vai thiếu); đợt 2 dòng nhỏ `wave.paired`, máy chiếu zoom sát vòng mục tiêu suốt báo động, sợi chỉ giữa các cặp dày, có quầng sáng; đợt 3 sau khi dồn: `wave.surge` ("Dồn đòn: {X} — chi viện!") là thông báo Quan trọng có mũi tên (laptop) / banner đỏ (máy chiếu), khối của trụ bị dồn nhấp nháy đỏ, mũi tên dẫn đường chỉ về trụ đó (người chưa đứng vòng nào).
+- **Hiệu ứng 3D:** đợt 1 mũi đâm đỏ tím hạ từ trời xuống trên trụ mục tiêu, vòng bảo vệ nứt thành 4 mảnh màu vai (mảnh sáng và khép lại khi vai đó đủ 50%); đợt 2 khói xám phủ vòng, sợi chỉ nối các trụ chuyển xám, sợi chỉ đỏ nối từng cặp khác vai đứng ≤ 3 m (khói tan quanh họ); đợt 3 trời chuyển đỏ thẫm, 4 mũi đâm trên 4 trụ, mũi trên trụ bị dồn đòn to và nhấp nháy, vòng đỏ nhấp nháy trên mặt đất quanh trụ bị dồn; máy chiếu ẩn chip chữ trên mọi trụ ở đợt 3, trụ bị dồn giữ mũi tên kể cả khi đủ lá chắn, đòn đánh rung màn hình.
+- **Banner theo luật:** đợt 1 thêm 4 ô màu vai `{trong vòng}/{cần}` (sáng khi đạt, ô chưa đạt nền tối, viền vàng nhấp nháy và dấu !; đủ người mà thiếu vai thì dòng chính "Cần đủ mọi vai"; trúng một phần thì nhãn 3D "−{dmg} · thiếu" + huy hiệu vai thiếu); mọi đợt dùng dòng nhỏ `wave.mix`, thanh lá chắn tách phần người vàng đặc và chi viện vàng sọc chéo; đợt 2 máy chiếu zoom sát vòng mục tiêu suốt báo động, sợi chỉ giữa các cặp dày, có quầng sáng; đợt 3 sau khi dồn: `wave.surge` ("Dồn đòn: {X} — chi viện!") là thông báo Quan trọng có mũi tên (laptop) / banner đỏ (máy chiếu), khối của trụ bị dồn nhấp nháy đỏ, mũi tên dẫn đường chỉ về trụ đó (người chưa đứng vòng nào).
 - **Kết quả đòn:** mũi đâm cắm xuống 0,25 s; chặn được → vòm khiên vàng dội lên, tia vàng, mũi đâm bật ngược, chữ khẩn `wave.blockedName` ("Chặn được {tên đòn}!"); bị trúng → mảnh trụ văng rơi, trụ tụt, số "−{dmg}" nổi trên trụ, chữ khẩn `wave.hit`.
 - **Cảnh kết** (`timing.endSceneSec` = 8 s sau đòn 3, vẫn là PLAY): camera kéo lên cao, sợi chỉ đỏ nối các trụ rực sáng, chữ `end.stand` ("Mặt trận đứng vững!"), cảnh tối dần theo số trụ bị trúng ở đòn cuối; không có màn thua. Đồng hồ đếm tới đòn cuối và ẩn trong cảnh kết. Hết cảnh kết tự sang RESULTS.
 
@@ -163,7 +163,7 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `wave.shieldFull` | {r}/{r} ✓ (lá chắn ≥ cần: không hiện số vượt mẫu, kể cả khi chi viện đưa lá chắn quá `required`) |
 | `wave.impactIn` | Va chạm sau {s} s (bảng báo động máy chiếu, thay số đếm ngược) |
 | `wave.missing` | thiếu (nhãn 3D "−{dmg} · thiếu" + huy hiệu vai thiếu khi đợt 1 trúng một phần) |
-| `wave.guarding` | {x} người đang bảo vệ (`x` = số người đang trong vòng, docs/02 mục 4) |
+| `wave.mix` | {x} người · +{t} chi viện (`x` = người được tính vào lá chắn; `t` = sợi chỉ chi viện đã giao cho trụ trong đợt này) |
 | `wave.mine` | Trụ của bạn đang bị nhắm! (thông báo Quan trọng) |
 | `wave.closed.divide` | Đủ 4 vai! (đạt, đợt 1) |
 | `wave.closed.pairs` | Vòng tay khép kín! (đạt, đợt 2) |
@@ -176,7 +176,6 @@ Số sao chung + câu thông báo; 4 ô số (sợi chỉ xây, sợi chỉ chi 
 | `wave.tag.pairs` | Đứng cạnh người vai khác mới được tính |
 | `wave.tag.surge` | Đánh cả bốn trụ, rồi dồn trụ yếu |
 | `wave.needRoles` | Cần đủ mọi vai (đợt 1: đủ người, thiếu vai) |
-| `wave.paired` | {x} người trong vòng · {y} đang nắm tay (đợt 2; `y` = người có cặp khác vai) |
 | `wave.surge` | Dồn đòn: {X} — chi viện! (đợt 3, một dòng) |
 | `wave.blockedName` | Chặn được {name}! |
 | `end.stand` | Mặt trận đứng vững! (cảnh kết) |

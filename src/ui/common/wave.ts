@@ -1,3 +1,4 @@
+import { balance } from '../../engine/balance';
 import { ROLES, type Role } from '../../engine/types';
 import type { WaveRowState } from '../../net/types';
 import { badgeIcon, setText } from './icons';
@@ -5,7 +6,7 @@ import { t, type StringKey } from './strings.vi';
 
 export type WaveRule = 'divide' | 'pairs' | 'surge';
 export type WaveRow = Pick<WaveRowState, 'inRing' | 'shield' | 'required' | 'need'> &
-  Partial<Pick<WaveRowState, 'closed' | 'roles' | 'counted'>>;
+  Partial<Pick<WaveRowState, 'closed' | 'roles' | 'counted' | 'support'>>;
 
 /**
  * Dòng chính banner báo động (docs/06 mục 4.5): "Cần thêm {k} người"; đạt thì chữ theo đợt
@@ -22,6 +23,14 @@ export const shieldText = (s: Pick<WaveRow, 'shield' | 'required'>) =>
   s.shield >= s.required
     ? t('wave.shieldFull', { r: s.required })
     : t('wave.shield', { s: s.shield, r: s.required });
+
+/** Tỉ lệ thanh: người trước, phần lá chắn còn lại từ chi viện; tổng không vượt 1. */
+export const shieldSplit = (s: Pick<WaveRow, 'counted' | 'shield' | 'required'>) => {
+  if (s.required <= 0) return { people: 0, support: 0 };
+  const people = Math.min((s.counted ?? 0) * balance.shield.defenderWeight, s.required) / s.required;
+  const total = Math.min(s.shield, s.required) / s.required;
+  return { people, support: Math.max(0, total - people) };
+};
 
 const svg = (body: string, cls: string) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -84,7 +93,7 @@ export class WaveCard {
 /**
  * Khối trạng thái một trụ bị nhắm, dùng chung laptop và máy chiếu: huy hiệu trụ (thay cho tên),
  * dòng chính lớn, thanh lá chắn {s}/{r}, dòng nhỏ. Đợt "Chia để trị" thêm 4 ô màu vai (sáng khi
- * vai đủ người); "Gieo thù hằn" dòng nhỏ đếm người đứng cạnh vai khác; trụ bị dồn đòn nhấp nháy.
+ * vai đủ người); dòng nhỏ đếm người được tính và chỉ chi viện; trụ bị dồn đòn nhấp nháy.
  * Chỉ ghi DOM khi đổi.
  */
 export class WaveMeter {
@@ -92,6 +101,7 @@ export class WaveMeter {
   private badge: Role | null = null;
   private main = document.createElement('div');
   private fill = document.createElement('i');
+  private supportFill = document.createElement('i');
   private nums = document.createElement('span');
   private small = document.createElement('div');
   private cells = document.createElement('div');
@@ -103,7 +113,8 @@ export class WaveMeter {
     this.main.className = 'wm-main';
     const bar = document.createElement('div');
     bar.className = 'wm-bar';
-    bar.append(this.fill, this.nums);
+    this.supportFill.className = 'wm-support';
+    bar.append(this.fill, this.supportFill, this.nums);
     this.small.className = 'wm-small';
     this.cells.className = 'wm-roles';
     for (const r of ROLES) {
@@ -132,12 +143,12 @@ export class WaveMeter {
     this.main.textContent = waveNeedText(s, rule);
     this.root.classList.toggle('closed', s.closed ?? s.need <= 0);
     this.root.classList.toggle('focus', focus);
-    this.fill.style.width = `${Math.min(100, (s.shield / Math.max(1, s.required)) * 100)}%`;
+    const split = shieldSplit(s);
+    this.fill.style.width = `${split.people * 100}%`;
+    this.supportFill.style.left = `${split.people * 100}%`;
+    this.supportFill.style.width = `${split.support * 100}%`;
     this.nums.textContent = shieldText(s);
-    this.small.textContent =
-      rule === 'pairs'
-        ? t('wave.paired', { x: s.inRing, y: s.counted ?? 0 })
-        : t('wave.guarding', { x: s.inRing });
+    this.small.textContent = t('wave.mix', { x: s.counted ?? 0, t: s.support ?? 0 });
     this.cells.hidden = !s.roles;
     for (const r of ROLES) {
       const v = s.roles?.[r],

@@ -352,10 +352,14 @@ export class Projector {
             };
           })
         : [];
+      const surgeWave = !!s.wave && b.waves[s.wave.index]!.rule === 'surge';
       for (const r of ROLES) {
         const x = status.find((y) => y.target === r),
-          at = x && !x.closed ? this.scene?.screen(r) : null,
+          // Đợt 3: bảng đã đủ 4 dòng, chỉ trụ bị dồn giữ mũi tên (không chip).
+          show = surgeWave ? s.wave?.focus === r : !!x && !x.closed,
+          at = x && show ? this.scene?.screen(r) : null,
           m = marks[r].m;
+        marks[r].text.hidden = surgeWave;
         m.hidden = !at;
         if (!at || !x) continue;
         put(marks[r].text, x.need > 0 ? t('wave.need', { k: x.need }) : t('wave.needRoles'));

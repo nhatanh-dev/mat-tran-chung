@@ -67,6 +67,7 @@ export const stateSchema = z.object({
           target: role,
           inRing: num,
           counted: num.default(0),
+          support: num.default(0),
           shield: num,
           required: num,
           need: num,

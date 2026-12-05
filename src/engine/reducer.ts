@@ -146,6 +146,7 @@ export function waveStatus(s: GameState, b: Balance) {
       target,
       inRing: list.filter((g) => g.ring === target).length,
       counted: ids[target].length,
+      support: wave.support[target],
       shield,
       required,
       need,

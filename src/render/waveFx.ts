@@ -50,6 +50,7 @@ export class WaveFx {
   private spikeMat = {} as Record<Role, THREE.MeshBasicMaterial>;
   private strikes: Partial<Record<Role, Strike>> = {};
   private arcs: THREE.Mesh[] = [];
+  private focusRing: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private links: { thin: THREE.Mesh; glow: THREE.Mesh }[] = [];
   private linkMat = glow('#E5483B', 0.35);
   private linkGlow = new THREE.MeshBasicMaterial({
@@ -81,6 +82,13 @@ export class WaveFx {
 
   constructor(private top: (r: Role) => number) {
     const m = balance.map;
+    // Một vòng dùng lại cho trụ bị dồn; chỉ đổi vị trí và độ mờ trong update.
+    this.focusRing = new THREE.Mesh(
+      new THREE.RingGeometry(m.ringOuter - 0.55, m.ringOuter, 64).rotateX(-Math.PI / 2),
+      glow(RED, 0.9),
+    );
+    this.focusRing.visible = false;
+    this.group.add(this.focusRing);
     // Mũi đâm: chóp nhọn chĩa xuống.
     const cone = new THREE.ConeGeometry(0.85, 4.2, 6).rotateX(Math.PI).translate(0, 2.1, 0);
     for (const r of ROLES) {
@@ -320,6 +328,12 @@ export class WaveFx {
       m = balance.map,
       rule = v.rule;
     this.time = time;
+    this.focusRing.visible = rule === 'surge' && v.focus !== null;
+    if (this.focusRing.visible && v.focus) {
+      const c = m.pillars[v.focus];
+      this.focusRing.position.set(c.x, 0.06, c.z);
+      this.focusRing.material.opacity = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(time * 8));
+    }
     // Sợi chỉ nối các trụ: đỏ nhạt; đợt 2 xám; cảnh kết rực đỏ.
     const end = v.end;
     this.linkMat.color.copy(rule === 'pairs' ? GREY : RED);

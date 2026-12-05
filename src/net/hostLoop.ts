@@ -269,10 +269,11 @@ export function publicState(
 
 /** Trạng thái từng trụ mục tiêu dạng công khai (máy chiếu dùng chung). */
 export const waveRows = (s: GameState, b: Balance): WaveRowState[] =>
-  waveStatus(s, b).map(({ target, inRing, counted, shield, required, need, closed, roles }) => ({
+  waveStatus(s, b).map(({ target, inRing, counted, support, shield, required, need, closed, roles }) => ({
     target,
     inRing,
     counted,
+    support,
     shield,
     required,
     need,

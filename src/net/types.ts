@@ -45,6 +45,8 @@ export type WaveRowState = {
   inRing: number;
   /** Người được tính vào lá chắn (đợt "Gieo thù hằn": chỉ người có cặp). */
   counted: number;
+  /** Sợi chỉ chi viện đã giao cho trụ trong đợt này. */
+  support: number;
   shield: number;
   required: number;
   need: number;
